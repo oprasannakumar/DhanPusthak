@@ -126,23 +126,24 @@ class BrandLogoAvatar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: domain == null
           ? Center(child: fallback())
-          : Padding(
-              padding: EdgeInsets.all(size * 0.14),
-              child: Image.network(
-                'https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://$domain&size=256',
-                fit: BoxFit.contain,
+          : Image.network(
+              'https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://$domain&size=256',
+              fit: BoxFit.cover,
+              width: size,
+              height: size,
+              filterQuality: FilterQuality.high,
+              errorBuilder: (_, _, _) => Image.network(
+                'https://icons.duckduckgo.com/ip3/$domain.ico',
+                fit: BoxFit.cover,
+                width: size,
+                height: size,
                 filterQuality: FilterQuality.high,
-                errorBuilder: (_, _, _) => Image.network(
-                  'https://icons.duckduckgo.com/ip3/$domain.ico',
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                  errorBuilder: (_, _, _) => Center(child: fallback()),
-                ),
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return Center(child: fallback());
-                },
+                errorBuilder: (_, _, _) => Center(child: fallback()),
               ),
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Center(child: fallback());
+              },
             ),
     );
   }
