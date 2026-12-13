@@ -3897,16 +3897,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                       : (r.isCredit
                           ? const Color(0xFF3B82F6)
                           : const Color(0xFF10B981));
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                      ),
-                    ),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(
                       children: [
                         Expanded(
@@ -3948,6 +3940,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
               ),
             ),
           ),
+          actionsAlignment: MainAxisAlignment.center,
           actions: [
             FilledButton(
               style: FilledButton.styleFrom(
