@@ -29,8 +29,9 @@ class BrandLogoAvatar extends StatelessWidget {
     // Order matters: more specific matches first
     const domainMap = <String, String>{
       'hdfc': 'hdfcbank.com',
-      'state bank': 'sbi.co.in',
-      'sbi': 'sbi.co.in',
+      'sbi card': 'sbicard.com',
+      'state bank': 'onlinesbi.sbi',
+      'sbi': 'onlinesbi.sbi',
       'icici': 'icicibank.com',
       'axis': 'axisbank.com',
       'kotak': 'kotak.com',
@@ -130,7 +131,11 @@ class BrandLogoAvatar extends StatelessWidget {
               child: Image.network(
                 'https://www.google.com/s2/favicons?domain=$domain&sz=128',
                 fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Center(child: fallback()),
+                errorBuilder: (_, _, _) => Image.network(
+                  'https://icons.duckduckgo.com/ip3/$domain.ico',
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Center(child: fallback()),
+                ),
                 loadingBuilder: (context, child, loadingProgress) {
                   if (loadingProgress == null) return child;
                   return Center(child: fallback());
