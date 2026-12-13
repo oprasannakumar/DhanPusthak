@@ -95,6 +95,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
 
   // Multi-transaction clipboard drafts
   List<ParsedTransactionDraft> _draftTransactions = [];
+  final List<({String mode, String account})> _pendingBatchAccountBalances = [];
   int _currentDraftIndex = 0;
 
   final List<PaymentBreakdown> _breakdowns = [];
@@ -3662,7 +3663,24 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         icon: Icons.check_circle_outline_rounded,
       );
 
+      // Collect accounts used in this transaction for post-save balance popup
+      for (final b in transaction.breakdowns) {
+        final mode = (b.paymentType ?? '').trim();
+        final account = (b.account ?? '').trim();
+        if (mode.isEmpty) continue;
+        if (account.isEmpty && mode.toLowerCase() != 'cash') continue;
+        final keyMode = mode.toLowerCase();
+        final keyAcc = account.toLowerCase();
+        final alreadyAdded = _pendingBatchAccountBalances.any(
+          (e) => e.mode.toLowerCase() == keyMode && e.account.toLowerCase() == keyAcc,
+        );
+        if (!alreadyAdded) {
+          _pendingBatchAccountBalances.add((mode: mode, account: account));
+        }
+      }
+
       // Advance draft or multi-edit transaction, otherwise reset form
+      bool shouldShowBalancesPopup = false;
       if (_multiEditTransactions.isNotEmpty) {
         _multiEditTransactions.removeAt(_currentMultiEditIndex);
         if (_multiEditTransactions.isNotEmpty) {
@@ -3672,6 +3690,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           _loadTransactionForEditing(_multiEditTransactions[_currentMultiEditIndex], showSnackbar: false);
         } else {
           _resetEntireForm();
+          shouldShowBalancesPopup = true;
         }
       } else if (_draftTransactions.isNotEmpty) {
         _draftTransactions.removeAt(_currentDraftIndex);
@@ -3682,6 +3701,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           _applyDraft(_draftTransactions[_currentDraftIndex]);
         } else {
           _resetEntireForm();
+          shouldShowBalancesPopup = true;
         }
       } else {
         final returnScreen = _returnToScreen;
@@ -3689,17 +3709,258 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         _returnToScreen = null;
         _returnToTabIndex = null;
         _resetEntireForm();
+        shouldShowBalancesPopup = true;
         if (returnScreen == 'Balances') {
-          QuickNavController.instance.pendingBalancesTabIndex.value = returnTab ?? 1;
-          Navigator.of(context).popUntil((r) => r.settings.name == 'Balances' || r.isFirst);
-          if (QuickNavController.instance.currentScreen != 'Balances') {
-            QuickNavController.instance.navigateTo('Balances');
+          if (_pendingBatchAccountBalances.isNotEmpty) {
+            final accountsToShow = List<({String mode, String account})>.from(_pendingBatchAccountBalances);
+            _pendingBatchAccountBalances.clear();
+            final summary = await _storage.getLiveAccountBalances();
+            if (mounted) {
+              await _showUsedAccountBalancesDialog(accountsToShow, summary);
+            }
+            shouldShowBalancesPopup = false;
+          }
+          if (mounted) {
+            QuickNavController.instance.pendingBalancesTabIndex.value = returnTab ?? 1;
+            Navigator.of(context).popUntil((r) => r.settings.name == 'Balances' || r.isFirst);
+            if (QuickNavController.instance.currentScreen != 'Balances') {
+              QuickNavController.instance.navigateTo('Balances');
+            }
           }
         }
       }
       _refreshFloatingStats();
       widget.onTransactionSaved?.call();
+      if (shouldShowBalancesPopup && _pendingBatchAccountBalances.isNotEmpty && mounted) {
+        final accountsToShow = List<({String mode, String account})>.from(_pendingBatchAccountBalances);
+        _pendingBatchAccountBalances.clear();
+        final summary = await _storage.getLiveAccountBalances();
+        if (mounted) {
+          await _showUsedAccountBalancesDialog(accountsToShow, summary);
+        }
+      }
     }
+  }
+
+  Future<void> _showUsedAccountBalancesDialog(
+    List<({String mode, String account})> accounts,
+    LiveAccountBalanceSummary summary,
+  ) async {
+    double? lookupBalance(Map<String, double> map, String name) {
+      final lower = name.trim().toLowerCase();
+      for (final entry in map.entries) {
+        if (entry.key.trim().toLowerCase() == lower) {
+          return entry.value;
+        }
+      }
+      return null;
+    }
+
+    LiveCreditCardSummary? lookupCard(String name) {
+      final lower = name.trim().toLowerCase();
+      for (final entry in summary.creditCardSummaries.entries) {
+        if (entry.key.trim().toLowerCase() == lower) {
+          return entry.value;
+        }
+      }
+      return null;
+    }
+
+    final rows = <({String name, String subtitle, double balance, bool isCredit})>[];
+    for (final item in accounts) {
+      final modeLower = item.mode.toLowerCase();
+      if (modeLower == 'cash') {
+        rows.add((
+          name: 'Cash In Hand',
+          subtitle: item.mode,
+          balance: summary.totalCashInHand,
+          isCredit: false,
+        ));
+      } else if (modeLower == 'credit' || modeLower == 'credit card') {
+        final card = lookupCard(item.account);
+        if (card != null) {
+          rows.add((
+            name: item.account,
+            subtitle: 'Credit Card • Available Limit',
+            balance: card.availableLimit,
+            isCredit: true,
+          ));
+        }
+      } else if (modeLower == 'wallets' || modeLower == 'wallet') {
+        final bal = lookupBalance(summary.walletBalances, item.account);
+        if (bal != null) {
+          rows.add((
+            name: item.account,
+            subtitle: 'Wallet',
+            balance: bal,
+            isCredit: false,
+          ));
+        }
+      } else if (modeLower == 'rewards' || modeLower == 'reward') {
+        final bal = lookupBalance(summary.rewardBalances, item.account);
+        if (bal != null) {
+          rows.add((
+            name: item.account,
+            subtitle: 'Rewards',
+            balance: bal,
+            isCredit: false,
+          ));
+        }
+      } else {
+        final bankBal = lookupBalance(summary.bankBalances, item.account);
+        if (bankBal != null) {
+          rows.add((
+            name: item.account,
+            subtitle: item.mode,
+            balance: bankBal,
+            isCredit: false,
+          ));
+        } else {
+          final walletBal = lookupBalance(summary.walletBalances, item.account);
+          if (walletBal != null) {
+            rows.add((
+              name: item.account,
+              subtitle: 'Wallet',
+              balance: walletBal,
+              isCredit: false,
+            ));
+          } else {
+            final rewardBal = lookupBalance(summary.rewardBalances, item.account);
+            if (rewardBal != null) {
+              rows.add((
+                name: item.account,
+                subtitle: 'Rewards',
+                balance: rewardBal,
+                isCredit: false,
+              ));
+            } else {
+              final card = lookupCard(item.account);
+              if (card != null) {
+                rows.add((
+                  name: item.account,
+                  subtitle: 'Credit Card • Available Limit',
+                  balance: card.availableLimit,
+                  isCredit: true,
+                ));
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (rows.isEmpty || !mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: Color(0xFF10B981),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Available Balances',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 320),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: rows.map((r) {
+                  final isNegative = r.balance < 0;
+                  final amountColor = isNegative
+                      ? const Color(0xFFEF4444)
+                      : (r.isCredit
+                          ? const Color(0xFF3B82F6)
+                          : const Color(0xFF10B981));
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                r.name,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                r.subtitle,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '₹${IndianCurrency.format(r.balance)}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: amountColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          actions: [
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF0F766E),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _showCustomRecurrenceDialog() async {
