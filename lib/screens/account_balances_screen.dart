@@ -8,6 +8,7 @@ import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/app_top_bar_controls.dart';
+import '../widgets/brand_logo_avatar.dart';
 import '../widgets/calculator_keyboard_sheet.dart';
 import '../widgets/glass_surface.dart';
 import 'emi_manager_screen.dart';
@@ -1073,13 +1074,13 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.account_balance_rounded, color: Color(0xFF059669), size: 20),
+                    BrandLogoAvatar(
+                      name: acc,
+                      fallbackIcon: Icons.account_balance_rounded,
+                      fallbackColor: const Color(0xFF059669),
+                      size: 40,
+                      borderRadius: 20,
+                      iconSize: 20,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1194,13 +1195,13 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.account_balance_rounded, color: Color(0xFF059669), size: 18),
+                    BrandLogoAvatar(
+                      name: acc,
+                      fallbackIcon: Icons.account_balance_rounded,
+                      fallbackColor: const Color(0xFF059669),
+                      size: 36,
+                      borderRadius: 18,
+                      iconSize: 18,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1617,13 +1618,13 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                     // Top Row: Card Title & Compact Available Badge
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF6366F1).withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.credit_card_rounded, color: Color(0xFF4F46E5), size: 15),
+                        BrandLogoAvatar(
+                          name: card,
+                          fallbackIcon: Icons.credit_card_rounded,
+                          fallbackColor: const Color(0xFF4F46E5),
+                          size: 28,
+                          borderRadius: 14,
+                          iconSize: 15,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -2095,13 +2096,13 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                 // Card Header Row
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF6366F1).withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.credit_card_rounded, color: Color(0xFF4F46E5), size: 18),
+                    BrandLogoAvatar(
+                      name: card,
+                      fallbackIcon: Icons.credit_card_rounded,
+                      fallbackColor: const Color(0xFF4F46E5),
+                      size: 36,
+                      borderRadius: 18,
+                      iconSize: 18,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -3326,13 +3327,13 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0D9488).withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF0D9488), size: 20),
+                    BrandLogoAvatar(
+                      name: acc,
+                      fallbackIcon: Icons.account_balance_wallet_rounded,
+                      fallbackColor: const Color(0xFF0D9488),
+                      size: 40,
+                      borderRadius: 20,
+                      iconSize: 20,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -3447,13 +3448,13 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0D9488).withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF0D9488), size: 18),
+                    BrandLogoAvatar(
+                      name: acc,
+                      fallbackIcon: Icons.account_balance_wallet_rounded,
+                      fallbackColor: const Color(0xFF0D9488),
+                      size: 36,
+                      borderRadius: 18,
+                      iconSize: 18,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
