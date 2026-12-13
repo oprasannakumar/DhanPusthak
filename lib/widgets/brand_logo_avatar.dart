@@ -129,11 +129,13 @@ class BrandLogoAvatar extends StatelessWidget {
           : Padding(
               padding: EdgeInsets.all(size * 0.14),
               child: Image.network(
-                'https://www.google.com/s2/favicons?domain=$domain&sz=128',
+                'https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://$domain&size=256',
                 fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
                 errorBuilder: (_, _, _) => Image.network(
                   'https://icons.duckduckgo.com/ip3/$domain.ico',
                   fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
                   errorBuilder: (_, _, _) => Center(child: fallback()),
                 ),
                 loadingBuilder: (context, child, loadingProgress) {
