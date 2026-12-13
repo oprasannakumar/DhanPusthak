@@ -295,13 +295,9 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
 
                                 // 5. 30-Day Upcoming Obligations Timeline
                                 _buildUpcomingObligationsCard(isDark),
-                                const SizedBox(height: 16),
-
-                                // 6. Credit Cards & Dues Status Matrix
-                                _buildCreditCardsStatusCard(isDark),
                                 const SizedBox(height: 24),
 
-                                // 7. Statement Export Action Bar
+                                // 6. Statement Export Action Bar
                                 _buildExportBanner(isDark),
                                 const SizedBox(height: 24),
                               ],
