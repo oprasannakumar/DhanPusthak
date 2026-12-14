@@ -2,7 +2,7 @@
 
 [![Download APK](https://img.shields.io/badge/Download-Latest%20Release%20APK-FF5C38?style=for-the-badge&logo=android)](https://github.com/oprasannakumar/daily_finance_app/releases/latest/download/SmartLedger-Release.apk)
 [![Latest Release](https://img.shields.io/github/v/release/oprasannakumar/daily_finance_app?style=for-the-badge&color=00D2B4)](https://github.com/oprasannakumar/daily_finance_app/releases/latest)
-[![Flutter](https://img.shields.io/badge/Flutter-3.29%2B-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.47.7-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
 [![Google Sheets API](https://img.shields.io/badge/Google%20Sheets-API%20v4-34A853?style=for-the-badge&logo=googlesheets)](https://developers.google.com/sheets/api)
 [![Gemini & Groq AI](https://img.shields.io/badge/AI-Gemini%20%26%20Groq-4285F4?style=for-the-badge&logo=google)](https://ai.google.dev/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
@@ -31,6 +31,7 @@ Download and install the pre-compiled Android release APK directly:
 - **Multi-Account Split Payments & Charges**: Split a single payment across multiple modes (`UPI`, `Credit`, `Debit Card`, `Net`, `Cash` with 3×3 denomination grid, `Wallets`, `Rewards`, `Charges`), with payment-type-filtered Account selectors and inline `Other` custom account entry.
 - **Jars Tagging, Templates & Recurring Logs**: Allocate transactions to pooled Jars, save reusable Templates, or schedule Recurring logs (with due-bell notifications).
 - **Multi-Edit & Bulk Edit**: Edit multiple queued/selected transactions sequentially in the form or bulk-update `Flow`, `Purpose`, `Spent For`, `Payment Type`, and `Account` at once.
+- **Linked Refunds**: Match a refund to its original transaction, auto-fill refund details, and unlink it when needed.
 
 ---
 
@@ -52,8 +53,8 @@ Download and install the pre-compiled Android release APK directly:
 ---
 
 ### 4. 📜 Transaction History
-- **Faceted Search & Filters**: Filter by date range, account, payment type, flow, purpose, or narration.
-- **Multi-Select Bulk Edit & Form Edit**: Long-press any log to select multiple transactions and either **Bulk Edit** fields in one dialog (automatically protecting multi-payment-mode logs with an alert) or open them in **Multi-Edit Form** mode.
+- **Faceted Search & Filters**: Filter by date range, amount, account, payment type, flow, purpose, or narration.
+- **Multi-Select Bulk Edit & Form Edit**: Long-press any log to select multiple transactions and either **Bulk Edit** fields in one dialog (automatically protecting multi-payment-mode logs with an alert), apply an **Equal Share Split** across selected participants, or open them in **Multi-Edit Form** mode.
 
 ---
 
@@ -67,6 +68,7 @@ Download and install the pre-compiled Android release APK directly:
 ### 6. 🏺 Jars (Pooled & Goal Funds)
 - **Track Earmarked & Pooled Money**: Create Jars (e.g. *Apartment Maintenance*, *Emergency Fund*) with optional opening balances and target amounts.
 - **Automatic In/Out Tracking**: Allocate Deposits or Withdrawals to any Jar directly from the Entry Form and inspect Jar-wise logs and progress bars.
+- **Monthly Spending Targets**: Set a monthly outflow target for each Jar and monitor usage; high-usage targets appear in **Alerts & Reminders**.
 
 ---
 
@@ -74,6 +76,8 @@ Download and install the pre-compiled Android release APK directly:
 - **AES-256-CTR + HMAC-SHA256 Encryption**: Optional user-controlled security that encrypts sensitive form records on **both the device (`SharedPreferences`) and Google Sheets (`Config` sheet)**.
 - **Biometric + Master PIN / Passphrase**: Unlock with Fingerprint/Face (`local_auth`) or Master PIN/Passphrase, with **Auto-Lock** on inactivity (`30s` / `1m` / `5m`) and app backgrounding, plus seamless re-encryption when toggling security.
 - **Per-Form or Vault-Wide Locking**: Lock only specific sensitive forms (e.g. *Bank Logins*) while keeping non-sensitive forms immediately accessible without authentication.
+- **Configurable Form Rules**: Add conditional validation, show/hide rules, lock fields after save, default values, live formulas and date offsets, due/expiry alerts, value masking, and authentication prompts.
+- **Vault Alerts & Payment Logging**: See due or expired Vault records in **Alerts & Reminders**, open the relevant form, and log a payment from a Vault record into finance.
 - **Collapsible Overlay Forms Drawer**: Slide-out **VAULT FORMS** menu to switch forms without compressing entry cards.
 - **Rich Reorderable Form Fields**: Build forms with drag-to-reorder fields of type `Text`, `Number`, `Date`, `Expiry Date`, `Secret`, `Dropdown` (themed `PopupSelectField`), `URL`, `Phone`, and `Notes`.
 - **Smart Entry Actions**:
