@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1243,9 +1243,34 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                               : (f.type == 'Phone'
                                   ? TextInputType.phone
                                   : (f.type == 'URL' ? TextInputType.url : TextInputType.text)),
-                          inputFormatters: f.type == 'Number'
-                              ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
-                              : null,
+                          inputFormatters: [
+                            if (f.type == 'Number')
+                              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                            for (final r in template.rules)
+                              if (r.enabled &&
+                                  r.targetFieldId == f.id &&
+                                  r.matchesCondition(liveValues)) ...[
+                                if (r.action == VaultRuleAction.maxLength &&
+                                    int.tryParse(r.actionValue.trim()) != null)
+                                  LengthLimitingTextInputFormatter(
+                                    int.parse(r.actionValue.trim()),
+                                  ),
+                                if (r.action == VaultRuleAction.maxValue &&
+                                    double.tryParse(r.actionValue.trim()) != null)
+                                  TextInputFormatter.withFunction((oldValue, newValue) {
+                                    if (newValue.text.isEmpty) return newValue;
+                                    final parsed = double.tryParse(
+                                      newValue.text.replaceAll(',', ''),
+                                    );
+                                    final maxV = double.parse(r.actionValue.trim());
+                                    if (parsed != null && parsed > maxV) {
+                                      return oldValue;
+                                    }
+                                    return newValue;
+                                  }),
+                              ],
+                          ],
+                          onChanged: (_) => setDState(() {}),
                           onTap: isDate
                               ? () async {
                                   final picked = await showDatePicker(
