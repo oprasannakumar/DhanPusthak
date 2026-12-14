@@ -3046,9 +3046,36 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                     const SizedBox(height: 10),
                     TextField(
                       controller: actionValCtrl,
+                      onChanged: (_) => setDialogState(() {}),
                       style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
                       decoration: themedDec('Action Value (e.g. 10, regex, {f1}*12, +365d, 7)'),
                     ),
+                    if (action == VaultRuleAction.formula && actionValCtrl.text.endsWith('{')) ...[
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: _fields.map((f) {
+                            final lbl = fieldLabel(f);
+                            return ActionChip(
+                              label: Text(lbl, style: const TextStyle(fontSize: 11.5)),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                final txt = actionValCtrl.text;
+                                final base = txt.endsWith('{') ? txt.substring(0, txt.length - 1) : txt;
+                                actionValCtrl.text = '$base{${f.id}}';
+                                actionValCtrl.selection = TextSelection.collapsed(
+                                  offset: actionValCtrl.text.length,
+                                );
+                                setDialogState(() {});
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     SizedBox(
                       height: 46,
