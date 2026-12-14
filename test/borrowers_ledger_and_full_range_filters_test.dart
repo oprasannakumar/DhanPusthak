@@ -89,8 +89,8 @@ void main() {
       expect(find.text('All Dates'), findsNothing);
 
       // Open Filters modal
-      expect(find.text('Filters'), findsOneWidget);
-      await tester.tap(find.text('Filters'));
+      expect(find.textContaining('Filters'), findsOneWidget);
+      await tester.tap(find.textContaining('Filters'));
       await tester.pumpAndSettle();
 
       // Verify Borrower Faceted filter sheet opened with 9 headers matching History
@@ -175,8 +175,8 @@ void main() {
       expect(find.text('Petrol bunk'), findsOneWidget);
 
       // Open Full Range Filters modal
-      expect(find.text('Filters'), findsOneWidget);
-      await tester.tap(find.text('Filters'));
+      expect(find.textContaining('Filters'), findsOneWidget);
+      await tester.tap(find.textContaining('Filters'));
       await tester.pumpAndSettle();
 
       expect(find.text('Full Range Filters'), findsOneWidget);
@@ -203,6 +203,8 @@ void main() {
       expect(find.text('💳 HDFC Regalia'), findsOneWidget);
 
       // Tapping 'Clear' removes the filter
+      await tester.drag(find.text('💳 HDFC Regalia'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Clear'));
       await tester.pumpAndSettle();
 
