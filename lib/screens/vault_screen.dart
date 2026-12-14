@@ -1065,6 +1065,10 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
     final ctrls = {
       for (final f in template.fields) f.id: TextEditingController(text: existing?.values[f.id] ?? ''),
     };
+    final focusNodes = {
+      for (final f in template.fields) f.id: FocusNode(),
+    };
+    final lastKeyboardTypes = <String, TextInputType>{};
     final dropdownValues = <String, String?>{
       for (final f in template.fields)
         if (f.type == 'Dropdown')
@@ -1228,6 +1232,30 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                   final isSecret = f.type == 'Secret';
                   final revealed = secretVisibility[f.id] == true;
                   final recSpec = _parseRecurrenceSpec(fieldRecurrences[f.id]);
+                  void runLiveAutoFillAndRefresh() {
+                    if (template.rules.isNotEmpty) {
+                      final currentMap = <String, String>{
+                        for (final fld in template.fields) fld.id: ctrls[fld.id]?.text ?? '',
+                      };
+                      final computed = VaultRuleEngine.applyAutoFill(
+                        template.rules,
+                        currentMap,
+                        isNewRecord: existing == null,
+                      );
+                      for (final r in template.rules) {
+                        if (r.enabled &&
+                            (r.action == VaultRuleAction.formula ||
+                                r.action == VaultRuleAction.dateOffset)) {
+                          final newVal = computed[r.targetFieldId] ?? '';
+                          if (newVal.isNotEmpty && ctrls[r.targetFieldId]?.text != newVal) {
+                            ctrls[r.targetFieldId]?.text = newVal;
+                          }
+                        }
+                      }
+                    }
+                    setDState(() {});
+                  }
+
                   TextInputType resolveKeyboardType() {
                     if (f.type == 'Number') {
                       return const TextInputType.numberWithOptions(decimal: true);
@@ -1241,26 +1269,39 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                           r.action == VaultRuleAction.regex &&
                           r.matchesCondition(liveValues)) {
                         final pat = r.actionValue.trim();
-                        // Purely numeric regex
                         if (RegExp(r'^\^?(\[0-9\]|\\d)').hasMatch(pat) &&
                             !pat.contains('[A-Z') &&
                             !pat.contains('[a-z')) {
                           return TextInputType.number;
                         }
-                        // Segmented alphanumeric+numeric like PAN: ^[A-Z]{5}[0-9]{4}[A-Z]$
-                        final segMatch = RegExp(r'\[A-Za-z\-]+\{(\d+)\}.*?(\[0-9\]|\\d)\{(\d+)\}').firstMatch(pat);
-                        if (segMatch != null) {
-                          final alphaLen = int.tryParse(segMatch.group(1)!) ?? 0;
-                          final numLen = int.tryParse(segMatch.group(3)!) ?? 0;
-                          if (curLen >= alphaLen && curLen < alphaLen + numLen) {
-                            return TextInputType.number;
+                        final segs = RegExp(r'(\[[^\]]+\]|\\d|\\w)(?:\{(\d+)(?:,(\d*))?\})?')
+                            .allMatches(pat);
+                        int pos = 0;
+                        for (final m in segs) {
+                          final token = m.group(1) ?? '';
+                          final count = int.tryParse(m.group(2) ?? '') ?? 1;
+                          final end = pos + count;
+                          final isNumSeg = token == r'\d' || token == '[0-9]';
+                          if (curLen >= pos && curLen < end) {
+                            if (isNumSeg) return TextInputType.number;
+                            break;
                           }
+                          pos = end;
                         }
                       }
                     }
                     return TextInputType.text;
                   }
                   final resolvedKb = resolveKeyboardType();
+                  final prevKb = lastKeyboardTypes[f.id];
+                  lastKeyboardTypes[f.id] = resolvedKb;
+                  if (prevKb != null && prevKb != resolvedKb) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (dCtx.mounted) {
+                        focusNodes[f.id]?.requestFocus();
+                      }
+                    });
+                  }
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Column(
@@ -1269,6 +1310,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                         TextField(
                           key: ValueKey('tf_${f.id}_${resolvedKb.index}'),
                           controller: ctrls[f.id],
+                          focusNode: focusNodes[f.id],
                           readOnly: isDate || isAmount,
                           obscureText: isSecret && !revealed,
                           maxLines: f.type == 'Notes' ? 3 : 1,
@@ -1300,29 +1342,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                   }),
                               ],
                           ],
-                          onChanged: (_) {
-                            if (template.rules.isNotEmpty) {
-                              final currentMap = <String, String>{
-                                for (final fld in template.fields) fld.id: ctrls[fld.id]?.text ?? '',
-                              };
-                              final computed = VaultRuleEngine.applyAutoFill(
-                                template.rules,
-                                currentMap,
-                                isNewRecord: existing == null,
-                              );
-                              for (final r in template.rules) {
-                                if (r.enabled &&
-                                    (r.action == VaultRuleAction.formula ||
-                                        r.action == VaultRuleAction.dateOffset)) {
-                                  final newVal = computed[r.targetFieldId] ?? '';
-                                  if (newVal.isNotEmpty && ctrls[r.targetFieldId]?.text != newVal) {
-                                    ctrls[r.targetFieldId]?.text = newVal;
-                                  }
-                                }
-                              }
-                            }
-                            setDState(() {});
-                          },
+                          onChanged: (_) => runLiveAutoFillAndRefresh(),
                           onTap: isDate
                               ? () async {
                                   final picked = await showDatePicker(
@@ -1333,6 +1353,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                   );
                                   if (picked != null) {
                                     ctrls[f.id]!.text = DateFormat('dd MMM yyyy').format(picked);
+                                    runLiveAutoFillAndRefresh();
                                   }
                                 }
                               : (isAmount
@@ -1350,6 +1371,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                         ctrls[f.id]!.text = result == result.roundToDouble()
                                             ? result.toInt().toString()
                                             : result.toStringAsFixed(2);
+                                        runLiveAutoFillAndRefresh();
                                       }
                                     }
                                   : null),
@@ -1601,6 +1623,9 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
     );
     for (final c in ctrls.values) {
       c.dispose();
+    }
+    for (final fn in focusNodes.values) {
+      fn.dispose();
     }
     for (final c in customCountCtrls.values) {
       c.dispose();
