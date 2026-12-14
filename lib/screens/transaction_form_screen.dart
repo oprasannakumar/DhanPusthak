@@ -2662,8 +2662,36 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       }
 
       _isSelfTransferMode = false;
-      _isSplitModeEnabled = false;
-      _splitRecipients.clear();
+      final eqSplit = draft.equalSplitParticipants;
+      if (eqSplit != null && eqSplit.isNotEmpty) {
+        _isSplitModeEnabled = true;
+        _selectedSpentFor = 'Split';
+        _customSpentForController.clear();
+        final count = eqSplit.length;
+        final baseShare = double.parse((draft.amount / count).toStringAsFixed(2));
+        final basePct = double.parse((100.0 / count).toStringAsFixed(2));
+        _splitRecipients
+          ..clear()
+          ..addAll(List.generate(count, (i) {
+            final name = eqSplit[i];
+            final isLast = i == count - 1;
+            final amount = isLast
+                ? double.parse((draft.amount - baseShare * (count - 1)).toStringAsFixed(2))
+                : baseShare;
+            final pct = isLast
+                ? double.parse((100.0 - basePct * (count - 1)).toStringAsFixed(2))
+                : basePct;
+            return SplitRecipient(
+              name: name,
+              amount: amount,
+              percentage: pct,
+              isPersonal: name == 'Personal Share',
+            );
+          }));
+      } else {
+        _isSplitModeEnabled = false;
+        _splitRecipients.clear();
+      }
 
       // Payment Breakdown: If charges exist, generate 2 modes (Gross + Negative Charges)
       _breakdowns.clear();
@@ -5505,13 +5533,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     } else {
       for (int i = 0; i < _draftTransactions.length; i++) {
         final d = _draftTransactions[i];
+        final applyEqualSplit =
+            values.equalSplitParticipants != null && values.equalSplitParticipants!.isNotEmpty;
         _draftTransactions[i] = ParsedTransactionDraft(
           date: d.date,
           referenceId: d.referenceId,
           narration: d.narration,
           flow: values.flow ?? d.flow,
           purpose: values.purpose ?? d.purpose,
-          spentFor: values.spentFor ?? d.spentFor,
+          spentFor: applyEqualSplit ? 'Split' : (values.spentFor ?? d.spentFor),
           paymentType: values.paymentType ?? d.paymentType,
           account: values.account ?? d.account,
           amount: d.amount,
@@ -5519,6 +5549,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           invoice: d.invoice,
           app: d.app,
           rawId: d.rawId,
+          equalSplitParticipants: applyEqualSplit
+              ? values.equalSplitParticipants
+              : d.equalSplitParticipants,
         );
       }
       if (!mounted) return;

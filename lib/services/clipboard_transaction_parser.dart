@@ -14,6 +14,7 @@ class ParsedTransactionDraft {
   final String invoice;
   final String app;
   final String rawId;
+  final List<String>? equalSplitParticipants;
 
   ParsedTransactionDraft({
     required this.date,
@@ -29,6 +30,7 @@ class ParsedTransactionDraft {
     this.invoice = '',
     this.app = '',
     this.rawId = '',
+    this.equalSplitParticipants,
   });
 }
 
