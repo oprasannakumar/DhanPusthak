@@ -10,6 +10,7 @@ class BulkEditValues {
   final String? spentFor;
   final String? paymentType;
   final String? account;
+  final List<String>? equalSplitParticipants;
 
   const BulkEditValues({
     this.flow,
@@ -17,6 +18,7 @@ class BulkEditValues {
     this.spentFor,
     this.paymentType,
     this.account,
+    this.equalSplitParticipants,
   });
 
   bool get hasAnyChange =>
@@ -24,7 +26,8 @@ class BulkEditValues {
       purpose != null ||
       spentFor != null ||
       paymentType != null ||
-      account != null;
+      account != null ||
+      (equalSplitParticipants != null && equalSplitParticipants!.isNotEmpty);
 }
 
 /// Returns true when [tx] has more than one payment mode (including self-transfer destination modes).
@@ -51,6 +54,37 @@ FinanceTransaction applyBulkEditToTransaction(
           );
         }).toList();
 
+  final equalSplit = values.equalSplitParticipants;
+  final applyEqualSplit = equalSplit != null && equalSplit.isNotEmpty;
+
+  List<SplitRecipient>? updatedSplitRecipients = tx.splitRecipients;
+  bool updatedIsSplitMode = tx.isSplitMode;
+  String updatedSpentFor = values.spentFor ?? tx.spentFor;
+
+  if (applyEqualSplit) {
+    final count = equalSplit.length;
+    final baseShare = double.parse((tx.totalAmount / count).toStringAsFixed(2));
+    final basePct = double.parse((100.0 / count).toStringAsFixed(2));
+    updatedSplitRecipients = List.generate(count, (i) {
+      final name = equalSplit[i];
+      final isLast = i == count - 1;
+      final amount = isLast
+          ? double.parse((tx.totalAmount - baseShare * (count - 1)).toStringAsFixed(2))
+          : baseShare;
+      final pct = isLast
+          ? double.parse((100.0 - basePct * (count - 1)).toStringAsFixed(2))
+          : basePct;
+      return SplitRecipient(
+        name: name,
+        amount: amount,
+        percentage: pct,
+        isPersonal: name == 'Personal Share',
+      );
+    });
+    updatedIsSplitMode = true;
+    updatedSpentFor = 'Split';
+  }
+
   return FinanceTransaction(
     id: tx.id,
     date: tx.date,
@@ -59,11 +93,11 @@ FinanceTransaction applyBulkEditToTransaction(
     flow: values.flow ?? tx.flow,
     invoice: tx.invoice,
     purpose: values.purpose ?? tx.purpose,
-    spentFor: values.spentFor ?? tx.spentFor,
+    spentFor: updatedSpentFor,
     breakdowns: updatedBreakdowns,
     totalAmount: tx.totalAmount,
-    splitRecipients: tx.splitRecipients,
-    isSplitMode: tx.isSplitMode,
+    splitRecipients: updatedSplitRecipients,
+    isSplitMode: updatedIsSplitMode,
     isSelfTransfer: tx.isSelfTransfer,
     toBreakdowns: tx.toBreakdowns,
     jarAllocations: tx.jarAllocations,
@@ -120,6 +154,8 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
   String _spentFor = _unchanged;
   String _paymentType = _unchanged;
   String _account = _unchanged;
+  bool _applyEqualSplit = false;
+  final List<String> _selectedSplitParticipants = ['Personal Share'];
 
   @override
   void initState() {
@@ -220,9 +256,100 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
                       setState(() => _purpose = val);
                     }, colors),
                     const SizedBox(height: 10),
-                    _buildField('Spent For', _spentFor, [_unchanged, ..._spentFors], (val) {
-                      setState(() => _spentFor = val);
-                    }, colors),
+                    IgnorePointer(
+                      ignoring: _applyEqualSplit,
+                      child: Opacity(
+                        opacity: _applyEqualSplit ? 0.45 : 1.0,
+                        child: _buildField('Spent For', _applyEqualSplit ? 'Split' : _spentFor, [_unchanged, ..._spentFors], (val) {
+                          setState(() => _spentFor = val);
+                        }, colors),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: colors.purpleAccent.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _applyEqualSplit
+                              ? colors.purpleAccent.withValues(alpha: 0.5)
+                              : colors.textSecondary.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Equal Share Split',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              Switch.adaptive(
+                                value: _applyEqualSplit,
+                                activeTrackColor: colors.purpleAccent,
+                                onChanged: (val) {
+                                  setState(() => _applyEqualSplit = val);
+                                },
+                              ),
+                            ],
+                          ),
+                          if (_applyEqualSplit) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Select participants (${_selectedSplitParticipants.length} selected) — each log will be split equally:',
+                              style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                'Personal Share',
+                                ..._spentFors.where((s) => s != 'Self' && s != 'Split' && s != 'Personal Share'),
+                              ].map((participant) {
+                                final isSelected = _selectedSplitParticipants.contains(participant);
+                                return FilterChip(
+                                  label: Text(
+                                    participant,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                      color: isSelected ? Colors.white : colors.textPrimary,
+                                    ),
+                                  ),
+                                  selected: isSelected,
+                                  selectedColor: colors.purpleAccent,
+                                  checkmarkColor: Colors.white,
+                                  backgroundColor: Theme.of(context).cardColor,
+                                  side: BorderSide(
+                                    color: isSelected ? colors.purpleAccent : colors.textSecondary.withValues(alpha: 0.25),
+                                  ),
+                                  onSelected: (selected) {
+                                    setState(() {
+                                      if (selected) {
+                                        if (!_selectedSplitParticipants.contains(participant)) {
+                                          _selectedSplitParticipants.add(participant);
+                                        }
+                                      } else {
+                                        _selectedSplitParticipants.remove(participant);
+                                      }
+                                    });
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     if (widget.hasMultiplePaymentModes) ...[
                       Container(
@@ -308,13 +435,18 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
                   final values = BulkEditValues(
                     flow: _flow == _unchanged ? null : _flow,
                     purpose: _purpose == _unchanged ? null : _purpose,
-                    spentFor: _spentFor == _unchanged ? null : _spentFor,
+                    spentFor: _applyEqualSplit
+                        ? null
+                        : (_spentFor == _unchanged ? null : _spentFor),
                     paymentType: (widget.hasMultiplePaymentModes || _paymentType == _unchanged)
                         ? null
                         : _paymentType,
                     account: (widget.hasMultiplePaymentModes || _account == _unchanged)
                         ? null
                         : _account,
+                    equalSplitParticipants: (_applyEqualSplit && _selectedSplitParticipants.isNotEmpty)
+                        ? List<String>.from(_selectedSplitParticipants)
+                        : null,
                   );
                   Navigator.of(context).pop(values.hasAnyChange ? values : null);
                 },
