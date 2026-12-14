@@ -5,6 +5,7 @@ import '../models/account_balance_model.dart';
 import '../models/jar_model.dart';
 import '../models/transaction_model.dart';
 import '../models/vault_rule_model.dart';
+import '../screens/vault_screen.dart';
 import '../services/quick_nav_controller.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
@@ -765,7 +766,11 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                         TextButton(
                                           onPressed: () {
                                             Navigator.of(ctx).pop();
-                                            QuickNavController.instance.navigateTo('vault');
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder: (_) => const VaultScreen(),
+                                              ),
+                                            );
                                           },
                                           child: const Text('Open Vault'),
                                         ),
