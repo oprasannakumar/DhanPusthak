@@ -986,7 +986,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                   children: [
                                     Text(t.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                                     Text(
-                                      '${t.fields.length} fields â€¢ $count entries',
+                                      '${t.fields.length} fields • $count entries',
                                       style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
                                     ),
                                   ],
@@ -2253,7 +2253,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                     ],
                                                   ),
                                                   Text(
-                                                    '${matchingRecords.length} ${matchingRecords.length == 1 ? 'entry' : 'entries'} â€¢ ${selectedTemplate.fields.length} fields',
+                                                    '${matchingRecords.length} ${matchingRecords.length == 1 ? 'entry' : 'entries'} • ${selectedTemplate.fields.length} fields',
                                                     style: TextStyle(
                                                       fontSize: 11.5,
                                                       color: Colors.white.withValues(alpha: 0.85),
@@ -2648,7 +2648,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                                             Flexible(
                                                                               child: Text(
                                                                                 isSecret && !isRevealed
-                                                                                    ? 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢'
+                                                                                    ? '••••••••'
                                                                                     : val,
                                                                                 style: TextStyle(
                                                                                   fontSize: 13,
@@ -2966,74 +2966,131 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
             return txt.isNotEmpty ? txt : (_fields[idx].label.isNotEmpty ? _fields[idx].label : 'Field ${idx + 1}');
           }
 
-          return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            title: Row(
-              children: [
-                const Icon(Icons.rule_rounded, color: Color(0xFF0F766E), size: 20),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text('Form Rules', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                ),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F766E),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          final themeColors = AppThemeColors.of(ctx);
+          return Dialog(
+            backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.rule_rounded, color: Color(0xFF0F766E), size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Form Rules',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w700,
+                            color: themeColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: 34,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F766E),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+                          ),
+                          onPressed: () async {
+                            final created = await _openRuleEditorDialog();
+                            if (created != null) {
+                              setState(() => _rules.add(created));
+                              setDialogState(() {});
+                            }
+                          },
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add_rounded, size: 16),
+                              SizedBox(width: 4),
+                              Text('Add', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  onPressed: () async {
-                    final created = await _openRuleEditorDialog();
-                    if (created != null) {
-                      setState(() => _rules.add(created));
-                      setDialogState(() {});
-                    }
-                  },
-                  icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('Add', style: TextStyle(fontSize: 12.5)),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: _rules.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 20),
+                  const SizedBox(height: 14),
+                  if (_rules.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 22),
                       child: Text(
                         'No rules yet. Tap Add to create Validation, Visibility, Auto-Fill, Reminder, or Security rules.',
-                        style: TextStyle(fontSize: 13, color: Colors.grey),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: themeColors.textSecondary),
                       ),
                     )
-                  : ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 340),
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 360),
                       child: ListView.separated(
                         shrinkWrap: true,
                         itemCount: _rules.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (_, i) {
                           final r = _rules[i];
-                          return ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(r.action.category.icon, color: r.action.category.color, size: 20),
-                            title: Text(
-                              r.name.isNotEmpty ? r.name : r.action.label,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                          return Container(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                              ),
                             ),
-                            subtitle: Text(
-                              '${r.action.label} â€¢ ${fieldLabel(r.targetFieldId)}',
-                              style: const TextStyle(fontSize: 11.5),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Row(
                               children: [
-                                Switch(
-                                  value: r.enabled,
-                                  onChanged: (v) {
-                                    setState(() => _rules[i] = r.copyWith(enabled: v));
-                                    setDialogState(() {});
-                                  },
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        r.name.isNotEmpty ? r.name : r.action.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: themeColors.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${r.action.label} • ${fieldLabel(r.targetFieldId)}',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: themeColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Transform.scale(
+                                  scale: 0.72,
+                                  child: Switch(
+                                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    value: r.enabled,
+                                    onChanged: (v) {
+                                      setState(() => _rules[i] = r.copyWith(enabled: v));
+                                      setDialogState(() {});
+                                    },
+                                  ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.edit_outlined, size: 18),
+                                  padding: const EdgeInsets.all(4),
+                                  constraints: const BoxConstraints(),
+                                  icon: Icon(Icons.edit_outlined, size: 17, color: themeColors.textSecondary),
                                   onPressed: () async {
                                     final edited = await _openRuleEditorDialog(existing: r);
                                     if (edited != null) {
@@ -3043,7 +3100,9 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                                   },
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                                  padding: const EdgeInsets.all(4),
+                                  constraints: const BoxConstraints(),
+                                  icon: const Icon(Icons.delete_outline, color: Color(0xFFEF4444), size: 17),
                                   onPressed: () {
                                     setState(() => _rules.removeAt(i));
                                     setDialogState(() {});
@@ -3055,13 +3114,23 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         },
                       ),
                     ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Done'),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: 110,
+                    height: 36,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F766E),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Done', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           );
         },
       ),
