@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/storage_service.dart';
+import '../models/vault_rule_model.dart';
 import '../services/vault_security_service.dart';
 import '../theme/app_theme_colors.dart';
 import '../widgets/app_top_bar_controls.dart';
@@ -62,12 +63,14 @@ class VaultFormTemplate {
   final String id;
   final String title;
   final List<VaultFieldDef> fields;
+  final List<VaultFormRule> rules;
   final bool isLocked;
 
   const VaultFormTemplate({
     required this.id,
     required this.title,
     required this.fields,
+    this.rules = const [],
     this.isLocked = false,
   });
 
@@ -75,12 +78,14 @@ class VaultFormTemplate {
     String? id,
     String? title,
     List<VaultFieldDef>? fields,
+    List<VaultFormRule>? rules,
     bool? isLocked,
   }) {
     return VaultFormTemplate(
       id: id ?? this.id,
       title: title ?? this.title,
       fields: fields ?? this.fields,
+      rules: rules ?? this.rules,
       isLocked: isLocked ?? this.isLocked,
     );
   }
@@ -89,6 +94,7 @@ class VaultFormTemplate {
         'id': id,
         'title': title,
         'fields': fields.map((f) => f.toJson()).toList(),
+        'rules': rules.map((r) => r.toJson()).toList(),
         'isLocked': isLocked,
       };
 
@@ -97,6 +103,9 @@ class VaultFormTemplate {
         title: json['title']?.toString() ?? 'Untitled Form',
         fields: (json['fields'] as List? ?? [])
             .map((e) => VaultFieldDef.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        rules: (json['rules'] as List? ?? [])
+            .map((e) => VaultFormRule.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
         isLocked: json['isLocked'] == true,
       );
@@ -695,7 +704,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                     subtitle: Text(
                       cfg.isSecurityEnabled
                           ? 'Locked forms are AES-256 encrypted on device & Google Sheets'
-                          : 'Off — data stored unencrypted',
+                          : 'Off â€” data stored unencrypted',
                       style: const TextStyle(fontSize: 11.5),
                     ),
                     value: cfg.isSecurityEnabled,
@@ -962,7 +971,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                   children: [
                                     Text(t.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                                     Text(
-                                      '${t.fields.length} fields • $count entries',
+                                      '${t.fields.length} fields â€¢ $count entries',
                                       style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
                                     ),
                                   ],
@@ -1045,7 +1054,10 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
 
   Future<void> _openRecordEntryDialog(VaultFormTemplate template, {VaultRecord? existing}) async {
     _security.touchActivity();
-    if (template.isLocked && _security.isSecurityEnabled && !_security.isUnlocked) {
+    if ((template.isLocked ||
+            (existing != null && VaultRuleEngine.requiresAuth(template.rules, existing.values))) &&
+        _security.isSecurityEnabled &&
+        !_security.isUnlocked) {
       final ok = await _showUnlockModal();
       if (!ok || !mounted) return;
     }
@@ -1058,6 +1070,25 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
         if (f.type == 'Dropdown')
           f.id: f.options.contains(existing?.values[f.id]) ? existing?.values[f.id] : null,
     };
+    if (template.rules.isNotEmpty) {
+      final initialMap = <String, String>{
+        for (final f in template.fields) f.id: ctrls[f.id]?.text ?? '',
+      };
+      final autoFilled = VaultRuleEngine.applyAutoFill(
+        template.rules,
+        initialMap,
+        isNewRecord: existing == null,
+      );
+      for (final f in template.fields) {
+        final v = autoFilled[f.id] ?? '';
+        if (v.isNotEmpty && (ctrls[f.id]?.text.isEmpty ?? true)) {
+          ctrls[f.id]?.text = v;
+          if (f.type == 'Dropdown' && f.options.contains(v)) {
+            dropdownValues[f.id] = v;
+          }
+        }
+      }
+    }
     final secretVisibility = <String, bool>{};
     final fieldRecurrences = <String, String>{
       for (final f in template.fields)
@@ -1372,6 +1403,29 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                 final values = <String, String>{
                   for (final f in template.fields) f.id: ctrls[f.id]?.text.trim() ?? '',
                 };
+                if (template.rules.isNotEmpty) {
+                  final otherValues = _records
+                      .where((r) => r.templateId == template.id && r.id != existing?.id)
+                      .map((r) => r.values)
+                      .toList();
+                  final err = VaultRuleEngine.validate(
+                    template.rules,
+                    values,
+                    otherValues,
+                    (fid) => template.fields
+                        .firstWhere((f) => f.id == fid, orElse: () => VaultFieldDef(id: fid, label: fid, type: 'Text'))
+                        .label,
+                  );
+                  if (err != null) {
+                    TopIslandToast.show(
+                      context,
+                      message: err,
+                      backgroundColor: Colors.red,
+                      icon: Icons.error_outline_rounded,
+                    );
+                    return;
+                  }
+                }
                 final finalRecurrences = <String, String>{};
                 for (final f in template.fields) {
                   if (f.type != 'Date') continue;
@@ -2027,7 +2081,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                     ],
                                                   ),
                                                   Text(
-                                                    '${matchingRecords.length} ${matchingRecords.length == 1 ? 'entry' : 'entries'} • ${selectedTemplate.fields.length} fields',
+                                                    '${matchingRecords.length} ${matchingRecords.length == 1 ? 'entry' : 'entries'} â€¢ ${selectedTemplate.fields.length} fields',
                                                     style: TextStyle(
                                                       fontSize: 11.5,
                                                       color: Colors.white.withValues(alpha: 0.85),
@@ -2376,7 +2430,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                                             Flexible(
                                                                               child: Text(
                                                                                 isSecret && !isRevealed
-                                                                                    ? '••••••••'
+                                                                                    ? 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢'
                                                                                     : val,
                                                                                 style: TextStyle(
                                                                                   fontSize: 13,
@@ -2597,6 +2651,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
   late TextEditingController _titleCtrl;
   late bool _isLocked;
   late List<VaultFieldDef> _fields;
+  late List<VaultFormRule> _rules;
   late Map<String, TextEditingController> _labelCtrls;
   late Map<String, TextEditingController> _optionsCtrls;
 
@@ -2605,6 +2660,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
     super.initState();
     _titleCtrl = TextEditingController(text: widget.existing?.title ?? '');
     _isLocked = widget.existing?.isLocked ?? false;
+    _rules = List<VaultFormRule>.from(widget.existing?.rules ?? const []);
     _fields = widget.existing != null
         ? widget.existing!.fields
             .map((f) => VaultFieldDef(
@@ -2674,9 +2730,303 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
         id: widget.existing?.id ?? 'tpl_${DateTime.now().millisecondsSinceEpoch}',
         title: title,
         fields: finalFields,
+        rules: _rules,
         isLocked: _isLocked,
       ),
     );
+  }
+
+  Future<void> _openRulesManagerDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          String fieldLabel(String id) {
+            final idx = _fields.indexWhere((f) => f.id == id);
+            if (idx == -1) return id;
+            final txt = _labelCtrls[id]?.text.trim() ?? '';
+            return txt.isNotEmpty ? txt : (_fields[idx].label.isNotEmpty ? _fields[idx].label : 'Field ${idx + 1}');
+          }
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Row(
+              children: [
+                const Icon(Icons.rule_rounded, color: Color(0xFF0F766E), size: 20),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('Form Rules', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F766E),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  ),
+                  onPressed: () async {
+                    final created = await _openRuleEditorDialog();
+                    if (created != null) {
+                      setState(() => _rules.add(created));
+                      setDialogState(() {});
+                    }
+                  },
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text('Add', style: TextStyle(fontSize: 12.5)),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: _rules.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        'No rules yet. Tap Add to create Validation, Visibility, Auto-Fill, Reminder, or Security rules.',
+                        style: TextStyle(fontSize: 13, color: Colors.grey),
+                      ),
+                    )
+                  : ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 340),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: _rules.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final r = _rules[i];
+                          return ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(r.action.category.icon, color: r.action.category.color, size: 20),
+                            title: Text(
+                              r.name.isNotEmpty ? r.name : r.action.label,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              '${r.action.label} â€¢ ${fieldLabel(r.targetFieldId)}',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Switch(
+                                  value: r.enabled,
+                                  onChanged: (v) {
+                                    setState(() => _rules[i] = r.copyWith(enabled: v));
+                                    setDialogState(() {});
+                                  },
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined, size: 18),
+                                  onPressed: () async {
+                                    final edited = await _openRuleEditorDialog(existing: r);
+                                    if (edited != null) {
+                                      setState(() => _rules[i] = edited);
+                                      setDialogState(() {});
+                                    }
+                                  },
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                                  onPressed: () {
+                                    setState(() => _rules.removeAt(i));
+                                    setDialogState(() {});
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Done'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<VaultFormRule?> _openRuleEditorDialog({VaultFormRule? existing}) async {
+    if (_fields.isEmpty) return null;
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    VaultRuleAction action = existing?.action ?? VaultRuleAction.requiredIf;
+    String targetFieldId = existing?.targetFieldId ?? _fields.first.id;
+    if (!_fields.any((f) => f.id == targetFieldId)) {
+      targetFieldId = _fields.first.id;
+    }
+    String? condFieldId = existing?.conditionFieldId;
+    VaultRuleOp condOp = existing?.conditionOp ?? VaultRuleOp.equals;
+    final condValCtrl = TextEditingController(text: existing?.conditionValue ?? '');
+    final actionValCtrl = TextEditingController(text: existing?.actionValue ?? '');
+    final errorCtrl = TextEditingController(text: existing?.errorMessage ?? '');
+
+    String fieldLabel(VaultFieldDef f) {
+      final txt = _labelCtrls[f.id]?.text.trim() ?? '';
+      return txt.isNotEmpty ? txt : (f.label.isNotEmpty ? f.label : f.id);
+    }
+
+    final result = await showDialog<VaultFormRule>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text(existing == null ? 'Add Rule' : 'Edit Rule', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Rule Name (optional)',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<VaultRuleAction>(
+                      initialValue: action,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Rule Type / Action',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: VaultRuleAction.values
+                          .map((a) => DropdownMenuItem(
+                                value: a,
+                                child: Text('${a.category.label}: ${a.label}', overflow: TextOverflow.ellipsis),
+                              ))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setDialogState(() => action = v);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: targetFieldId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Target Field',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: _fields
+                          .map((f) => DropdownMenuItem(value: f.id, child: Text(fieldLabel(f))))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setDialogState(() => targetFieldId = v);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: actionValCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Action Value (e.g. 10, regex, {f1}*12, +365d, 7)',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String?>(
+                      initialValue: condFieldId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Condition Field (optional)',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('Always (No Condition)')),
+                        ..._fields.map((f) => DropdownMenuItem<String?>(value: f.id, child: Text(fieldLabel(f)))),
+                      ],
+                      onChanged: (v) => setDialogState(() => condFieldId = v),
+                    ),
+                    if (condFieldId != null) ...[
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<VaultRuleOp>(
+                        initialValue: condOp,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Condition Operator',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        items: VaultRuleOp.values
+                            .map((op) => DropdownMenuItem(value: op, child: Text(op.label)))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setDialogState(() => condOp = v);
+                        },
+                      ),
+                      if (condOp != VaultRuleOp.isEmpty && condOp != VaultRuleOp.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: condValCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Condition Value',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ],
+                    ],
+                    if (action.category == VaultRuleCategory.validation) ...[
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: errorCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Custom Error Message (optional)',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
+                onPressed: () {
+                  final rule = VaultFormRule(
+                    id: existing?.id ?? 'r_${DateTime.now().microsecondsSinceEpoch}',
+                    name: nameCtrl.text.trim(),
+                    action: action,
+                    targetFieldId: targetFieldId,
+                    conditionFieldId: condFieldId,
+                    conditionOp: condOp,
+                    conditionValue: condValCtrl.text.trim(),
+                    actionValue: actionValCtrl.text.trim(),
+                    errorMessage: errorCtrl.text.trim(),
+                    enabled: existing?.enabled ?? true,
+                  );
+                  Navigator.of(ctx).pop(rule);
+                },
+                child: const Text('Save Rule'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    nameCtrl.dispose();
+    condValCtrl.dispose();
+    actionValCtrl.dispose();
+    errorCtrl.dispose();
+    return result;
   }
 
   @override
@@ -2916,6 +3266,12 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                   },
                   icon: const Icon(Icons.add_rounded, size: 18),
                   label: const Text('Add Field'),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: _openRulesManagerDialog,
+                  icon: const Icon(Icons.rule_rounded, size: 18),
+                  label: Text('Rules (${_rules.length})'),
                 ),
                 const Spacer(),
                 FilledButton.icon(
