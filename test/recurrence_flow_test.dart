@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify recurring popup shows Narration, Date, and Amount ONLY (Indian formatted)
-    expect(find.text('Recurring Transactions'), findsOneWidget);
+    expect(find.text('Alerts & Reminders'), findsOneWidget);
     expect(find.text('Electricity Bill'), findsOneWidget);
     expect(find.text('₹1,850'), findsOneWidget);
 
