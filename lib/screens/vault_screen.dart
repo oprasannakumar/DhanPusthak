@@ -2873,9 +2873,63 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          final themeColors = AppThemeColors.of(ctx);
+          final actionItems = VaultRuleAction.values
+              .map((a) => '${a.category.label}: ${a.label}')
+              .toList();
+          final selectedActionLabel = '${action.category.label}: ${action.label}';
+          final fieldItems = _fields.map((f) => fieldLabel(f)).toList();
+          final selectedTargetLabel = fieldLabel(
+            _fields.firstWhere((f) => f.id == targetFieldId, orElse: () => _fields.first),
+          );
+          final condFieldItems = ['Always (No Condition)', ...fieldItems];
+          final selectedCondLabel = condFieldId == null
+              ? 'Always (No Condition)'
+              : fieldLabel(_fields.firstWhere((f) => f.id == condFieldId, orElse: () => _fields.first));
+          final opItems = VaultRuleOp.values.map((op) => op.label).toList();
+
+          InputDecoration themedDec(String label) => InputDecoration(
+                labelText: label,
+                labelStyle: TextStyle(fontSize: 12.5, color: themeColors.textSecondary),
+                isDense: true,
+                filled: true,
+                fillColor: themeColors.inputBg,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: themeColors.inputBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: themeColors.inputBorder),
+                ),
+              );
+
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            title: Text(existing == null ? 'Add Rule' : 'Edit Rule', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: action.category.color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(action.category.icon, color: action.category.color, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  existing == null ? 'Add Rule' : 'Edit Rule',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: themeColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
             content: SizedBox(
               width: double.maxFinite,
               child: SingleChildScrollView(
@@ -2884,97 +2938,90 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                   children: [
                     TextField(
                       controller: nameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Rule Name (optional)',
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                      style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
+                      decoration: themedDec('Rule Name (optional)'),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 46,
+                      child: PopupSelectField(
+                        label: 'Rule Type / Action',
+                        placeholder: 'Select Rule Type',
+                        items: actionItems,
+                        selectedValue: selectedActionLabel,
+                        onSelected: (val) {
+                          final idx = actionItems.indexOf(val);
+                          if (idx != -1) {
+                            setDialogState(() => action = VaultRuleAction.values[idx]);
+                          }
+                        },
                       ),
                     ),
                     const SizedBox(height: 10),
-                    DropdownButtonFormField<VaultRuleAction>(
-                      initialValue: action,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Rule Type / Action',
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                    SizedBox(
+                      height: 46,
+                      child: PopupSelectField(
+                        label: 'Target Field',
+                        placeholder: 'Select Target Field',
+                        items: fieldItems,
+                        selectedValue: selectedTargetLabel,
+                        onSelected: (val) {
+                          final idx = fieldItems.indexOf(val);
+                          if (idx != -1) {
+                            setDialogState(() => targetFieldId = _fields[idx].id);
+                          }
+                        },
                       ),
-                      items: VaultRuleAction.values
-                          .map((a) => DropdownMenuItem(
-                                value: a,
-                                child: Text('${a.category.label}: ${a.label}', overflow: TextOverflow.ellipsis),
-                              ))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setDialogState(() => action = v);
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      initialValue: targetFieldId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Target Field',
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                      ),
-                      items: _fields
-                          .map((f) => DropdownMenuItem(value: f.id, child: Text(fieldLabel(f))))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setDialogState(() => targetFieldId = v);
-                      },
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: actionValCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Action Value (e.g. 10, regex, {f1}*12, +365d, 7)',
-                        isDense: true,
-                        border: OutlineInputBorder(),
-                      ),
+                      style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
+                      decoration: themedDec('Action Value (e.g. 10, regex, {f1}*12, +365d, 7)'),
                     ),
                     const SizedBox(height: 10),
-                    DropdownButtonFormField<String?>(
-                      initialValue: condFieldId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Condition Field (optional)',
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                    SizedBox(
+                      height: 46,
+                      child: PopupSelectField(
+                        label: 'Condition Field',
+                        placeholder: 'Always (No Condition)',
+                        items: condFieldItems,
+                        selectedValue: selectedCondLabel,
+                        onSelected: (val) {
+                          if (val == 'Always (No Condition)') {
+                            setDialogState(() => condFieldId = null);
+                          } else {
+                            final idx = fieldItems.indexOf(val);
+                            if (idx != -1) {
+                              setDialogState(() => condFieldId = _fields[idx].id);
+                            }
+                          }
+                        },
                       ),
-                      items: [
-                        const DropdownMenuItem<String?>(value: null, child: Text('Always (No Condition)')),
-                        ..._fields.map((f) => DropdownMenuItem<String?>(value: f.id, child: Text(fieldLabel(f)))),
-                      ],
-                      onChanged: (v) => setDialogState(() => condFieldId = v),
                     ),
                     if (condFieldId != null) ...[
                       const SizedBox(height: 10),
-                      DropdownButtonFormField<VaultRuleOp>(
-                        initialValue: condOp,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Condition Operator',
-                          isDense: true,
-                          border: OutlineInputBorder(),
+                      SizedBox(
+                        height: 46,
+                        child: PopupSelectField(
+                          label: 'Condition Operator',
+                          placeholder: 'Select Operator',
+                          items: opItems,
+                          selectedValue: condOp.label,
+                          onSelected: (val) {
+                            final idx = opItems.indexOf(val);
+                            if (idx != -1) {
+                              setDialogState(() => condOp = VaultRuleOp.values[idx]);
+                            }
+                          },
                         ),
-                        items: VaultRuleOp.values
-                            .map((op) => DropdownMenuItem(value: op, child: Text(op.label)))
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) setDialogState(() => condOp = v);
-                        },
                       ),
                       if (condOp != VaultRuleOp.isEmpty && condOp != VaultRuleOp.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         TextField(
                           controller: condValCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Condition Value',
-                            isDense: true,
-                            border: OutlineInputBorder(),
-                          ),
+                          style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
+                          decoration: themedDec('Condition Value'),
                         ),
                       ],
                     ],
@@ -2982,11 +3029,8 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                       const SizedBox(height: 10),
                       TextField(
                         controller: errorCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Custom Error Message (optional)',
-                          isDense: true,
-                          border: OutlineInputBorder(),
-                        ),
+                        style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
+                        decoration: themedDec('Custom Error Message (optional)'),
                       ),
                     ],
                   ],
