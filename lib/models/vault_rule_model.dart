@@ -272,6 +272,18 @@ class VaultRuleEngine {
     return out;
   }
 
+  static String? validateField(
+    List<VaultFormRule> rules,
+    String fieldId,
+    Map<String, String> values,
+    List<Map<String, String>> otherRecordsValues,
+    String Function(String fieldId) fieldLabel,
+  ) {
+    final fieldRules = rules.where((r) => r.targetFieldId == fieldId).toList();
+    if (fieldRules.isEmpty) return null;
+    return validate(fieldRules, values, otherRecordsValues, fieldLabel);
+  }
+
   static String? validate(
     List<VaultFormRule> rules,
     Map<String, String> values,

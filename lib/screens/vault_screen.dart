@@ -1146,11 +1146,56 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: template.fields.map((f) {
+                  final liveValues = <String, String>{
+                    for (final fld in template.fields) fld.id: ctrls[fld.id]?.text.trim() ?? '',
+                  };
+                  if (template.rules.isNotEmpty &&
+                      !VaultRuleEngine.isFieldVisible(template.rules, f.id, liveValues)) {
+                    return const SizedBox.shrink();
+                  }
+                  final otherValues = template.rules.isEmpty
+                      ? const <Map<String, String>>[]
+                      : _records
+                          .where((r) => r.templateId == template.id && r.id != existing?.id)
+                          .map((r) => r.values)
+                          .toList();
+                  final liveErr = template.rules.isEmpty
+                      ? null
+                      : VaultRuleEngine.validateField(
+                          template.rules,
+                          f.id,
+                          liveValues,
+                          otherValues,
+                          (fid) => template.fields
+                              .firstWhere((x) => x.id == fid, orElse: () => VaultFieldDef(id: fid, label: fid, type: 'Text'))
+                              .label,
+                        );
+                  Widget wrapLiveRuleError(Widget child) {
+                    if (liveErr == null) return child;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        child,
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6, bottom: 8),
+                          child: Text(
+                            liveErr,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFFEF4444),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
                   final accent = colors.purpleAccent;
                   if (f.type == 'Dropdown') {
                     final items = f.options.isEmpty ? ['Option 1'] : f.options;
                     final currentVal = items.contains(dropdownValues[f.id]) ? dropdownValues[f.id] : null;
-                    return Padding(
+                    return wrapLiveRuleError(Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: SizedBox(
                         height: 48,
@@ -1175,7 +1220,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                           },
                         ),
                       ),
-                    );
+                    ));
                   }
 
                   final isDate = f.type == 'Date' || f.type == 'Expiry Date';
