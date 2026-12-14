@@ -3685,33 +3685,43 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
               color: (isDark ? const Color(0xFF151932) : Colors.white).withValues(alpha: 0.92),
               border: Border(top: BorderSide(color: colors.inputBorder)),
             ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () {
-                    final id = 'f_${DateTime.now().microsecondsSinceEpoch}';
-                    setState(() {
-                      _fields.add(VaultFieldDef(id: id, label: '', type: 'Text'));
-                      _labelCtrls[id] = TextEditingController();
-                      _optionsCtrls[id] = TextEditingController();
-                    });
-                  },
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add Field'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          final id = 'f_${DateTime.now().microsecondsSinceEpoch}';
+                          setState(() {
+                            _fields.add(VaultFieldDef(id: id, label: '', type: 'Text'));
+                            _labelCtrls[id] = TextEditingController();
+                            _optionsCtrls[id] = TextEditingController();
+                          });
+                        },
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Add Field'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _openRulesManagerDialog,
+                        icon: const Icon(Icons.rule_rounded, size: 18),
+                        label: Text('Rules (${_rules.length})'),
+                      ),
+                    ),
+                  ],
                 ),
-                OutlinedButton.icon(
-                  onPressed: _openRulesManagerDialog,
-                  icon: const Icon(Icons.rule_rounded, size: 18),
-                  label: Text('Rules (${_rules.length})'),
-                ),
-                FilledButton.icon(
-                  onPressed: _save,
-                  icon: const Icon(Icons.check_rounded, size: 18),
-                  label: const Text('Save Form'),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _save,
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: const Text('Save Form'),
+                  ),
                 ),
               ],
             ),

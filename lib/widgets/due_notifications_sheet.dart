@@ -76,42 +76,48 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
           .toList();
 
       final List<({String formTitle, String entryTitle, ({bool isOverdue, int daysLeft, String label}) alert})> vaultAlerts = [];
-      final tRaw = prefs.getString('vault_templates_v1');
-      final rRaw = prefs.getString('vault_records_v1');
-      if (tRaw != null && rRaw != null) {
-        final templates = (jsonDecode(tRaw) as List<dynamic>).cast<Map<String, dynamic>>();
-        final records = (jsonDecode(rRaw) as List<dynamic>).cast<Map<String, dynamic>>();
-        for (final tmpl in templates) {
-          final rawRules = (tmpl['rules'] as List<dynamic>?) ?? const [];
-          if (rawRules.isEmpty) continue;
-          final rules = rawRules
-              .map((e) => VaultFormRule.fromJson(e as Map<String, dynamic>))
+      try {
+        final tRaw = prefs.getString('vault_templates_v1');
+        final rRaw = prefs.getString('vault_records_v1');
+        if (tRaw != null && rRaw != null) {
+          final templates = (jsonDecode(tRaw) as List<dynamic>)
+              .map((e) => Map<String, dynamic>.from(e as Map))
               .toList();
-          final tmplId = tmpl['id'] as String? ?? '';
-          final tmplTitle = tmpl['title'] as String? ?? 'Vault Form';
-          final rawFields = (tmpl['fields'] as List<dynamic>?) ?? const [];
-          final firstFieldId = rawFields.isNotEmpty
-              ? (rawFields.first as Map<String, dynamic>)['id'] as String?
-              : null;
-          final matching = records.where((r) => (r['templateId'] as String?) == tmplId);
-          for (final rec in matching) {
-            final rawValues = (rec['values'] as Map<String, dynamic>?) ?? const {};
-            final values = rawValues.map((k, v) => MapEntry(k, v?.toString() ?? ''));
-            final alert = VaultRuleEngine.evaluateDueAlert(rules, values);
-            if (alert != null) {
-              final entryTitle = (firstFieldId != null &&
-                      (values[firstFieldId] ?? '').isNotEmpty)
-                  ? values[firstFieldId]!
-                  : tmplTitle;
-              vaultAlerts.add((
-                formTitle: tmplTitle,
-                entryTitle: entryTitle,
-                alert: alert,
-              ));
+          final records = (jsonDecode(rRaw) as List<dynamic>)
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
+          for (final tmpl in templates) {
+            final rawRules = (tmpl['rules'] as List<dynamic>?) ?? const [];
+            if (rawRules.isEmpty) continue;
+            final rules = rawRules
+                .map((e) => VaultFormRule.fromJson(Map<String, dynamic>.from(e as Map)))
+                .toList();
+            final tmplId = tmpl['id'] as String? ?? '';
+            final tmplTitle = tmpl['title'] as String? ?? 'Vault Form';
+            final rawFields = (tmpl['fields'] as List<dynamic>?) ?? const [];
+            final firstFieldId = rawFields.isNotEmpty
+                ? Map<String, dynamic>.from(rawFields.first as Map)['id'] as String?
+                : null;
+            final matching = records.where((r) => (r['templateId'] as String?) == tmplId);
+            for (final rec in matching) {
+              final rawValues = (rec['values'] as Map?) ?? const {};
+              final values = rawValues.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
+              final alert = VaultRuleEngine.evaluateDueAlert(rules, values);
+              if (alert != null) {
+                final entryTitle = (firstFieldId != null &&
+                        (values[firstFieldId] ?? '').isNotEmpty)
+                    ? values[firstFieldId]!
+                    : tmplTitle;
+                vaultAlerts.add((
+                  formTitle: tmplTitle,
+                  entryTitle: entryTitle,
+                  alert: alert,
+                ));
+              }
             }
           }
         }
-      }
+      } catch (_) {}
 
       if (!mounted) return;
       setState(() {
