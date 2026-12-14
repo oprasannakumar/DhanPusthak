@@ -181,9 +181,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  dueBills.isNotEmpty && currentDue.isNotEmpty
-                                      ? 'Due Notifications'
-                                      : (dueBills.isNotEmpty ? 'Credit Card Bills' : 'Recurring Transactions'),
+                                  'Alerts & Reminders',
                                   style: TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.bold,
