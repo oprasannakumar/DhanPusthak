@@ -1228,21 +1228,51 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                   final isSecret = f.type == 'Secret';
                   final revealed = secretVisibility[f.id] == true;
                   final recSpec = _parseRecurrenceSpec(fieldRecurrences[f.id]);
+                  TextInputType resolveKeyboardType() {
+                    if (f.type == 'Number') {
+                      return const TextInputType.numberWithOptions(decimal: true);
+                    }
+                    if (f.type == 'Phone') return TextInputType.phone;
+                    if (f.type == 'URL') return TextInputType.url;
+                    final curLen = (ctrls[f.id]?.text ?? '').length;
+                    for (final r in template.rules) {
+                      if (r.enabled &&
+                          r.targetFieldId == f.id &&
+                          r.action == VaultRuleAction.regex &&
+                          r.matchesCondition(liveValues)) {
+                        final pat = r.actionValue.trim();
+                        // Purely numeric regex
+                        if (RegExp(r'^\^?(\[0-9\]|\\d)').hasMatch(pat) &&
+                            !pat.contains('[A-Z') &&
+                            !pat.contains('[a-z')) {
+                          return TextInputType.number;
+                        }
+                        // Segmented alphanumeric+numeric like PAN: ^[A-Z]{5}[0-9]{4}[A-Z]$
+                        final segMatch = RegExp(r'\[A-Za-z\-]+\{(\d+)\}.*?(\[0-9\]|\\d)\{(\d+)\}').firstMatch(pat);
+                        if (segMatch != null) {
+                          final alphaLen = int.tryParse(segMatch.group(1)!) ?? 0;
+                          final numLen = int.tryParse(segMatch.group(3)!) ?? 0;
+                          if (curLen >= alphaLen && curLen < alphaLen + numLen) {
+                            return TextInputType.number;
+                          }
+                        }
+                      }
+                    }
+                    return TextInputType.text;
+                  }
+                  final resolvedKb = resolveKeyboardType();
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         TextField(
+                          key: ValueKey('tf_${f.id}_${resolvedKb.index}'),
                           controller: ctrls[f.id],
                           readOnly: isDate || isAmount,
                           obscureText: isSecret && !revealed,
                           maxLines: f.type == 'Notes' ? 3 : 1,
-                          keyboardType: f.type == 'Number'
-                              ? const TextInputType.numberWithOptions(decimal: true)
-                              : (f.type == 'Phone'
-                                  ? TextInputType.phone
-                                  : (f.type == 'URL' ? TextInputType.url : TextInputType.text)),
+                          keyboardType: resolvedKb,
                           inputFormatters: [
                             if (f.type == 'Number')
                               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
@@ -1270,7 +1300,29 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                   }),
                               ],
                           ],
-                          onChanged: (_) => setDState(() {}),
+                          onChanged: (_) {
+                            if (template.rules.isNotEmpty) {
+                              final currentMap = <String, String>{
+                                for (final fld in template.fields) fld.id: ctrls[fld.id]?.text ?? '',
+                              };
+                              final computed = VaultRuleEngine.applyAutoFill(
+                                template.rules,
+                                currentMap,
+                                isNewRecord: existing == null,
+                              );
+                              for (final r in template.rules) {
+                                if (r.enabled &&
+                                    (r.action == VaultRuleAction.formula ||
+                                        r.action == VaultRuleAction.dateOffset)) {
+                                  final newVal = computed[r.targetFieldId] ?? '';
+                                  if (newVal.isNotEmpty && ctrls[r.targetFieldId]?.text != newVal) {
+                                    ctrls[r.targetFieldId]?.text = newVal;
+                                  }
+                                }
+                              }
+                            }
+                            setDState(() {});
+                          },
                           onTap: isDate
                               ? () async {
                                   final picked = await showDatePicker(
