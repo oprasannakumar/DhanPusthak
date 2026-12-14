@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/storage_service.dart';
 import '../models/vault_rule_model.dart';
+import '../services/quick_nav_controller.dart';
 import '../services/vault_security_service.dart';
 import '../theme/app_theme_colors.dart';
 import '../widgets/app_top_bar_controls.dart';
@@ -2553,6 +2554,78 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                                     }
                                                                   });
                                                                   await _persistVault();
+                                                                },
+                                                              ),
+                                                              IconButton(
+                                                                icon: const Icon(
+                                                                  Icons.payments_outlined,
+                                                                  size: 18,
+                                                                  color: Color(0xFF0F766E),
+                                                                ),
+                                                                tooltip: 'Log Payment',
+                                                                visualDensity: VisualDensity.compact,
+                                                                onPressed: () async {
+                                                                  double? amt;
+                                                                  for (final f in selectedTemplate.fields) {
+                                                                    if (f.type == 'Amount') {
+                                                                      final v = double.tryParse(
+                                                                        (rec.values[f.id] ?? '').replaceAll(',', '').trim(),
+                                                                      );
+                                                                      if (v != null && v > 0) {
+                                                                        amt = v;
+                                                                        break;
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                  // Advance any recurring Date field on this record
+                                                                  final updatedValues = Map<String, String>.from(rec.values);
+                                                                  bool dateAdvanced = false;
+                                                                  for (final f in selectedTemplate.fields) {
+                                                                    if (f.type == 'Date') {
+                                                                      final specStr = _effectiveRecurrenceSpec(rec, f) ?? '';
+                                                                      if (specStr.isNotEmpty) {
+                                                                        final spec = _parseRecurrenceSpec(specStr);
+                                                                        final curDate = DateFormat('dd MMM yyyy').tryParse(updatedValues[f.id] ?? '') ??
+                                                                            DateTime.tryParse(updatedValues[f.id] ?? '');
+                                                                        if (curDate != null && spec.cycle != 'None') {
+                                                                          DateTime nextDt;
+                                                                          if (spec.cycle == 'Monthly') {
+                                                                            nextDt = DateTime(curDate.year, curDate.month + 1, curDate.day);
+                                                                          } else if (spec.cycle == 'Quarterly') {
+                                                                            nextDt = DateTime(curDate.year, curDate.month + 3, curDate.day);
+                                                                          } else if (spec.cycle == 'Half-Yearly') {
+                                                                            nextDt = DateTime(curDate.year, curDate.month + 6, curDate.day);
+                                                                          } else if (spec.cycle == 'Yearly') {
+                                                                            nextDt = DateTime(curDate.year + 1, curDate.month, curDate.day);
+                                                                          } else if (spec.cycle == 'Custom') {
+                                                                            nextDt = spec.customUnit == 'Months'
+                                                                                ? DateTime(curDate.year, curDate.month + spec.customCount, curDate.day)
+                                                                                : curDate.add(Duration(days: spec.customCount));
+                                                                          } else {
+                                                                            nextDt = curDate;
+                                                                          }
+                                                                          updatedValues[f.id] = DateFormat('dd MMM yyyy').format(nextDt);
+                                                                          dateAdvanced = true;
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                  if (dateAdvanced) {
+                                                                    setState(() {
+                                                                      final idx = _records.indexWhere((r) => r.id == rec.id);
+                                                                      if (idx != -1) {
+                                                                        _records[idx] = rec.copyWith(values: updatedValues);
+                                                                      }
+                                                                    });
+                                                                    await _persistVault();
+                                                                  }
+                                                                  QuickNavController.instance.openEntryWithDraft(
+                                                                    EntryDraft(
+                                                                      flow: 'Withdraw',
+                                                                      narration: '${selectedTemplate.title} - $primaryTitle',
+                                                                      amount: amt,
+                                                                    ),
+                                                                  );
                                                                 },
                                                               ),
                                                               IconButton(
