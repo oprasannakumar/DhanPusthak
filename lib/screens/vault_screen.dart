@@ -207,7 +207,22 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
   bool _isRecordExpanded(String id) =>
       _isCompactView ? _expandedInCompactIds.contains(id) : !_collapsedRecordIds.contains(id);
 
-  void _toggleRecordExpanded(String id) {
+  Future<void> _toggleRecordExpanded(String id) async {
+    final willExpand = _isCompactView
+        ? !_expandedInCompactIds.contains(id)
+        : _collapsedRecordIds.contains(id);
+    if (willExpand) {
+      final rec = _records.where((r) => r.id == id).firstOrNull;
+      final tpl = rec == null ? null : _templates.where((t) => t.id == rec.templateId).firstOrNull;
+      if (rec != null &&
+          tpl != null &&
+          VaultRuleEngine.requiresAuth(tpl.rules, rec.values)) {
+        final ok = _security.isSecurityEnabled
+            ? await _showUnlockModal()
+            : await _security.unlockWithBiometric();
+        if (!ok || !mounted) return;
+      }
+    }
     setState(() {
       if (_isCompactView) {
         if (_expandedInCompactIds.contains(id)) {
@@ -1054,10 +1069,14 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
 
   Future<void> _openRecordEntryDialog(VaultFormTemplate template, {VaultRecord? existing}) async {
     _security.touchActivity();
-    if ((template.isLocked ||
-            (existing != null && VaultRuleEngine.requiresAuth(template.rules, existing.values))) &&
-        _security.isSecurityEnabled &&
-        !_security.isUnlocked) {
+    final needsRuleAuth =
+        existing != null && VaultRuleEngine.requiresAuth(template.rules, existing.values);
+    if (needsRuleAuth) {
+      final ok = _security.isSecurityEnabled
+          ? await _showUnlockModal()
+          : await _security.unlockWithBiometric();
+      if (!ok || !mounted) return;
+    } else if (template.isLocked && _security.isSecurityEnabled && !_security.isUnlocked) {
       final ok = await _showUnlockModal();
       if (!ok || !mounted) return;
     }
@@ -1229,7 +1248,8 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
 
                   final isDate = f.type == 'Date' || f.type == 'Expiry Date';
                   final isAmount = f.type == 'Amount';
-                  final isSecret = f.type == 'Secret';
+                  final isSecret = f.type == 'Secret' ||
+                      VaultRuleEngine.isFieldMasked(template.rules, f.id, liveValues);
                   final revealed = secretVisibility[f.id] == true;
                   final recSpec = _parseRecurrenceSpec(fieldRecurrences[f.id]);
                   void runLiveAutoFillAndRefresh() {
@@ -2335,8 +2355,13 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                           .isNotEmpty
                                                   ? rec.values[selectedTemplate.fields.first.id]!
                                                   : selectedTemplate.title;
+                                              final ruleAlert = VaultRuleEngine.evaluateDueAlert(
+                                                selectedTemplate.rules,
+                                                rec.values,
+                                              );
                                               final reachedOrExpired = (expiryInfo?.isExpired == true) ||
-                                                  (nextInfo?.reachedExpiry == true);
+                                                  (nextInfo?.reachedExpiry == true) ||
+                                                  (ruleAlert?.isOverdue == true);
                                               final cardAccent = reachedOrExpired
                                                   ? const Color(0xFFEF4444)
                                                   : colors.purpleAccent;
@@ -2390,12 +2415,48 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                                         ),
                                                                       ),
                                                                       if (expiryInfo != null ||
-                                                                          nextInfo != null) ...[
+                                                                          nextInfo != null ||
+                                                                          ruleAlert != null) ...[
                                                                         const SizedBox(height: 5),
                                                                         Wrap(
                                                                           spacing: 6,
                                                                           runSpacing: 4,
                                                                           children: [
+                                                                            if (ruleAlert != null)
+                                                                              Container(
+                                                                                padding: const EdgeInsets.symmetric(
+                                                                                    horizontal: 8, vertical: 3),
+                                                                                decoration: BoxDecoration(
+                                                                                  color: (ruleAlert.isOverdue
+                                                                                          ? const Color(0xFFEF4444)
+                                                                                          : const Color(0xFFF59E0B))
+                                                                                      .withValues(alpha: 0.14),
+                                                                                  borderRadius: BorderRadius.circular(8),
+                                                                                ),
+                                                                                child: Row(
+                                                                                  mainAxisSize: MainAxisSize.min,
+                                                                                  children: [
+                                                                                    Icon(
+                                                                                      Icons.notifications_active_rounded,
+                                                                                      size: 12,
+                                                                                      color: ruleAlert.isOverdue
+                                                                                          ? const Color(0xFFEF4444)
+                                                                                          : const Color(0xFFD97706),
+                                                                                    ),
+                                                                                    const SizedBox(width: 4),
+                                                                                    Text(
+                                                                                      ruleAlert.label,
+                                                                                      style: TextStyle(
+                                                                                        fontSize: 11,
+                                                                                        fontWeight: FontWeight.w700,
+                                                                                        color: ruleAlert.isOverdue
+                                                                                            ? const Color(0xFFEF4444)
+                                                                                            : const Color(0xFFD97706),
+                                                                                      ),
+                                                                                    ),
+                                                                                  ],
+                                                                                ),
+                                                                              ),
                                                                             if (nextInfo != null)
                                                                               Container(
                                                                                 padding: const EdgeInsets
@@ -2535,7 +2596,12 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                               if (val.isEmpty) {
                                                                 return const SizedBox.shrink();
                                                               }
-                                                              final isSecret = f.type == 'Secret';
+                                                              final isSecret = f.type == 'Secret' ||
+                                                                  VaultRuleEngine.isFieldMasked(
+                                                                    selectedTemplate.rules,
+                                                                    f.id,
+                                                                    rec.values,
+                                                                  );
                                                               final isPhone = f.type == 'Phone';
                                                               final isUrl = f.type == 'URL';
                                                               final hasRecurrence = f.type == 'Date' &&
