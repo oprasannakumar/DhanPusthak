@@ -1299,6 +1299,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (dCtx.mounted) {
                         focusNodes[f.id]?.requestFocus();
+                        SystemChannels.textInput.invokeMethod('TextInput.show');
                       }
                     });
                   }
@@ -1308,7 +1309,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         TextField(
-                          key: ValueKey('tf_${f.id}_${resolvedKb.index}'),
+                          key: ValueKey('tf_${f.id}'),
                           controller: ctrls[f.id],
                           focusNode: focusNodes[f.id],
                           readOnly: isDate || isAmount,
