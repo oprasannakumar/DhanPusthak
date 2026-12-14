@@ -3132,7 +3132,8 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                       style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
                       decoration: themedDec('Action Value (e.g. 10, regex, {f1}*12, +365d, 7)'),
                     ),
-                    if (action == VaultRuleAction.formula && actionValCtrl.text.endsWith('{')) ...[
+                    if ((action == VaultRuleAction.formula || action == VaultRuleAction.dateOffset) &&
+                        actionValCtrl.text.endsWith('{')) ...[
                       const SizedBox(height: 6),
                       Align(
                         alignment: Alignment.centerLeft,

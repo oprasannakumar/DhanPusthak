@@ -246,7 +246,8 @@ class VaultRuleEngine {
   }) {
     final out = Map<String, String>.from(currentValues);
     for (final r in rules) {
-      if (!r.enabled || !r.matchesCondition(out)) continue;
+      if (!r.enabled) continue;
+      if (r.action != VaultRuleAction.dateOffset && !r.matchesCondition(out)) continue;
       if (r.action == VaultRuleAction.defaultValue) {
         if (isNewRecord && (out[r.targetFieldId] ?? '').trim().isEmpty) {
           out[r.targetFieldId] = r.actionValue;
@@ -262,7 +263,15 @@ class VaultRuleEngine {
         final srcId = r.conditionFieldId ?? '';
         final srcDate = _tryParseDate(out[srcId] ?? '');
         if (srcDate != null) {
-          final shifted = _applyDateOffset(srcDate, r.actionValue);
+          final resolvedOffset = r.actionValue.replaceAllMapped(
+            RegExp(r'\{([^}]+)\}'),
+            (m) {
+              final rawVal = (out[m.group(1)] ?? '').replaceAll(',', '').trim();
+              final numVal = double.tryParse(rawVal);
+              return numVal != null ? numVal.round().toString() : '0';
+            },
+          );
+          final shifted = _applyDateOffset(srcDate, resolvedOffset);
           if (shifted != null) {
             out[r.targetFieldId] = _formatDate(shifted);
           }
