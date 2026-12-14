@@ -790,16 +790,27 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.3)),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0F766E)),
-            ),
-            const SizedBox(width: 4),
-            const Icon(Icons.close, size: 13, color: Color(0xFF0F766E)),
-          ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 180),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F766E),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.close, size: 13, color: Color(0xFF0F766E)),
+            ],
+          ),
         ),
       ),
     );

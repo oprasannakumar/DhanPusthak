@@ -540,6 +540,8 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
                                   Expanded(
                                     child: Text(
                                       cat.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
