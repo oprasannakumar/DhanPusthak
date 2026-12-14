@@ -1682,12 +1682,15 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                                     color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                                   ),
                                                   const SizedBox(width: 3),
-                                                  Text(
-                                                    'Bal: $runningBalStr',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                                                  Flexible(
+                                                    child: Text(
+                                                      'Bal: $runningBalStr',
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontSize: 10,
+                                                        fontWeight: FontWeight.w600,
+                                                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                                                      ),
                                                     ),
                                                   ),
                                                 ],
