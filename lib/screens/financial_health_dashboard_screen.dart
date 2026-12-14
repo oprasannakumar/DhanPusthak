@@ -1357,37 +1357,67 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
             SizedBox(
               height: 120,
               width: double.infinity,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) {
-                      if (points.isEmpty || constraints.maxWidth <= 0) return;
-                      final stepX = constraints.maxWidth / points.length;
-                      final tappedIdx = (details.localPosition.dx / stepX)
-                          .floor()
-                          .clamp(0, points.length - 1);
-                      setState(() {
-                        _selectedTrendIndex =
-                            _selectedTrendIndex == tappedIdx ? null : tappedIdx;
-                      });
-                    },
-                    child: CustomPaint(
-                      painter: _CashFlowLineChartPainter(
-                        inflows: points.map((p) => p.inflow).toList(),
-                        outflows: points.map((p) => p.outflow).toList(),
-                        maxVal: maxVal,
-                        isDark: isDark,
-                        selectedIndex: _selectedTrendIndex,
-                      ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 40,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        for (final frac in [1.0, 0.66, 0.33, 0.0])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Text(
+                              _formatCompactAxisAmount(maxVal * frac),
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w500,
+                                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                  );
-                },
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: (details) {
+                            if (points.isEmpty || constraints.maxWidth <= 0) return;
+                            final stepX = constraints.maxWidth / points.length;
+                            final tappedIdx = (details.localPosition.dx / stepX)
+                                .floor()
+                                .clamp(0, points.length - 1);
+                            setState(() {
+                              _selectedTrendIndex =
+                                  _selectedTrendIndex == tappedIdx ? null : tappedIdx;
+                            });
+                          },
+                          child: CustomPaint(
+                            size: Size(constraints.maxWidth, 120),
+                            painter: _CashFlowLineChartPainter(
+                              inflows: points.map((p) => p.inflow).toList(),
+                              outflows: points.map((p) => p.outflow).toList(),
+                              maxVal: maxVal,
+                              isDark: isDark,
+                              selectedIndex: _selectedTrendIndex,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 6),
             Row(
-              children: points.map((pt) {
+              children: [
+                const SizedBox(width: 40),
+                ...points.map((pt) {
                 final isSelected = pt.monthDate != null &&
                     pt.monthDate!.year == h.selectedMonth.year &&
                     pt.monthDate!.month == h.selectedMonth.month;
@@ -1409,12 +1439,26 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                     ),
                   ),
                 );
-              }).toList(),
+              }),
+              ],
             ),
           ],
         ),
       ),
     );
+  }
+
+  String _formatCompactAxisAmount(double value) {
+    if (value <= 0) return '0';
+    if (value >= 100000) {
+      final l = value / 100000;
+      return '${l == l.roundToDouble() ? l.toInt() : l.toStringAsFixed(1)}L';
+    }
+    if (value >= 1000) {
+      final k = value / 1000;
+      return '${k == k.roundToDouble() ? k.toInt() : k.toStringAsFixed(1)}k';
+    }
+    return value.round().toString();
   }
 
   void _openFilteredHistory({String? purpose, String? paymentType}) {

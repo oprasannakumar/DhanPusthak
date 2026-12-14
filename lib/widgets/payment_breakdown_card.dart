@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/transaction_model.dart';
+import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
 import 'calculator_keyboard_sheet.dart';
 import 'glass_surface.dart';
@@ -59,9 +60,13 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
     'Other',
   ];
 
+  static const String _manageUpiAppsLabel = '⚙ Manage UPI Apps';
+  List<String> _upiApps = List<String>.from(upiApps);
+
   @override
   void initState() {
     super.initState();
+    _loadUpiApps();
     _amountController = TextEditingController(
       text: widget.breakdown.amount != 0
           ? (widget.breakdown.amount.truncateToDouble() == widget.breakdown.amount
@@ -79,6 +84,96 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
         text: count != 0 ? count.toString() : '',
       );
     }
+  }
+
+  Future<void> _loadUpiApps() async {
+    final apps = await StorageService.instance.getUpiApps();
+    if (mounted) {
+      setState(() => _upiApps = apps);
+    }
+  }
+
+  Future<void> _showManageUpiAppsDialog() async {
+    final addCtrl = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final editable = _upiApps.where((e) => e != 'Other').toList();
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: const Text('Manage UPI Apps', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: addCtrl,
+                          decoration: const InputDecoration(
+                            hintText: 'Add UPI app (e.g. Slice)',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () async {
+                          final name = addCtrl.text.trim();
+                          if (name.isEmpty) return;
+                          await StorageService.instance.addUpiApp(name);
+                          addCtrl.clear();
+                          final updated = await StorageService.instance.getUpiApps();
+                          if (mounted) setState(() => _upiApps = updated);
+                          setDialogState(() {});
+                        },
+                        child: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: editable.length,
+                      itemBuilder: (_, i) {
+                        final app = editable[i];
+                        return ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(app, style: const TextStyle(fontSize: 14)),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                            onPressed: () async {
+                              await StorageService.instance.deleteUpiApp(app);
+                              final updated = await StorageService.instance.getUpiApps();
+                              if (mounted) setState(() => _upiApps = updated);
+                              setDialogState(() {});
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Done'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    addCtrl.dispose();
   }
 
   @override
@@ -343,25 +438,32 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                   label: 'UPI App',
                   placeholder: 'Select App',
                   items: {
-                    ...upiApps,
+                    ..._upiApps,
                     if (widget.breakdown.upiApp != null &&
                         widget.breakdown.upiApp!.trim().isNotEmpty &&
-                        !upiApps.contains(widget.breakdown.upiApp!.trim()))
+                        !_upiApps.contains(widget.breakdown.upiApp!.trim()))
                       widget.breakdown.upiApp!.trim(),
+                    _manageUpiAppsLabel,
                   }.toList(),
                   selectedValue: widget.breakdown.upiApp?.trim().isNotEmpty == true
                       ? widget.breakdown.upiApp!.trim()
                       : null,
                   onSelected: (app) async {
+                    if (app == _manageUpiAppsLabel) {
+                      await _showManageUpiAppsDialog();
+                      return;
+                    }
                     if (app == 'Other') {
                       final custom = await showOtherInputDialog(
                         context,
                         title: 'Enter UPI App',
                         hint: 'e.g., Slice, WhatsApp Pay, Jupiter...',
                         initialValue: widget.breakdown.upiApp ?? '',
-                        suggestions: upiApps.where((e) => e != 'Other').toList(),
+                        suggestions: _upiApps.where((e) => e != 'Other').toList(),
                       );
                       if (custom != null && custom.trim().isNotEmpty) {
+                        await StorageService.instance.addUpiApp(custom.trim());
+                        await _loadUpiApps();
                         setState(() {
                           widget.breakdown.upiApp = custom.trim();
                         });

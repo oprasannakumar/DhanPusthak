@@ -368,6 +368,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           ..clear()
           ..add(PaymentBreakdown(amount: amt));
       }
+      if (draft.isSelfTransfer && draft.fromAccount != null) {
+        _breakdowns
+          ..clear()
+          ..add(PaymentBreakdown(
+            paymentType: draft.fromPaymentType ?? 'Net',
+            account: draft.fromAccount!,
+            amount: amt,
+          ));
+      }
       if (draft.isSelfTransfer && draft.toAccount != null) {
         _toBreakdowns
           ..clear()

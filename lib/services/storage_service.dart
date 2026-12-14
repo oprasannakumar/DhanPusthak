@@ -278,6 +278,63 @@ class StorageService {
     await savePurposes(list);
   }
 
+  // UPI Apps
+  static const String _keyUpiApps = 'upi_apps_list';
+  static const List<String> defaultUpiApps = [
+    'PhonePe',
+    'GPay',
+    'Paytm',
+    'BHIM',
+    'CRED',
+    'Amazon Pay',
+    'Super.money',
+    'Navi',
+    'Other',
+  ];
+
+  Future<List<String>> getUpiApps() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_keyUpiApps);
+    if (saved == null || saved.isEmpty) {
+      return List<String>.from(defaultUpiApps);
+    }
+    final list = List<String>.from(saved);
+    if (!list.contains('Other')) list.add('Other');
+    return list;
+  }
+
+  Future<void> saveUpiApps(List<String> apps) async {
+    final clean = apps.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList();
+    if (!clean.contains('Other')) clean.add('Other');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_keyUpiApps, clean);
+    notifyMastersChanged();
+    triggerConfigBackup();
+  }
+
+  Future<void> addUpiApp(String app) async {
+    final trimmed = app.trim();
+    if (trimmed.isEmpty) return;
+    final list = await getUpiApps();
+    if (!list.any((e) => e.toLowerCase() == trimmed.toLowerCase())) {
+      final otherIdx = list.indexOf('Other');
+      if (otherIdx != -1) {
+        list.insert(otherIdx, trimmed);
+      } else {
+        list.add(trimmed);
+        list.add('Other');
+      }
+      await saveUpiApps(list);
+    }
+  }
+
+  Future<void> deleteUpiApp(String app) async {
+    if (app == 'Other') return;
+    final list = await getUpiApps();
+    list.removeWhere((e) => e.toLowerCase() == app.trim().toLowerCase());
+    await saveUpiApps(list);
+  }
+
   // Spent For
   Future<List<String>> getSpentFors() async {
     if (_cachedSpentFors != null) {

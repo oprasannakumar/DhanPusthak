@@ -12,6 +12,8 @@ class EntryDraft {
   final bool isSelfTransfer;
   final bool enableSplit;
   final bool enableRecurring;
+  final String? fromAccount;
+  final String? fromPaymentType;
   final String? toAccount;
   final String? toPaymentType;
   final String? splitBorrower;
@@ -27,6 +29,8 @@ class EntryDraft {
     this.isSelfTransfer = false,
     this.enableSplit = false,
     this.enableRecurring = false,
+    this.fromAccount,
+    this.fromPaymentType,
     this.toAccount,
     this.toPaymentType,
     this.splitBorrower,

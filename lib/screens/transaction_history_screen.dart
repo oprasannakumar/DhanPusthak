@@ -824,9 +824,13 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    // Filter using Flipkart / Amazon two-pane faceted criteria
+    // Filter using Flipkart / Amazon two-pane faceted criteria.
+    // Default to current month only when no filters are active.
     final activeSource = _tabController.index == 0 ? _transactions : _monthlyTransactions;
-    final filtered = activeSource.where((tx) => _filterCriteria.matches(tx)).toList();
+    final now = DateTime.now();
+    final filtered = _filterCriteria.isEmpty
+        ? activeSource.where((tx) => tx.date.year == now.year && tx.date.month == now.month).toList()
+        : activeSource.where((tx) => _filterCriteria.matches(tx)).toList();
 
     // Summary calculation: ONLY FOR SELECTED ITEMS if selection active, else FOR ALL FILTERED
     final itemsToSum = _isSelectionActive

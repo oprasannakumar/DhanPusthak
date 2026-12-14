@@ -1801,9 +1801,28 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                               InkWell(
                                 borderRadius: BorderRadius.circular(8),
                                 onTap: () {
+                                  String? bestAccount;
+                                  double bestBalance = double.negativeInfinity;
+                                  final banks = _liveSummary?.bankBalances ?? const <String, double>{};
+                                  for (final entry in banks.entries) {
+                                    if (entry.value > bestBalance) {
+                                      bestBalance = entry.value;
+                                      bestAccount = entry.key;
+                                    }
+                                  }
+                                  if (bestAccount != null) {
+                                    TopIslandToast.show(
+                                      context,
+                                      message: 'Suggested: $bestAccount (₹${IndianCurrency.format(bestBalance)})',
+                                      backgroundColor: const Color(0xFF0F766E),
+                                      icon: Icons.auto_awesome_rounded,
+                                    );
+                                  }
                                   QuickNavController.instance.openEntryWithDraft(
                                     EntryDraft(
                                       isSelfTransfer: true,
+                                      fromAccount: bestAccount,
+                                      fromPaymentType: bestAccount != null ? 'Net' : null,
                                       toAccount: card,
                                       toPaymentType: 'Credit',
                                       amount: dueBill.remainingDue,

@@ -2528,22 +2528,30 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                   ),
                               ],
                             ),
-                            if (_isSideMenuExpanded) ...[
-                              Positioned.fill(
-                                child: GestureDetector(
-                                  onTap: () => setState(() => _isSideMenuExpanded = false),
-                                  child: Container(
-                                    color: Colors.black.withValues(alpha: 0.28),
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                ignoring: !_isSideMenuExpanded,
+                                child: AnimatedOpacity(
+                                  duration: const Duration(milliseconds: 350),
+                                  curve: Curves.easeOutCubic,
+                                  opacity: _isSideMenuExpanded ? 1.0 : 0.0,
+                                  child: GestureDetector(
+                                    onTap: () => setState(() => _isSideMenuExpanded = false),
+                                    child: Container(
+                                      color: Colors.black.withValues(alpha: 0.28),
+                                    ),
                                   ),
                                 ),
                               ),
-                              Positioned(
-                                left: 0,
-                                top: 0,
-                                bottom: 0,
-                                child: _buildCollapsibleSideMenu(colors, isDark),
-                              ),
-                            ],
+                            ),
+                            AnimatedPositioned(
+                              duration: const Duration(milliseconds: 350),
+                              curve: Curves.easeOutCubic,
+                              left: _isSideMenuExpanded ? 0 : -280,
+                              top: 0,
+                              bottom: 0,
+                              child: _buildCollapsibleSideMenu(colors, isDark),
+                            ),
                           ],
                         ),
           floatingActionButton: (selectedTemplate == null || isVaultEntryLocked || isSelectedFormLocked)
