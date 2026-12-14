@@ -96,6 +96,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   // Multi-transaction clipboard drafts
   List<ParsedTransactionDraft> _draftTransactions = [];
   final List<({String mode, String account})> _pendingBatchAccountBalances = [];
+  FinanceTransaction? _refundMatchedOriginalTx;
   int _currentDraftIndex = 0;
 
   final List<PaymentBreakdown> _breakdowns = [];
@@ -3644,12 +3645,38 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       splitRecipients: recipientsToSave,
       isSplitMode: isSplitActive,
       jarAllocations: validJarAllocations,
-      settledReferenceId: _editingSettledReferenceId,
+      settledReferenceId: _refundMatchedOriginalTx?.referenceId ?? _editingSettledReferenceId,
       settledByReferenceId: _editingSettledByReferenceId,
       excludeFromMonthly: _excludeFromMonthly,
     );
 
     await _storage.saveTransaction(transaction);
+
+    if (_refundMatchedOriginalTx != null) {
+      final orig = _refundMatchedOriginalTx!;
+      final updatedOrig = FinanceTransaction(
+        id: orig.id,
+        date: orig.date,
+        referenceId: orig.referenceId,
+        narration: orig.narration.contains('[Refunded:')
+            ? orig.narration
+            : '${orig.narration} [Refunded: $effectiveRefId]'.trim(),
+        flow: orig.flow,
+        invoice: orig.invoice,
+        purpose: orig.purpose,
+        spentFor: orig.spentFor,
+        breakdowns: orig.breakdowns,
+        totalAmount: orig.totalAmount,
+        splitRecipients: orig.splitRecipients,
+        isSplitMode: orig.isSplitMode,
+        jarAllocations: orig.jarAllocations,
+        settledReferenceId: orig.settledReferenceId,
+        settledByReferenceId: effectiveRefId,
+        excludeFromMonthly: true,
+      );
+      await _storage.saveTransaction(updatedOrig);
+      _refundMatchedOriginalTx = null;
+    }
 
     if (_executingRecurringId != null) {
       final recurrences = await _storage.getRecurringTransactions();
@@ -3749,6 +3776,81 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         }
       }
     }
+  }
+
+  Future<void> _showRefundMatchDialog() async {
+    final all = await _storage.getTransactions();
+    final amt = _totalAmount;
+    final currentRef = _referenceIdController.text.trim();
+    final matches = all
+        .where((tx) =>
+            (tx.totalAmount - amt).abs() < 0.01 &&
+            !tx.isSelfTransfer &&
+            tx.referenceId != currentRef)
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          'Match Original Log (₹${IndianCurrency.format(amt)})',
+          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: matches.isEmpty
+              ? const Text('No matching logs found with this amount.')
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 300),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: matches.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final tx = matches[i];
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          tx.narration.isEmpty ? tx.purpose : tx.narration,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          '${DateFormat('dd MMM yyyy').format(tx.date)} • ${tx.referenceId}',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        trailing: Text(
+                          '₹${IndianCurrency.format(tx.totalAmount)}',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                        onTap: () {
+                          setState(() {
+                            _refundMatchedOriginalTx = tx;
+                            if (!_narrationController.text.contains(tx.referenceId)) {
+                              _narrationController.text =
+                                  '${_narrationController.text.trim()} [Refund of ${tx.referenceId}]'.trim();
+                            }
+                          });
+                          Navigator.of(ctx).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showUsedAccountBalancesDialog(
@@ -6049,6 +6151,58 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                     ),
                                   ],
                                 ),
+                                if (_narrationController.text.toLowerCase().contains('refund') && _totalAmount > 0) ...[
+                                  const SizedBox(height: 6),
+                                  InkWell(
+                                    onTap: _showRefundMatchDialog,
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: (_refundMatchedOriginalTx != null
+                                                ? const Color(0xFF10B981)
+                                                : const Color(0xFF0F766E))
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: (_refundMatchedOriginalTx != null
+                                                  ? const Color(0xFF10B981)
+                                                  : const Color(0xFF0F766E))
+                                              .withValues(alpha: 0.35),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            _refundMatchedOriginalTx != null
+                                                ? Icons.check_circle_rounded
+                                                : Icons.manage_search_rounded,
+                                            size: 15,
+                                            color: _refundMatchedOriginalTx != null
+                                                ? const Color(0xFF059669)
+                                                : const Color(0xFF0F766E),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              _refundMatchedOriginalTx != null
+                                                  ? 'Linked to ${_refundMatchedOriginalTx!.referenceId} (removes from Monthly Sheet)'
+                                                  : 'Tap to match original log of ₹${IndianCurrency.format(_totalAmount)}',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: _refundMatchedOriginalTx != null
+                                                    ? const Color(0xFF059669)
+                                                    : const Color(0xFF0F766E),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
 

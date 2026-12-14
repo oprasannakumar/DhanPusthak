@@ -93,6 +93,59 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
     }
   }
 
+  Future<String?> _showUpiAppPickerDialog() async {
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          titlePadding: const EdgeInsets.fromLTRB(8, 12, 16, 4),
+          title: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                tooltip: 'Back to Payment Types',
+                onPressed: () => Navigator.of(ctx).pop('__BACK__'),
+              ),
+              const Text('Select UPI App', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 320),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: _upiApps.map((app) {
+                  final isSelected = (app == 'None' && (widget.breakdown.upiApp == null || widget.breakdown.upiApp!.isEmpty)) ||
+                      (widget.breakdown.upiApp?.toLowerCase() == app.toLowerCase());
+                  return ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    selected: isSelected,
+                    selectedTileColor: const Color(0xFF0F766E).withValues(alpha: 0.12),
+                    title: Text(
+                      app,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    trailing: isSelected
+                        ? const Icon(Icons.check_rounded, color: Color(0xFF0F766E), size: 18)
+                        : null,
+                    onTap: () => Navigator.of(ctx).pop(app),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showManageUpiAppsDialog() async {
     final addCtrl = TextEditingController();
     await showDialog<void>(
@@ -296,20 +349,67 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                       key: ValueKey('type_${widget.breakdown.id}_$type'),
                       label: 'Type',
                       placeholder: 'Select',
-                      items: paymentTypes,
+                      items: {
+                        ...paymentTypes,
+                        if (type?.toUpperCase() == 'UPI' &&
+                            widget.breakdown.upiApp != null &&
+                            widget.breakdown.upiApp!.trim().isNotEmpty)
+                          'UPI (${widget.breakdown.upiApp!.trim()})',
+                      }.toList(),
                       selectedValue: (type?.toUpperCase() == 'CREDIT' ||
                               type == 'Credit Card' ||
                               type?.toUpperCase() == 'CC')
                           ? 'Credit Card'
                           : ((type?.toUpperCase() == 'REWARDS')
                               ? 'Rewards'
-                              : ((type == 'Debit' || type == 'DEBIT') ? 'Debit Card' : type)),
+                              : ((type == 'Debit' || type == 'DEBIT')
+                                  ? 'Debit Card'
+                                  : ((type?.toUpperCase() == 'UPI' &&
+                                          widget.breakdown.upiApp != null &&
+                                          widget.breakdown.upiApp!.trim().isNotEmpty)
+                                      ? 'UPI (${widget.breakdown.upiApp!.trim()})'
+                                      : type))),
                       validator: (val) => (val == null || val.isEmpty) ? 'Select Type' : null,
-                      onSelected: (newType) {
+                      onSelected: (newType) async {
+                        if (newType.startsWith('UPI (')) {
+                          // Already a UPI(App) label; re-open picker
+                          newType = 'UPI';
+                        }
+                        if (newType.toUpperCase() == 'UPI') {
+                          final picked = await _showUpiAppPickerDialog();
+                          if (picked == null || picked == '__BACK__') {
+                            return;
+                          }
+                          String? chosenApp;
+                          if (picked == 'Other') {
+                            if (!mounted) return;
+                            final custom = await showOtherInputDialog(
+                              context,
+                              title: 'Enter UPI App',
+                              hint: 'e.g., Slice, WhatsApp Pay, Jupiter...',
+                              initialValue: widget.breakdown.upiApp ?? '',
+                              suggestions: _upiApps.where((e) => e != 'Other' && e != 'None').toList(),
+                            );
+                            if (custom == null || custom.trim().isEmpty) return;
+                            await StorageService.instance.addUpiApp(custom.trim());
+                            await _loadUpiApps();
+                            chosenApp = custom.trim();
+                          } else if (picked != 'None') {
+                            chosenApp = picked;
+                          }
+                          if (!mounted) return;
+                          setState(() {
+                            widget.breakdown.paymentType = 'UPI';
+                            widget.breakdown.upiApp = chosenApp;
+                            widget.breakdown.account = null;
+                            widget.breakdown.otherAccountText = null;
+                          });
+                          widget.onChanged();
+                          return;
+                        }
                         setState(() {
                           widget.breakdown.paymentType = newType;
-                          if (newType.toUpperCase() != 'UPI' &&
-                              !newType.toUpperCase().contains('CREDIT')) {
+                          if (!newType.toUpperCase().contains('CREDIT')) {
                             widget.breakdown.upiApp = null;
                           }
                           if (newType == 'Cash') {
@@ -427,9 +527,8 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
             ),
 
             if (type != null &&
-                (type.toUpperCase() == 'UPI' ||
-                    (type.toUpperCase().contains('CREDIT') &&
-                        widget.breakdown.upiApp != null))) ...[
+                type.toUpperCase().contains('CREDIT') &&
+                widget.breakdown.upiApp != null) ...[
               const SizedBox(height: 6),
               SizedBox(
                 height: 46,

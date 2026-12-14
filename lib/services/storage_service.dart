@@ -281,6 +281,7 @@ class StorageService {
   // UPI Apps
   static const String _keyUpiApps = 'upi_apps_list';
   static const List<String> defaultUpiApps = [
+    'None',
     'PhonePe',
     'GPay',
     'Paytm',
@@ -299,12 +300,14 @@ class StorageService {
       return List<String>.from(defaultUpiApps);
     }
     final list = List<String>.from(saved);
+    if (!list.any((e) => e.toLowerCase() == 'none')) list.insert(0, 'None');
     if (!list.contains('Other')) list.add('Other');
     return list;
   }
 
   Future<void> saveUpiApps(List<String> apps) async {
     final clean = apps.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList();
+    if (!clean.any((e) => e.toLowerCase() == 'none')) clean.insert(0, 'None');
     if (!clean.contains('Other')) clean.add('Other');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_keyUpiApps, clean);
@@ -329,7 +332,7 @@ class StorageService {
   }
 
   Future<void> deleteUpiApp(String app) async {
-    if (app == 'Other') return;
+    if (app == 'Other' || app.trim().toLowerCase() == 'none') return;
     final list = await getUpiApps();
     list.removeWhere((e) => e.toLowerCase() == app.trim().toLowerCase());
     await saveUpiApps(list);

@@ -529,6 +529,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
         await _storage.savePurposes(list);
       } else if (currentCat == 'Spent For') {
         await _storage.saveSpentFors(list);
+      } else if (currentCat == 'UPI Apps') {
+        await _storage.saveUpiApps(list);
       } else {
         _categoryAccounts[currentCat] = list;
         await _storage.saveCategoryAccounts(_categoryAccounts);
@@ -1635,6 +1637,13 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       if (idx != -1) {
         list[idx] = newName;
         await _storage.saveSpentFors(list);
+      }
+    } else if (category == 'UPI Apps') {
+      final list = List<String>.from(_upiApps);
+      final idx = list.indexOf(oldItem);
+      if (idx != -1) {
+        list[idx] = newName;
+        await _storage.saveUpiApps(list);
       }
     } else {
       final map = Map<String, List<String>>.from(_categoryAccounts);
