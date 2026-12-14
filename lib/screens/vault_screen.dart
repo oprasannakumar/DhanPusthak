@@ -1297,10 +1297,14 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                   lastKeyboardTypes[f.id] = resolvedKb;
                   if (prevKb != null && prevKb != resolvedKb) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (dCtx.mounted) {
-                        focusNodes[f.id]?.requestFocus();
-                        SystemChannels.textInput.invokeMethod('TextInput.show');
-                      }
+                      if (!dCtx.mounted) return;
+                      focusNodes[f.id]?.unfocus();
+                      Future.delayed(const Duration(milliseconds: 60), () {
+                        if (dCtx.mounted) {
+                          focusNodes[f.id]?.requestFocus();
+                          SystemChannels.textInput.invokeMethod('TextInput.show');
+                        }
+                      });
                     });
                   }
                   return Padding(
