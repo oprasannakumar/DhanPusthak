@@ -4483,6 +4483,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                               ),
                                               onPressed: () {
                                                 Navigator.of(ctx).pop();
+                                                String? bestAccount;
+                                                double bestBalance = double.negativeInfinity;
+                                                final banks = _liveBalancesSummary?.bankBalances ?? const <String, double>{};
+                                                for (final entry in banks.entries) {
+                                                  if (entry.value > bestBalance) {
+                                                    bestBalance = entry.value;
+                                                    bestAccount = entry.key;
+                                                  }
+                                                }
                                                 setState(() {
                                                   _isSelfTransferMode = true;
                                                   _isSplitModeEnabled = false;
@@ -4492,9 +4501,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                   _userEditedToAmount = true;
 
                                                   if (_breakdowns.isEmpty) {
-                                                    _breakdowns.add(PaymentBreakdown(amount: bill.remainingDue));
+                                                    _breakdowns.add(PaymentBreakdown(
+                                                      paymentType: bestAccount != null ? 'Net' : null,
+                                                      account: bestAccount,
+                                                      amount: bill.remainingDue,
+                                                    ));
                                                   } else {
                                                     _breakdowns[0].amount = bill.remainingDue;
+                                                    if (bestAccount != null) {
+                                                      _breakdowns[0].paymentType = 'Net';
+                                                      _breakdowns[0].account = bestAccount;
+                                                    }
                                                   }
 
                                                   _toBreakdowns.clear();
@@ -4506,13 +4523,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                     ),
                                                   );
                                                 });
-                                                TopIslandToast.showSnack(context, 
-                                                  SnackBar(
-                                                    content: Text('⚡ Pre-filled Self Transfer to pay bill for ${bill.cardName}', textAlign: TextAlign.center),
-                                                    backgroundColor: const Color(0xFF0F766E),
-                                                    behavior: SnackBarBehavior.floating,
-                                                    duration: const Duration(seconds: 2),
-                                                  ),
+                                                TopIslandToast.show(
+                                                  context,
+                                                  message: bestAccount != null
+                                                      ? 'Suggested: $bestAccount (₹${IndianCurrency.format(bestBalance)}) for ${bill.cardName}'
+                                                      : '⚡ Pre-filled Self Transfer to pay bill for ${bill.cardName}',
+                                                  backgroundColor: const Color(0xFF0F766E),
+                                                  icon: Icons.auto_awesome_rounded,
                                                 );
                                               },
                                             ),
@@ -5544,6 +5561,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                             padding: const EdgeInsets.only(right: 6),
                             child: DueNotificationsBellButton(
                               onPayBill: (bill) {
+                                String? bestAccount;
+                                double bestBalance = double.negativeInfinity;
+                                final banks = _liveBalancesSummary?.bankBalances ?? const <String, double>{};
+                                for (final entry in banks.entries) {
+                                  if (entry.value > bestBalance) {
+                                    bestBalance = entry.value;
+                                    bestAccount = entry.key;
+                                  }
+                                }
                                 setState(() {
                                   _isSelfTransferMode = true;
                                   _isSplitModeEnabled = false;
@@ -5553,9 +5579,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   _userEditedToAmount = true;
 
                                   if (_breakdowns.isEmpty) {
-                                    _breakdowns.add(PaymentBreakdown(amount: bill.remainingDue));
+                                    _breakdowns.add(PaymentBreakdown(
+                                      paymentType: bestAccount != null ? 'Net' : null,
+                                      account: bestAccount,
+                                      amount: bill.remainingDue,
+                                    ));
                                   } else {
                                     _breakdowns[0].amount = bill.remainingDue;
+                                    if (bestAccount != null) {
+                                      _breakdowns[0].paymentType = 'Net';
+                                      _breakdowns[0].account = bestAccount;
+                                    }
                                   }
 
                                   _toBreakdowns.clear();
@@ -5569,9 +5603,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                 });
                                 TopIslandToast.show(
                                   context,
-                                  message: 'Pre-filled Self Transfer to pay bill for ${bill.cardName}',
+                                  message: bestAccount != null
+                                      ? 'Suggested: $bestAccount (₹${IndianCurrency.format(bestBalance)}) for ${bill.cardName}'
+                                      : 'Pre-filled Self Transfer to pay bill for ${bill.cardName}',
                                   backgroundColor: const Color(0xFF0F766E),
-                                  icon: Icons.flash_on_rounded,
+                                  icon: Icons.auto_awesome_rounded,
                                 );
                               },
                               onLoadRecurring: (r, isEdit) => _loadRecurringIntoForm(r, isEdit: isEdit),

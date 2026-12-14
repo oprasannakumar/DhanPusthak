@@ -40,6 +40,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
 
   List<String> _purposes = [];
   List<String> _spentFors = [];
+  List<String> _upiApps = [];
   Map<String, List<String>> _categoryAccounts = {};
   List<TransactionTemplate> _templates = [];
   List<RecurringTransaction> _recurring = [];
@@ -54,6 +55,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
     'Spent For',
     'Bank Accounts', // Common for UPI, Debit & Net
     'Credit Cards',
+    'UPI Apps',
     'Wallets',
     'Rewards',
     'Templates',
@@ -103,6 +105,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
     }
     final purposes = await _storage.getPurposes();
     final spentFors = await _storage.getSpentFors();
+    final upiApps = await _storage.getUpiApps();
     final categoryAccounts = await _storage.getCategoryAccounts();
     final templates = await _storage.getTemplates();
     final recurring = await _storage.getRecurringTransactions();
@@ -113,6 +116,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       setState(() {
         _purposes = purposes;
         _spentFors = spentFors;
+        _upiApps = upiApps;
         _categoryAccounts = categoryAccounts;
         _templates = templates;
         _recurring = recurring;
@@ -248,6 +252,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
           await _storage.addPurpose(item);
         } else if (category == 'Spent For') {
           await _storage.addSpentFor(item);
+        } else if (category == 'UPI Apps') {
+          await _storage.addUpiApp(item);
         } else {
           await _storage.addAccountToCategory(category, item);
         }
@@ -418,6 +424,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       await _storage.deletePurpose(item);
     } else if (category == 'Spent For') {
       await _storage.deleteSpentFor(item);
+    } else if (category == 'UPI Apps') {
+      await _storage.deleteUpiApp(item);
     } else {
       await _storage.deleteAccountFromCategory(category, item);
     }
@@ -435,6 +443,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
             await _storage.addPurpose(item);
           } else if (category == 'Spent For') {
             await _storage.addSpentFor(item);
+          } else if (category == 'UPI Apps') {
+            await _storage.addUpiApp(item);
           } else {
             await _storage.addAccountToCategory(category, item);
           }
@@ -1443,6 +1453,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       items = _purposes;
     } else if (category == 'Spent For') {
       items = _spentFors;
+    } else if (category == 'UPI Apps') {
+      items = _upiApps;
     } else {
       items = _categoryAccounts[category] ?? [];
     }
@@ -1476,6 +1488,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
           await _storage.savePurposes(items);
         } else if (category == 'Spent For') {
           await _storage.saveSpentFors(items);
+        } else if (category == 'UPI Apps') {
+          await _storage.saveUpiApps(items);
         } else {
           _categoryAccounts[category] = items;
           await _storage.saveCategoryAccounts(_categoryAccounts);

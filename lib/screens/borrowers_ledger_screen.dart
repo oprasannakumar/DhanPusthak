@@ -1832,47 +1832,53 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
             // Bottom Metadata: Card / Account Badge + Reference Badge
             Row(
               children: [
-                if (item.account.isNotEmpty) ...[
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF3B82F6).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.credit_card, size: 12, color: Color(0xFF2563EB)),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              item.account,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                Expanded(
+                  child: Row(
+                    children: [
+                      if (item.account.isNotEmpty) ...[
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF3B82F6).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.credit_card, size: 12, color: Color(0xFF2563EB)),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    item.account,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      if (item.referenceId.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            item.referenceId,
+                            style: TextStyle(fontSize: 10, fontFamily: 'monospace', color: textSecondary),
+                          ),
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                ],
-                if (item.referenceId.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      item.referenceId,
-                      style: TextStyle(fontSize: 10, fontFamily: 'monospace', color: textSecondary),
-                    ),
-                  ),
-                const Spacer(),
-                if (item.parentTransaction != null)
+                ),
+                if (item.parentTransaction != null) ...[
+                  const SizedBox(width: 8),
                   const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1883,6 +1889,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
                       Icon(Icons.chevron_right, size: 16, color: Color(0xFF0F766E)),
                     ],
                   ),
+                ],
               ],
             ),
             if (InvoiceDetailsDialog.hasValidInvoice(item.invoice))

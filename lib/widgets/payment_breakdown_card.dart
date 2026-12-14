@@ -443,16 +443,11 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                         widget.breakdown.upiApp!.trim().isNotEmpty &&
                         !_upiApps.contains(widget.breakdown.upiApp!.trim()))
                       widget.breakdown.upiApp!.trim(),
-                    _manageUpiAppsLabel,
                   }.toList(),
                   selectedValue: widget.breakdown.upiApp?.trim().isNotEmpty == true
                       ? widget.breakdown.upiApp!.trim()
                       : null,
                   onSelected: (app) async {
-                    if (app == _manageUpiAppsLabel) {
-                      await _showManageUpiAppsDialog();
-                      return;
-                    }
                     if (app == 'Other') {
                       final custom = await showOtherInputDialog(
                         context,
