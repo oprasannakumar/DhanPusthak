@@ -18,7 +18,7 @@ void main() {
 
   group('Borrowers Ledger & Full Range Filters Tests', () {
     testWidgets('BorrowersLedgerScreen displays loan entries, metrics and faceted filters', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = const Size(1200, 2400);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -126,7 +126,7 @@ void main() {
     });
 
     testWidgets('TransactionHistoryScreen full range filters filter by Card/Account and Purpose', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.physicalSize = const Size(1200, 2400);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
