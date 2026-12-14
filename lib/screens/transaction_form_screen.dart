@@ -3829,6 +3829,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                         onTap: () {
+                          final preservedAmount = _totalAmount;
                           setState(() {
                             _refundMatchedOriginalTx = tx;
                             _isSelfTransferMode = false;
@@ -3846,7 +3847,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                 ..addAll(tx.breakdowns.map((b) {
                                   final copy = b.copy();
                                   if (tx.breakdowns.length == 1) {
-                                    copy.amount = _totalAmount;
+                                    copy.amount = preservedAmount;
                                   }
                                   return copy;
                                 }));
@@ -6218,6 +6219,40 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                               ),
                                             ),
                                           ),
+                                          if (_refundMatchedOriginalTx != null) ...[
+                                            const SizedBox(width: 6),
+                                            InkWell(
+                                              onTap: () {
+                                                final ref = _refundMatchedOriginalTx!.referenceId;
+                                                setState(() {
+                                                  _refundMatchedOriginalTx = null;
+                                                  _excludeFromMonthly = false;
+                                                  _narrationController.text = _narrationController.text
+                                                      .replaceAll('[Refund of $ref]', '')
+                                                      .trim();
+                                                });
+                                              },
+                                              borderRadius: BorderRadius.circular(8),
+                                              child: const Padding(
+                                                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(Icons.link_off_rounded, size: 14, color: Color(0xFFEF4444)),
+                                                    SizedBox(width: 2),
+                                                    Text(
+                                                      'Unlink',
+                                                      style: TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: Color(0xFFEF4444),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ),
