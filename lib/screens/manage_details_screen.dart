@@ -509,6 +509,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
         list = List<String>.from(_purposes);
       } else if (currentCat == 'Spent For') {
         list = List<String>.from(_spentFors);
+      } else if (currentCat == 'UPI Apps') {
+        list = List<String>.from(_upiApps);
       } else {
         list = List<String>.from(_categoryAccounts[currentCat] ?? []);
       }

@@ -34,6 +34,7 @@ class JarDefinition {
   final String name;
   final double openingBalance;
   final double? targetAmount;
+  final double? monthlyTarget;
   final String note;
   final DateTime createdAt;
   final bool isArchived;
@@ -46,6 +47,7 @@ class JarDefinition {
     required this.name,
     this.openingBalance = 0.0,
     this.targetAmount,
+    this.monthlyTarget,
     this.note = '',
     DateTime? createdAt,
     this.isArchived = false,
@@ -99,6 +101,7 @@ class JarDefinition {
         'name': name,
         'openingBalance': openingBalance,
         'targetAmount': targetAmount,
+        if (monthlyTarget != null) 'monthlyTarget': monthlyTarget,
         'note': note,
         'createdAt': createdAt.toIso8601String(),
         'isArchived': isArchived,
@@ -116,6 +119,7 @@ class JarDefinition {
         name: json['name'] as String? ?? 'Jar',
         openingBalance: (json['openingBalance'] as num?)?.toDouble() ?? 0.0,
         targetAmount: (json['targetAmount'] as num?)?.toDouble(),
+        monthlyTarget: (json['monthlyTarget'] as num?)?.toDouble(),
         note: json['note'] as String? ?? '',
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
         isArchived: json['isArchived'] as bool? ?? false,
@@ -134,6 +138,8 @@ class JarDefinition {
     double? openingBalance,
     double? targetAmount,
     bool clearTarget = false,
+    double? monthlyTarget,
+    bool clearMonthlyTarget = false,
     String? note,
     bool? isArchived,
     double? monthlyContribution,
@@ -146,6 +152,7 @@ class JarDefinition {
       name: name ?? this.name,
       openingBalance: openingBalance ?? this.openingBalance,
       targetAmount: clearTarget ? null : (targetAmount ?? this.targetAmount),
+      monthlyTarget: clearMonthlyTarget ? null : (monthlyTarget ?? this.monthlyTarget),
       note: note ?? this.note,
       createdAt: createdAt,
       isArchived: isArchived ?? this.isArchived,
@@ -194,6 +201,26 @@ class LiveJarSummary {
   double? get progress =>
       (jar.targetAmount != null && jar.targetAmount! > 0)
           ? (currentBalance / jar.targetAmount!).clamp(0.0, 1.0)
+          : null;
+
+  double get currentMonthOut {
+    final now = DateTime.now();
+    return entries
+        .where((e) =>
+            !e.isDeposit &&
+            e.transaction.date.year == now.year &&
+            e.transaction.date.month == now.month)
+        .fold(0.0, (sum, e) => sum + e.amount);
+  }
+
+  double? get monthlyProgress =>
+      (jar.monthlyTarget != null && jar.monthlyTarget! > 0)
+          ? (currentMonthOut / jar.monthlyTarget!).clamp(0.0, 1.0)
+          : null;
+
+  double? get monthlyUsageRatio =>
+      (jar.monthlyTarget != null && jar.monthlyTarget! > 0)
+          ? (currentMonthOut / jar.monthlyTarget!)
           : null;
 
   static List<LiveJarSummary> calculateAll({

@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account_balance_model.dart';
+import '../models/jar_model.dart';
 import '../models/transaction_model.dart';
+import '../models/vault_rule_model.dart';
 import '../services/quick_nav_controller.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
@@ -28,6 +32,8 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
   final StorageService _storage = StorageService.instance;
   LiveAccountBalanceSummary? _liveSummary;
   List<RecurringTransaction> _recurrings = [];
+  List<LiveJarSummary> _jarAlerts = [];
+  List<({String formTitle, String entryTitle, ({bool isOverdue, int daysLeft, String label}) alert})> _vaultAlerts = [];
 
   @override
   void initState() {
@@ -53,11 +59,66 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
       final results = await Future.wait<dynamic>([
         _storage.getLiveAccountBalances(),
         _storage.getRecurringTransactions(),
+        _storage.getJars(),
+        _storage.getTransactions(),
+        SharedPreferences.getInstance(),
       ]);
+      final jars = results[2] as List<JarDefinition>;
+      final txs = results[3] as List<FinanceTransaction>;
+      final prefs = results[4] as SharedPreferences;
+
+      final jarSummaries = LiveJarSummary.calculateAll(
+        jars: jars.where((j) => !j.isArchived).toList(),
+        transactions: txs,
+      );
+      final jarAlerts = jarSummaries
+          .where((s) => (s.monthlyUsageRatio ?? 0.0) >= 0.8)
+          .toList();
+
+      final List<({String formTitle, String entryTitle, ({bool isOverdue, int daysLeft, String label}) alert})> vaultAlerts = [];
+      final tRaw = prefs.getString('vault_templates_v1');
+      final rRaw = prefs.getString('vault_records_v1');
+      if (tRaw != null && rRaw != null) {
+        final templates = (jsonDecode(tRaw) as List<dynamic>).cast<Map<String, dynamic>>();
+        final records = (jsonDecode(rRaw) as List<dynamic>).cast<Map<String, dynamic>>();
+        for (final tmpl in templates) {
+          final rawRules = (tmpl['rules'] as List<dynamic>?) ?? const [];
+          if (rawRules.isEmpty) continue;
+          final rules = rawRules
+              .map((e) => VaultFormRule.fromJson(e as Map<String, dynamic>))
+              .toList();
+          final tmplId = tmpl['id'] as String? ?? '';
+          final tmplTitle = tmpl['title'] as String? ?? 'Vault Form';
+          final rawFields = (tmpl['fields'] as List<dynamic>?) ?? const [];
+          final firstFieldId = rawFields.isNotEmpty
+              ? (rawFields.first as Map<String, dynamic>)['id'] as String?
+              : null;
+          final matching = records.where((r) => (r['templateId'] as String?) == tmplId);
+          for (final rec in matching) {
+            final rawValues = (rec['values'] as Map<String, dynamic>?) ?? const {};
+            final values = rawValues.map((k, v) => MapEntry(k, v?.toString() ?? ''));
+            final alert = VaultRuleEngine.evaluateDueAlert(rules, values);
+            if (alert != null) {
+              final entryTitle = (firstFieldId != null &&
+                      (values[firstFieldId] ?? '').isNotEmpty)
+                  ? values[firstFieldId]!
+                  : tmplTitle;
+              vaultAlerts.add((
+                formTitle: tmplTitle,
+                entryTitle: entryTitle,
+                alert: alert,
+              ));
+            }
+          }
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _liveSummary = results[0] as LiveAccountBalanceSummary;
         _recurrings = results[1] as List<RecurringTransaction>;
+        _jarAlerts = jarAlerts;
+        _vaultAlerts = vaultAlerts;
       });
     } catch (_) {}
   }
@@ -88,7 +149,10 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                 .where((r) => !r.isPaused && !r.nextDueDate.isAfter(endOfToday))
                 .toList();
             final dueBills = _liveSummary?.dueBills ?? [];
-            final totalCount = currentDue.length + dueBills.length;
+            final totalCount = currentDue.length +
+                dueBills.length +
+                _jarAlerts.length +
+                _vaultAlerts.length;
 
             return ConstrainedBox(
               constraints: BoxConstraints(
@@ -634,6 +698,156 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                   },
                                 ),
                               ],
+                              if (_vaultAlerts.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('🔐', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Vault Form Alerts (${_vaultAlerts.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._vaultAlerts.map((va) {
+                                  final isOverdue = va.alert.isOverdue;
+                                  final badgeColor = isOverdue
+                                      ? const Color(0xFFEF4444)
+                                      : const Color(0xFFF59E0B);
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: isDarkInner ? const Color(0xFF1E2342) : Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: badgeColor.withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${va.formTitle} • ${va.entryTitle}',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isDarkInner ? Colors.white : const Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                va.alert.label,
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: badgeColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed: () {
+                                            Navigator.of(ctx).pop();
+                                            QuickNavController.instance.navigateTo('vault');
+                                          },
+                                          child: const Text('Open Vault'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
+                              if (_jarAlerts.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('🏺', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Jar Monthly Targets (${_jarAlerts.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._jarAlerts.map((js) {
+                                  final ratio = js.monthlyUsageRatio ?? 0.0;
+                                  final pct = (ratio * 100).round();
+                                  final isExceeded = ratio >= 1.0;
+                                  final badgeColor = isExceeded
+                                      ? const Color(0xFFEF4444)
+                                      : const Color(0xFFF59E0B);
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: isDarkInner ? const Color(0xFF1E2342) : Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: badgeColor.withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                js.jar.name,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isDarkInner ? Colors.white : const Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                'Used ₹${IndianCurrency.formatSmart(js.currentMonthOut)} of ₹${IndianCurrency.formatSmart(js.jar.monthlyTarget!)} ($pct%)',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: badgeColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: badgeColor.withValues(alpha: 0.15),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            isExceeded ? 'Exceeded' : '80%+ Cap',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: badgeColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
                             ],
                           ),
                         ),
@@ -650,7 +864,10 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
 
   @override
   Widget build(BuildContext context) {
-    final totalDueCount = (_liveSummary?.totalDueBillsCount ?? 0) + _dueRecurringCount;
+    final totalDueCount = (_liveSummary?.totalDueBillsCount ?? 0) +
+        _dueRecurringCount +
+        _jarAlerts.length +
+        _vaultAlerts.length;
     if (totalDueCount <= 0) return const SizedBox.shrink();
 
     final colors = AppThemeColors.of(context);

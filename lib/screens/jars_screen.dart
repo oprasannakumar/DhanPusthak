@@ -50,6 +50,7 @@ class _JarsScreenState extends State<JarsScreen> {
     final nameCtrl = TextEditingController();
     final openingCtrl = TextEditingController();
     final targetCtrl = TextEditingController();
+    final monthlyTargetCtrl = TextEditingController();
     final monthlyCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
     DateTime startDate = DateTime.now();
@@ -115,12 +116,22 @@ class _JarsScreenState extends State<JarsScreen> {
                         controller: targetCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: InputDecoration(
-                          labelText: 'Target (Optional ₹)',
+                          labelText: 'Target (₹, opt)',
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: monthlyTargetCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Monthly Cap / Target (₹, opt)',
+                    hintText: 'Alerts at 80% & 100%',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -190,12 +201,16 @@ class _JarsScreenState extends State<JarsScreen> {
                       if (name.isEmpty) return;
                       final openAmt = double.tryParse(openingCtrl.text.trim()) ?? 0.0;
                       final targetAmt = double.tryParse(targetCtrl.text.trim());
+                      final monthlyTargetAmt = double.tryParse(monthlyTargetCtrl.text.trim());
                       final monthlyAmt = double.tryParse(monthlyCtrl.text.trim()) ?? 0.0;
                       await _storage.saveJar(
                         JarDefinition(
                           name: name,
                           openingBalance: openAmt,
                           targetAmount: (targetAmt != null && targetAmt > 0) ? targetAmt : null,
+                          monthlyTarget: (monthlyTargetAmt != null && monthlyTargetAmt > 0)
+                              ? monthlyTargetAmt
+                              : null,
                           note: noteCtrl.text.trim(),
                           monthlyContribution: monthlyAmt > 0 ? monthlyAmt : 0.0,
                           contributionStartDate: monthlyAmt > 0 ? startDate : null,
@@ -398,6 +413,54 @@ class _JarsScreenState extends State<JarsScreen> {
                                       valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF6366F1)),
                                     ),
                                   ),
+                                ],
+                                if (s.monthlyProgress != null) ...[
+                                  const SizedBox(height: 8),
+                                  Builder(builder: (_) {
+                                    final ratio = s.monthlyUsageRatio ?? 0.0;
+                                    final pct = (ratio * 100).round();
+                                    final barColor = ratio >= 1.0
+                                        ? const Color(0xFFEF4444)
+                                        : (ratio >= 0.8
+                                            ? const Color(0xFFF59E0B)
+                                            : const Color(0xFF10B981));
+                                    return Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              'Monthly Cap: ₹${IndianCurrency.formatSmart(s.currentMonthOut)} / ₹${IndianCurrency.formatSmart(s.jar.monthlyTarget!)}',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: ratio >= 0.8 ? barColor : colors.textSecondary,
+                                              ),
+                                            ),
+                                            Text(
+                                              '$pct%',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: barColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(4),
+                                          child: LinearProgressIndicator(
+                                            value: s.monthlyProgress!,
+                                            minHeight: 5,
+                                            backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                            valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  }),
                                 ],
                                 const SizedBox(height: 8),
                                 Row(
