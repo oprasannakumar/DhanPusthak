@@ -107,6 +107,12 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
     if (initialFlow != null && initialFlow.isNotEmpty) {
       _filterCriteria.selectedFlows.add(initialFlow);
     }
+    if (_filterCriteria.startDate == null && _filterCriteria.endDate == null) {
+      final now = DateTime.now();
+      _filterCriteria.datePreset = 'This Month';
+      _filterCriteria.startDate = DateTime(now.year, now.month, 1);
+      _filterCriteria.endDate = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
+    }
     final initialQuery = widget.initialSearchQuery?.trim();
     if (initialQuery != null && initialQuery.isNotEmpty) {
       _searchController.text = initialQuery;
