@@ -242,6 +242,7 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
   final TextEditingController _spentForSearchCtrl = TextEditingController();
   final TextEditingController _minAmountCtrl = TextEditingController();
   final TextEditingController _maxAmountCtrl = TextEditingController();
+  final TextEditingController _amountSearchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -260,6 +261,7 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
     _spentForSearchCtrl.dispose();
     _minAmountCtrl.dispose();
     _maxAmountCtrl.dispose();
+    _amountSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -1661,14 +1663,51 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
         return b.key.compareTo(a.key); // Higher amounts first
       });
 
+    final amountQuery = _amountSearchCtrl.text.trim();
+    final filteredAmounts = amountQuery.isEmpty
+        ? sortedAmounts
+        : sortedAmounts.where((e) {
+            final raw = e.key.toString();
+            final formatted = IndianCurrency.formatSmart(e.key);
+            return raw.contains(amountQuery) || formatted.contains(amountQuery);
+          }).toList();
+
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       children: [
+        TextField(
+          controller: _amountSearchCtrl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+          style: TextStyle(fontSize: 13, color: textPrimary),
+          decoration: InputDecoration(
+            hintText: 'Search amount...',
+            hintStyle: TextStyle(fontSize: 12, color: textSecondary),
+            prefixIcon: Icon(Icons.search, size: 18, color: textSecondary),
+            suffixIcon: _amountSearchCtrl.text.isNotEmpty
+                ? IconButton(
+                    icon: Icon(Icons.clear, size: 16, color: textSecondary),
+                    onPressed: () => setState(() => _amountSearchCtrl.clear()),
+                  )
+                : null,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: borderColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: borderColor),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Available Amounts (${sortedAmounts.length})',
+              'Available Amounts (${filteredAmounts.length})',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
             ),
             if (_criteria.selectedAmounts.isNotEmpty)
@@ -1681,7 +1720,7 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
           ],
         ),
         const SizedBox(height: 10),
-        if (sortedAmounts.isEmpty)
+        if (filteredAmounts.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
@@ -1692,7 +1731,7 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
             ),
           )
         else
-          ...sortedAmounts.map((entry) {
+          ...filteredAmounts.map((entry) {
             final amt = entry.key;
             final count = entry.value;
             final isSelected = _criteria.selectedAmounts.contains(amt);

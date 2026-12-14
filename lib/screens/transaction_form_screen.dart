@@ -3831,6 +3831,26 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                         onTap: () {
                           setState(() {
                             _refundMatchedOriginalTx = tx;
+                            _isSelfTransferMode = false;
+                            _flow = 'Deposit';
+                            if (tx.purpose.isNotEmpty) {
+                              _selectedPurpose = tx.purpose;
+                            }
+                            if (tx.spentFor.isNotEmpty) {
+                              _selectedSpentFor = tx.spentFor;
+                            }
+                            _excludeFromMonthly = true;
+                            if (tx.breakdowns.isNotEmpty) {
+                              _breakdowns
+                                ..clear()
+                                ..addAll(tx.breakdowns.map((b) {
+                                  final copy = b.copy();
+                                  if (tx.breakdowns.length == 1) {
+                                    copy.amount = _totalAmount;
+                                  }
+                                  return copy;
+                                }));
+                            }
                             if (!_narrationController.text.contains(tx.referenceId)) {
                               _narrationController.text =
                                   '${_narrationController.text.trim()} [Refund of ${tx.referenceId}]'.trim();

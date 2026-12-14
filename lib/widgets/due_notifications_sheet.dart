@@ -432,11 +432,30 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                                 'Pay Bill',
                                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                               ),
-                                              onPressed: () {
+                                              onPressed: () async {
                                                 Navigator.of(ctx).pop();
                                                 if (widget.onPayBill != null) {
                                                   widget.onPayBill!(bill);
                                                 } else {
+                                                  String? bestAccount;
+                                                  double bestBalance = double.negativeInfinity;
+                                                  try {
+                                                    final summary = await StorageService.instance.getLiveAccountBalances();
+                                                    for (final entry in summary.bankBalances.entries) {
+                                                      if (entry.value > bestBalance) {
+                                                        bestBalance = entry.value;
+                                                        bestAccount = entry.key;
+                                                      }
+                                                    }
+                                                  } catch (_) {}
+                                                  if (bestAccount != null && mounted) {
+                                                    TopIslandToast.show(
+                                                      context,
+                                                      message: 'Suggested: $bestAccount (₹${IndianCurrency.format(bestBalance)}) for ${bill.cardName}',
+                                                      backgroundColor: const Color(0xFF0F766E),
+                                                      icon: Icons.auto_awesome_rounded,
+                                                    );
+                                                  }
                                                   QuickNavController.instance.openEntryWithDraft(
                                                     EntryDraft(
                                                       flow: 'Transfer',
@@ -444,6 +463,8 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                                       narration: 'Cleared Card Bill',
                                                       amount: bill.remainingDue,
                                                       isSelfTransfer: true,
+                                                      fromAccount: bestAccount,
+                                                      fromPaymentType: bestAccount != null ? 'Net' : null,
                                                       toPaymentType: 'Credit',
                                                       toAccount: bill.cardName,
                                                     ),
