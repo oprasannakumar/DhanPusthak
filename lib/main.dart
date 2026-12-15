@@ -411,7 +411,9 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
               ignoring: overlayOpacity < 0.2,
               child: Opacity(
                 opacity: overlayOpacity,
-                child: Container(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Container(
                   width: double.infinity,
                   height: double.infinity,
                   decoration: BoxDecoration(
@@ -456,6 +458,7 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
                                       fontSize: 28,
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: 0.5,
+                                      decoration: TextDecoration.none,
                                       color: isDark ? Colors.white : const Color(0xFF1E293B),
                                     ),
                                   ),
@@ -465,6 +468,7 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
+                                      decoration: TextDecoration.none,
                                       color: isDark
                                           ? const Color(0xFF94A3B8)
                                           : const Color(0xFF64748B),
@@ -477,6 +481,7 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
                         ],
                       ),
                     ),
+                  ),
                   ),
                 ),
               ),
