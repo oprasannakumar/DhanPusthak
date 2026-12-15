@@ -3269,8 +3269,20 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
               .toList();
           final selectedActionLabel = action.label;
           final fieldItems = _fields.map((f) => fieldLabel(f)).toList();
+          final dateFields = _fields
+              .where((f) => f.type == 'Date' || f.type == 'Expiry Date')
+              .toList();
+          final selectableDateFields =
+              dateFields.isNotEmpty ? dateFields : _fields;
+          final targetSelectableFields =
+              action == VaultRuleAction.dateOffset ? selectableDateFields : _fields;
+          final targetFieldItems =
+              targetSelectableFields.map((f) => fieldLabel(f)).toList();
           final selectedTargetLabel = fieldLabel(
-            _fields.firstWhere((f) => f.id == targetFieldId, orElse: () => _fields.first),
+            targetSelectableFields.firstWhere(
+              (f) => f.id == targetFieldId,
+              orElse: () => targetSelectableFields.first,
+            ),
           );
           final condFieldItems = ['Always (No Condition)', ...fieldItems];
           final selectedCondLabel = condFieldId == null
@@ -3345,13 +3357,14 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                             setDialogState(() {
                               action = picked;
                               if (picked == VaultRuleAction.dateOffset) {
-                                condFieldId ??= _fields
-                                        .where((f) =>
-                                            (f.type == 'Date' || f.type == 'Expiry Date') &&
-                                            f.id != targetFieldId)
+                                if (!selectableDateFields.any((f) => f.id == targetFieldId)) {
+                                  targetFieldId = selectableDateFields.first.id;
+                                }
+                                condFieldId ??= selectableDateFields
+                                        .where((f) => f.id != targetFieldId)
                                         .firstOrNull
                                         ?.id ??
-                                    _fields.first.id;
+                                    selectableDateFields.first.id;
                                 condOp = VaultRuleOp.isNotEmpty;
                               }
                             });
@@ -3431,12 +3444,12 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                       child: PopupSelectField(
                         label: 'Target Field',
                         placeholder: 'Select Target Field',
-                        items: fieldItems,
+                        items: targetFieldItems,
                         selectedValue: selectedTargetLabel,
                         onSelected: (val) {
-                          final idx = fieldItems.indexOf(val);
+                          final idx = targetFieldItems.indexOf(val);
                           if (idx != -1) {
-                            setDialogState(() => targetFieldId = _fields[idx].id);
+                            setDialogState(() => targetFieldId = targetSelectableFields[idx].id);
                           }
                         },
                       ),
@@ -3444,11 +3457,6 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                     const SizedBox(height: 10),
                     if (action == VaultRuleAction.dateOffset) ...[
                       Builder(builder: (_) {
-                        final dateFields = _fields
-                            .where((f) => f.type == 'Date' || f.type == 'Expiry Date')
-                            .toList();
-                        final selectableDateFields =
-                            dateFields.isNotEmpty ? dateFields : _fields;
                         final dateFieldItems =
                             selectableDateFields.map((f) => fieldLabel(f)).toList();
                         final currentFromField = selectableDateFields.firstWhere(
