@@ -267,8 +267,9 @@ class VaultRuleEngine {
             RegExp(r'\{([^}]+)\}'),
             (m) {
               final rawVal = (out[m.group(1)] ?? '').replaceAll(',', '').trim();
+              if (rawVal.isEmpty) return '0';
               final numVal = double.tryParse(rawVal);
-              return numVal != null ? numVal.round().toString() : '0';
+              return numVal != null ? numVal.round().toString() : rawVal;
             },
           );
           final shifted = _applyDateOffset(srcDate, resolvedOffset);

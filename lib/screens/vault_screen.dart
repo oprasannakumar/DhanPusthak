@@ -3392,7 +3392,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                                 VaultRuleAction.formula =>
                                   'Example: Action Value = {f1} * {f2} (type { to pick fields, e.g. Qty * Price).',
                                 VaultRuleAction.dateOffset =>
-                                  'Example: Action Value = +2y 3m 10d, +365d, or +{f1}y {f2}m {f3}d (supports compound years, months & days in one rule).',
+                                  'Example: Action Value = {f1} (using 1 Term field like "2y 3m 10d") or fixed "+2y 3m 10d" / "+365d".',
                                 VaultRuleAction.defaultValue =>
                                   'Example: Action Value = Active (pre-fills this field on new entries).',
                                 VaultRuleAction.dueAlert =>
