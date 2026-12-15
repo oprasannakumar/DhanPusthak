@@ -370,7 +370,7 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3200),
+      duration: const Duration(milliseconds: 1350),
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
           setState(() => _done = true);
@@ -388,6 +388,7 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
   @override
   Widget build(BuildContext context) {
     if (_done) return widget.child;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Stack(
       children: [
         widget.child,
@@ -395,59 +396,87 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
           animation: _ctrl,
           builder: (context, _) {
             final t = _ctrl.value;
-            final overlayOpacity = t < 0.88
+            // Smooth exit fade in last 22%
+            final overlayOpacity = t < 0.78
                 ? 1.0
-                : (1.0 - ((t - 0.88) / 0.12)).clamp(0.0, 1.0);
+                : (1.0 - ((t - 0.78) / 0.22)).clamp(0.0, 1.0);
             if (overlayOpacity <= 0.0) return const SizedBox.shrink();
+
+            final iconScale = Curves.easeOutBack.transform((t / 0.42).clamp(0.0, 1.0));
+            final iconOpacity = Curves.easeOut.transform((t / 0.25).clamp(0.0, 1.0));
+            final textProgress = Curves.easeOutCubic.transform(((t - 0.28) / 0.32).clamp(0.0, 1.0));
+            final exitScale = t < 0.78 ? 1.0 : 1.0 + ((t - 0.78) / 0.22) * 0.06;
 
             return IgnorePointer(
               ignoring: overlayOpacity < 0.2,
               child: Opacity(
                 opacity: overlayOpacity,
                 child: Container(
-                  color: const Color(0xFF0D1117),
                   width: double.infinity,
                   height: double.infinity,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Center(
-                        child: Image.asset(
-                          'assets/images/dhanpusthak_splash.gif',
-                          fit: BoxFit.contain,
-                          width: double.infinity,
-                          gaplessPlayback: true,
-                        ),
-                      ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 52,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Text(
-                              'DhanPusthak',
-                              style: TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.6,
-                                color: Colors.white,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: isDark
+                          ? const [Color(0xFF070A19), Color(0xFF1E1B4B)]
+                          : const [Color(0xFFF8FAFC), Color(0xFFEDE9FE)],
+                    ),
+                  ),
+                  child: Center(
+                    child: Transform.scale(
+                      scale: exitScale,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Opacity(
+                            opacity: iconOpacity,
+                            child: Transform.scale(
+                              scale: 0.72 + 0.28 * iconScale,
+                              child: SizedBox(
+                                width: 128,
+                                height: 128,
+                                child: Image.asset(
+                                  'assets/images/dhanpusthak_icon.png',
+                                  fit: BoxFit.contain,
+                                ),
                               ),
                             ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Smart Expense Ledger',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFCBD5E1),
+                          ),
+                          const SizedBox(height: 18),
+                          Opacity(
+                            opacity: textProgress,
+                            child: Transform.translate(
+                              offset: Offset(0, 12 * (1.0 - textProgress)),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'DhanPusthak',
+                                    style: TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.5,
+                                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    'Smart Expense Ledger',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
