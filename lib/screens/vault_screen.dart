@@ -3443,29 +3443,37 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                     ),
                     const SizedBox(height: 10),
                     if (action == VaultRuleAction.dateOffset) ...[
-                      SizedBox(
-                        height: 46,
-                        child: PopupSelectField(
-                          label: 'From Date Field',
-                          placeholder: 'Select Base Date Field',
-                          items: fieldItems,
-                          selectedValue: fieldLabel(
-                            _fields.firstWhere(
-                              (f) => f.id == condFieldId,
-                              orElse: () => _fields.first,
-                            ),
+                      Builder(builder: (_) {
+                        final dateFields = _fields
+                            .where((f) => f.type == 'Date' || f.type == 'Expiry Date')
+                            .toList();
+                        final selectableDateFields =
+                            dateFields.isNotEmpty ? dateFields : _fields;
+                        final dateFieldItems =
+                            selectableDateFields.map((f) => fieldLabel(f)).toList();
+                        final currentFromField = selectableDateFields.firstWhere(
+                          (f) => f.id == condFieldId,
+                          orElse: () => selectableDateFields.first,
+                        );
+                        return SizedBox(
+                          height: 46,
+                          child: PopupSelectField(
+                            label: 'From Date Field',
+                            placeholder: 'Select Base Date Field',
+                            items: dateFieldItems,
+                            selectedValue: fieldLabel(currentFromField),
+                            onSelected: (val) {
+                              final idx = dateFieldItems.indexOf(val);
+                              if (idx != -1) {
+                                setDialogState(() {
+                                  condFieldId = selectableDateFields[idx].id;
+                                  condOp = VaultRuleOp.isNotEmpty;
+                                });
+                              }
+                            },
                           ),
-                          onSelected: (val) {
-                            final idx = fieldItems.indexOf(val);
-                            if (idx != -1) {
-                              setDialogState(() {
-                                condFieldId = _fields[idx].id;
-                                condOp = VaultRuleOp.isNotEmpty;
-                              });
-                            }
-                          },
-                        ),
-                      ),
+                        );
+                      }),
                       const SizedBox(height: 10),
                     ],
                     TextField(
