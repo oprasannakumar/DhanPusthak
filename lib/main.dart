@@ -370,7 +370,7 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1350),
+      duration: const Duration(milliseconds: 3150),
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
           setState(() => _done = true);
@@ -389,6 +389,11 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
   Widget build(BuildContext context) {
     if (_done) return widget.child;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF031427) : const Color(0xFFF8F9FF);
+    final mutedText = isDark ? const Color(0xFFDBC2B0) : const Color(0xFF554336);
+    final trackColor = isDark ? const Color(0xFF1B2B3F) : const Color(0xFFDCE9FF);
+    final baselineColor = isDark ? const Color(0xFF554336) : const Color(0xFFDBC2B0);
+
     return Stack(
       children: [
         widget.child,
@@ -396,16 +401,17 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
           animation: _ctrl,
           builder: (context, _) {
             final t = _ctrl.value;
-            // Smooth exit fade in last 22%
-            final overlayOpacity = t < 0.78
+            final overlayOpacity = t < 0.90
                 ? 1.0
-                : (1.0 - ((t - 0.78) / 0.22)).clamp(0.0, 1.0);
+                : (1.0 - ((t - 0.90) / 0.10)).clamp(0.0, 1.0);
             if (overlayOpacity <= 0.0) return const SizedBox.shrink();
 
-            final iconScale = Curves.easeOutBack.transform((t / 0.42).clamp(0.0, 1.0));
-            final iconOpacity = Curves.easeOut.transform((t / 0.25).clamp(0.0, 1.0));
-            final textProgress = Curves.easeOutCubic.transform(((t - 0.28) / 0.32).clamp(0.0, 1.0));
-            final exitScale = t < 0.78 ? 1.0 : 1.0 + ((t - 0.78) / 0.22) * 0.06;
+            final rawProgress = (t / 0.80).clamp(0.0, 1.0);
+            final drawProgress = Curves.easeOutCubic.transform(rawProgress);
+            final settled = rawProgress >= 1.0;
+            final settleOpacity = settled
+                ? Curves.easeOutCubic.transform(((t - 0.80) / 0.08).clamp(0.0, 1.0))
+                : 0.0;
 
             return IgnorePointer(
               ignoring: overlayOpacity < 0.2,
@@ -414,74 +420,98 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
                 child: Material(
                   type: MaterialType.transparency,
                   child: Container(
-                  width: double.infinity,
-                  height: double.infinity,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: isDark
-                          ? const [Color(0xFF070A19), Color(0xFF1E1B4B)]
-                          : const [Color(0xFFF8FAFC), Color(0xFFEDE9FE)],
-                    ),
-                  ),
-                  child: Center(
-                    child: Transform.scale(
-                      scale: exitScale,
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: bgColor,
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                    child: SafeArea(
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Opacity(
-                            opacity: iconOpacity,
-                            child: Transform.scale(
-                              scale: 0.72 + 0.28 * iconScale,
-                              child: SizedBox(
-                                width: 128,
-                                height: 128,
+                          const SizedBox(height: 24),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 96,
+                                height: 96,
                                 child: Image.asset(
                                   'assets/images/dhanpusthak_icon.png',
                                   fit: BoxFit.contain,
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          Opacity(
-                            opacity: textProgress,
-                            child: Transform.translate(
-                              offset: Offset(0, 12 * (1.0 - textProgress)),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    'DhanPusthak',
-                                    style: TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 0.5,
-                                      decoration: TextDecoration.none,
-                                      color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                    ),
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                width: 342,
+                                height: 96,
+                                child: CustomPaint(
+                                  painter: _DhanPusthakThreadPainter(
+                                    progress: drawProgress,
+                                    baselineColor: baselineColor,
+                                    isDark: isDark,
                                   ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    'Smart Expense Ledger',
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Opacity(
+                                opacity: settleOpacity,
+                                child: Transform.translate(
+                                  offset: Offset(0, 8 * (1.0 - settleOpacity)),
+                                  child: Text(
+                                    'Every rupee recorded with clarity',
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w400,
+                                      letterSpacing: 0.1,
                                       decoration: TextDecoration.none,
-                                      color: isDark
-                                          ? const Color(0xFF94A3B8)
-                                          : const Color(0xFF64748B),
+                                      color: mutedText,
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
+                            ],
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 144,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: trackColor,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  alignment: Alignment.centerLeft,
+                                  child: FractionallySizedBox(
+                                    widthFactor: drawProgress.clamp(0.0, 1.0),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFD97707),
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  settled ? 'Ledger ready' : 'Opening your ledger…',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 0.3,
+                                    decoration: TextDecoration.none,
+                                    color: mutedText,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
                   ),
                 ),
               ),
@@ -491,4 +521,182 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
       ],
     );
   }
+}
+
+class _DhanPusthakThreadPainter extends CustomPainter {
+  final double progress;
+  final Color baselineColor;
+  final bool isDark;
+
+  _DhanPusthakThreadPainter({
+    required this.progress,
+    required this.baselineColor,
+    required this.isDark,
+  });
+
+  static const String _svgPathData =
+      'M 42 24 L 42 66 L 42 24 C 58 24, 65 33, 65 45 C 65 57, 57 66, 42 66 '
+      'C 54 66, 66 64, 72 56 C 75 42, 76 24, 73 24 C 70 24, 71 44, 72 66 '
+      'C 74 52, 80 44, 86 44 C 91 44, 92 50, 92 58 L 92 64 C 92 66, 95 66, 98 63 '
+      'C 102 55, 108 44, 114 44 C 106 44, 101 50, 101 56 C 101 62, 106 66, 112 66 '
+      'C 116 66, 118 60, 118 44 L 118 64 C 118 66, 121 66, 124 62 '
+      'C 126 52, 127 44, 127 44 L 127 66 C 129 52, 134 44, 140 44 '
+      'C 145 44, 146 50, 146 58 L 146 64 C 146 66, 150 66, 154 60 '
+      'C 157 44, 159 24, 159 24 L 159 66 L 159 24 C 172 24, 178 30, 178 37 '
+      'C 178 44, 171 49, 159 49 L 159 66 C 166 66, 174 66, 179 62 L 182 44 '
+      'C 182 56, 184 66, 190 66 C 195 66, 198 58, 198 44 L 198 64 '
+      'C 198 66, 202 66, 206 60 C 210 50, 215 44, 221 44 '
+      'C 215 44, 211 47, 211 50 C 211 54, 222 55, 222 61 '
+      'C 222 65, 216 66, 210 64 C 216 66, 222 65, 228 60 '
+      'C 232 46, 234 28, 234 28 L 234 42 L 228 42 L 241 42 L 234 42 L 234 62 '
+      'C 234 66, 238 66, 243 62 C 246 46, 248 24, 245 24 '
+      'C 242 24, 244 44, 244 66 C 246 52, 252 44, 258 44 '
+      'C 263 44, 264 50, 264 58 L 264 64 C 264 66, 267 66, 270 63 '
+      'C 274 55, 280 44, 286 44 C 278 44, 273 50, 273 56 '
+      'C 273 62, 278 66, 284 66 C 288 66, 290 60, 290 44 L 290 64 '
+      'C 290 66, 293 66, 296 62 C 298 46, 299 24, 299 24 L 299 66 L 299 54 '
+      'L 312 44 L 301 53 L 314 66 L 318 65';
+
+  static Path? _cachedPath;
+  static Path _getThreadPath() {
+    if (_cachedPath != null) return _cachedPath!;
+    final p = Path();
+    final tokens = _svgPathData
+        .replaceAll(',', ' ')
+        .trim()
+        .split(RegExp(r'\s+'));
+    int i = 0;
+    String cmd = '';
+    while (i < tokens.length) {
+      final tok = tokens[i];
+      if (tok == 'M' || tok == 'L' || tok == 'C') {
+        cmd = tok;
+        i++;
+        continue;
+      }
+      if (cmd == 'M') {
+        p.moveTo(double.parse(tokens[i]), double.parse(tokens[i + 1]));
+        i += 2;
+      } else if (cmd == 'L') {
+        p.lineTo(double.parse(tokens[i]), double.parse(tokens[i + 1]));
+        i += 2;
+      } else if (cmd == 'C') {
+        p.cubicTo(
+          double.parse(tokens[i]),
+          double.parse(tokens[i + 1]),
+          double.parse(tokens[i + 2]),
+          double.parse(tokens[i + 3]),
+          double.parse(tokens[i + 4]),
+          double.parse(tokens[i + 5]),
+        );
+        i += 6;
+      } else {
+        i++;
+      }
+    }
+    _cachedPath = p;
+    return p;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 342.0;
+    final sy = size.height / 96.0;
+    canvas.save();
+    canvas.scale(sx, sy);
+
+    // Faint dashed ruled ledger baseline
+    final basePaint = Paint()
+      ..color = baselineColor.withValues(alpha: 0.65)
+      ..strokeWidth = 1.0;
+    for (double x = 26.0; x < 322.0; x += 7.0) {
+      canvas.drawLine(
+        Offset(x, 66.0),
+        Offset((x + 3.0).clamp(26.0, 322.0), 66.0),
+        basePaint,
+      );
+    }
+
+    final fullPath = _getThreadPath();
+    final metrics = fullPath.computeMetrics().toList();
+    if (metrics.isEmpty) {
+      canvas.restore();
+      return;
+    }
+    final metric = metrics.first;
+    final drawLen = metric.length * progress.clamp(0.0, 1.0);
+    final partial = metric.extractPath(0.0, drawLen);
+
+    // Paper shadow
+    canvas.save();
+    canvas.translate(0, 2);
+    canvas.drawPath(
+      partial,
+      Paint()
+        ..color = const Color(0xFF78350F).withValues(alpha: isDark ? 0.35 : 0.14)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.7
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.restore();
+
+    // Main golden thread gradient
+    final threadPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [
+          Color(0xFFB45309),
+          Color(0xFFD97707),
+          Color(0xFFF59E0B),
+          Color(0xFFD97707),
+        ],
+        stops: [0.0, 0.4, 0.75, 1.0],
+      ).createShader(const Rect.fromLTWH(26, 20, 296, 52))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(partial, threadPaint);
+
+    // Start knot
+    canvas.drawCircle(
+      const Offset(42, 24),
+      2.8,
+      Paint()..color = const Color(0xFFB45309),
+    );
+
+    if (progress >= 0.99) {
+      // End knot
+      canvas.drawCircle(
+        const Offset(318, 65),
+        2.8,
+        Paint()..color = const Color(0xFFD97707),
+      );
+    } else if (progress > 0.0) {
+      // Glowing thread tip
+      final tangent = metric.getTangentForOffset(drawLen);
+      if (tangent != null) {
+        canvas.drawCircle(
+          tangent.position,
+          6.5,
+          Paint()
+            ..color = const Color(0xFFF59E0B).withValues(alpha: 0.35)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0),
+        );
+        canvas.drawCircle(
+          tangent.position,
+          4.0,
+          Paint()..color = const Color(0xFFF59E0B),
+        );
+      }
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _DhanPusthakThreadPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.baselineColor != baselineColor ||
+      oldDelegate.isDark != isDark;
 }
