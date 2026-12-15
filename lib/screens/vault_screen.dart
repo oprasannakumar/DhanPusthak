@@ -3274,16 +3274,31 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
               .toList();
           final selectableDateFields =
               dateFields.isNotEmpty ? dateFields : _fields;
-          final targetSelectableFields =
-              action == VaultRuleAction.dateOffset ? selectableDateFields : _fields;
+          final numericFields = _fields
+              .where((f) => f.type == 'Number' || f.type == 'Amount')
+              .toList();
+          final selectableNumericFields =
+              numericFields.isNotEmpty ? numericFields : _fields;
+          List<VaultFieldDef> allowedTargetFieldsFor(VaultRuleAction a) => switch (a) {
+                VaultRuleAction.dateOffset || VaultRuleAction.dueAlert => selectableDateFields,
+                VaultRuleAction.minValue ||
+                VaultRuleAction.maxValue ||
+                VaultRuleAction.formula =>
+                  selectableNumericFields,
+                _ => _fields,
+              };
+          final targetSelectableFields = allowedTargetFieldsFor(action);
           final targetFieldItems =
               targetSelectableFields.map((f) => fieldLabel(f)).toList();
-          final selectedTargetLabel = fieldLabel(
-            targetSelectableFields.firstWhere(
-              (f) => f.id == targetFieldId,
-              orElse: () => targetSelectableFields.first,
-            ),
+          final selectedTargetField = targetSelectableFields.firstWhere(
+            (f) => f.id == targetFieldId,
+            orElse: () => targetSelectableFields.first,
           );
+          final selectedTargetLabel = fieldLabel(selectedTargetField);
+          final nonSelfDateFields =
+              selectableDateFields.where((f) => f.id != selectedTargetField.id).toList();
+          final fromSelectableDateFields =
+              nonSelfDateFields.isNotEmpty ? nonSelfDateFields : selectableDateFields;
           final condFieldItems = ['Always (No Condition)', ...fieldItems];
           final selectedCondLabel = condFieldId == null
               ? 'Always (No Condition)'
@@ -3356,15 +3371,22 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                             final picked = VaultRuleAction.values[idx];
                             setDialogState(() {
                               action = picked;
+                              final nextAllowed = allowedTargetFieldsFor(picked);
+                              if (!nextAllowed.any((f) => f.id == targetFieldId)) {
+                                targetFieldId = nextAllowed.first.id;
+                              }
                               if (picked == VaultRuleAction.dateOffset) {
-                                if (!selectableDateFields.any((f) => f.id == targetFieldId)) {
-                                  targetFieldId = selectableDateFields.first.id;
+                                final nextFromPool = selectableDateFields
+                                    .where((f) => f.id != targetFieldId)
+                                    .toList();
+                                final pool = nextFromPool.isNotEmpty
+                                    ? nextFromPool
+                                    : selectableDateFields;
+                                if (condFieldId == null ||
+                                    condFieldId == targetFieldId ||
+                                    !pool.any((f) => f.id == condFieldId)) {
+                                  condFieldId = pool.first.id;
                                 }
-                                condFieldId ??= selectableDateFields
-                                        .where((f) => f.id != targetFieldId)
-                                        .firstOrNull
-                                        ?.id ??
-                                    selectableDateFields.first.id;
                                 condOp = VaultRuleOp.isNotEmpty;
                               }
                             });
@@ -3449,7 +3471,18 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         onSelected: (val) {
                           final idx = targetFieldItems.indexOf(val);
                           if (idx != -1) {
-                            setDialogState(() => targetFieldId = targetSelectableFields[idx].id);
+                            setDialogState(() {
+                              targetFieldId = targetSelectableFields[idx].id;
+                              if (action == VaultRuleAction.dateOffset &&
+                                  condFieldId == targetFieldId) {
+                                final alt = selectableDateFields
+                                    .where((f) => f.id != targetFieldId)
+                                    .firstOrNull;
+                                if (alt != null) {
+                                  condFieldId = alt.id;
+                                }
+                              }
+                            });
                           }
                         },
                       ),
@@ -3458,10 +3491,10 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                     if (action == VaultRuleAction.dateOffset) ...[
                       Builder(builder: (_) {
                         final dateFieldItems =
-                            selectableDateFields.map((f) => fieldLabel(f)).toList();
-                        final currentFromField = selectableDateFields.firstWhere(
+                            fromSelectableDateFields.map((f) => fieldLabel(f)).toList();
+                        final currentFromField = fromSelectableDateFields.firstWhere(
                           (f) => f.id == condFieldId,
-                          orElse: () => selectableDateFields.first,
+                          orElse: () => fromSelectableDateFields.first,
                         );
                         return SizedBox(
                           height: 46,
@@ -3474,7 +3507,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                               final idx = dateFieldItems.indexOf(val);
                               if (idx != -1) {
                                 setDialogState(() {
-                                  condFieldId = selectableDateFields[idx].id;
+                                  condFieldId = fromSelectableDateFields[idx].id;
                                   condOp = VaultRuleOp.isNotEmpty;
                                 });
                               }
@@ -3684,7 +3717,16 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         child: Wrap(
                           spacing: 6,
                           runSpacing: 6,
-                          children: _fields.map((f) {
+                          children: (() {
+                            if (action == VaultRuleAction.formula) {
+                              return selectableNumericFields;
+                            }
+                            final nonDate = _fields
+                                .where((f) => f.type != 'Date' && f.type != 'Expiry Date')
+                                .toList();
+                            return nonDate.isNotEmpty ? nonDate : _fields;
+                          })()
+                              .map((f) {
                             final lbl = fieldLabel(f);
                             return ActionChip(
                               label: Text(lbl, style: const TextStyle(fontSize: 11.5)),
@@ -3745,6 +3787,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                           const SizedBox(height: 10),
                           TextField(
                             controller: condValCtrl,
+                            onChanged: (_) => setDialogState(() {}),
                             style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
                             decoration: themedDec('Condition Value'),
                           ),
@@ -3759,6 +3802,82 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         decoration: themedDec('Custom Error Message (optional)'),
                       ),
                     ],
+                    const SizedBox(height: 10),
+                    Builder(builder: (_) {
+                      final valTxt = actionValCtrl.text.trim();
+                      final fromLabel = fromSelectableDateFields
+                          .firstWhere(
+                            (f) => f.id == condFieldId,
+                            orElse: () => fromSelectableDateFields.first,
+                          );
+                      final condSuffix = condFieldId == null
+                          ? ''
+                          : ' when "$selectedCondLabel" ${condOp.label.toLowerCase()}${condOp != VaultRuleOp.isEmpty && condOp != VaultRuleOp.isNotEmpty && condValCtrl.text.trim().isNotEmpty ? ' "${condValCtrl.text.trim()}"' : ''}';
+                      final summary = switch (action) {
+                        VaultRuleAction.dateOffset =>
+                          'Sets "$selectedTargetLabel" = "${fieldLabel(fromLabel)}" ${valTxt.isEmpty ? '+ ...' : valTxt}',
+                        VaultRuleAction.dueAlert =>
+                          'Alerts ${valTxt.isEmpty ? 'N' : valTxt} days before "$selectedTargetLabel"$condSuffix',
+                        VaultRuleAction.formula =>
+                          'Calculates "$selectedTargetLabel" = ${valTxt.isEmpty ? '...' : valTxt}$condSuffix',
+                        VaultRuleAction.requiredIf =>
+                          'Makes "$selectedTargetLabel" required$condSuffix',
+                        VaultRuleAction.minLength =>
+                          'Requires "$selectedTargetLabel" ≥ ${valTxt.isEmpty ? 'N' : valTxt} chars$condSuffix',
+                        VaultRuleAction.maxLength =>
+                          'Locks "$selectedTargetLabel" at ${valTxt.isEmpty ? 'N' : valTxt} chars$condSuffix',
+                        VaultRuleAction.minValue =>
+                          'Requires "$selectedTargetLabel" ≥ ${valTxt.isEmpty ? 'N' : valTxt}$condSuffix',
+                        VaultRuleAction.maxValue =>
+                          'Blocks "$selectedTargetLabel" > ${valTxt.isEmpty ? 'N' : valTxt}$condSuffix',
+                        VaultRuleAction.regex =>
+                          'Validates "$selectedTargetLabel" format$condSuffix',
+                        VaultRuleAction.unique =>
+                          'Requires "$selectedTargetLabel" to be unique$condSuffix',
+                        VaultRuleAction.showIf =>
+                          'Shows "$selectedTargetLabel"$condSuffix',
+                        VaultRuleAction.hideIf =>
+                          'Hides "$selectedTargetLabel"$condSuffix',
+                        VaultRuleAction.readOnlyAfterSave =>
+                          'Locks "$selectedTargetLabel" after first save$condSuffix',
+                        VaultRuleAction.defaultValue =>
+                          'Pre-fills "$selectedTargetLabel" with "${valTxt.isEmpty ? '...' : valTxt}"',
+                        VaultRuleAction.maskValue =>
+                          'Masks "$selectedTargetLabel" as ••••••$condSuffix',
+                        VaultRuleAction.requireAuth =>
+                          'Requires PIN/Biometric for "$selectedTargetLabel"$condSuffix',
+                      };
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: themeColors.inputBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: themeColors.inputBorder),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_outlined,
+                              size: 14,
+                              color: themeColors.purpleAccent,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                summary,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: themeColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
                   ],
                 ),
               ),
