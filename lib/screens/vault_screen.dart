@@ -3265,9 +3265,9 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
           final themeColors = AppThemeColors.of(ctx);
           final actionItems = VaultRuleAction.values
-              .map((a) => '${a.category.label}: ${a.label}')
+              .map((a) => a.label)
               .toList();
-          final selectedActionLabel = '${action.category.label}: ${action.label}';
+          final selectedActionLabel = action.label;
           final fieldItems = _fields.map((f) => fieldLabel(f)).toList();
           final selectedTargetLabel = fieldLabel(
             _fields.firstWhere((f) => f.id == targetFieldId, orElse: () => _fields.first),
@@ -3547,6 +3547,28 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                               },
                             ),
                             ActionChip(
+                              label: const Text('Undo', style: TextStyle(fontSize: 11)),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                var cur = actionValCtrl.text.trim();
+                                if (cur.endsWith(r'$')) cur = cur.substring(0, cur.length - 1);
+                                final m = RegExp(r'(\[[^\]]+\])(?:\{(\d+)\})?$').firstMatch(cur);
+                                if (m != null) {
+                                  final tok = m.group(1)!;
+                                  final cnt = int.tryParse(m.group(2) ?? '1') ?? 1;
+                                  if (cnt > 2) {
+                                    cur = '${cur.substring(0, m.start)}$tok{${cnt - 1}}';
+                                  } else if (cnt == 2) {
+                                    cur = '${cur.substring(0, m.start)}$tok';
+                                  } else {
+                                    cur = cur.substring(0, m.start);
+                                  }
+                                  actionValCtrl.text = (cur == '^' || cur.isEmpty) ? '' : '$cur\$';
+                                  setDialogState(() {});
+                                }
+                              },
+                            ),
+                            ActionChip(
                               label: const Text('Clear', style: TextStyle(fontSize: 11)),
                               visualDensity: VisualDensity.compact,
                               onPressed: () {
@@ -3557,6 +3579,45 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                           ],
                         ),
                       ),
+                      if (actionValCtrl.text.trim().isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Builder(builder: (_) {
+                          final pat = actionValCtrl.text.trim();
+                          final segs = RegExp(r'(\[[^\]]+\]|\\d|\\w)(?:\{(\d+)(?:,(\d*))?\})?')
+                              .allMatches(pat)
+                              .toList();
+                          if (segs.isEmpty) return const SizedBox.shrink();
+                          final parts = <String>[];
+                          int totalChars = 0;
+                          for (final m in segs) {
+                            final tok = m.group(1) ?? '';
+                            final cnt = int.tryParse(m.group(2) ?? '') ?? 1;
+                            totalChars += cnt;
+                            final label = (tok == '[A-Z]')
+                                ? (cnt == 1 ? 'Letter (A-Z)' : 'Letters (A-Z)')
+                                : (tok == '[0-9]' || tok == r'\d')
+                                    ? (cnt == 1 ? 'Digit (0-9)' : 'Digits (0-9)')
+                                    : (cnt == 1 ? 'Char' : 'Chars');
+                            parts.add('$cnt $label');
+                          }
+                          return Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: themeColors.purpleAccent.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Format ($totalChars chars): ${parts.join(' → ')}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: themeColors.purpleAccent,
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
                     ],
                     if ((action == VaultRuleAction.formula || action == VaultRuleAction.dateOffset) &&
                         actionValCtrl.text.endsWith('{')) ...[
