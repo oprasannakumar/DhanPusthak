@@ -39,7 +39,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SmartLedger-Release-APK
+          name: DhanPusthak-Release-APK
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - name: Publish GitHub Release
@@ -48,8 +48,8 @@ jobs:
         run: |
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr '+' '-')
           TAG="v${VERSION}"
-          cp build/app/outputs/flutter-apk/app-release.apk SmartLedger-Release.apk
-          gh release create "$TAG" SmartLedger-Release.apk \
-            --title "Smart Ledger $TAG" \
+          cp build/app/outputs/flutter-apk/app-release.apk DhanPusthak-Release.apk
+          gh release create "$TAG" DhanPusthak-Release.apk \
+            --title "DhanPusthak $TAG" \
             --notes "Automated release build for commit ${{ github.sha }}" \
-            --latest || gh release upload "$TAG" SmartLedger-Release.apk --clobber
+            --latest || gh release upload "$TAG" DhanPusthak-Release.apk --clobber

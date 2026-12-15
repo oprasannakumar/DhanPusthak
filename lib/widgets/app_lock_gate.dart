@@ -122,7 +122,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         return;
       }
       final didAuthenticate = await _localAuth.authenticate(
-        localizedReason: 'Unlock Daily Finance with biometrics',
+        localizedReason: 'Unlock DhanPusthak with biometrics',
         options: const AuthenticationOptions(
           biometricOnly: true, // Strictly biometrics, NO device password fallback
           stickyAuth: true,

@@ -33,7 +33,7 @@ class DailyFinanceApp extends StatelessWidget {
         return MaterialApp(
           navigatorKey: QuickActionsService.instance.navigatorKey,
           navigatorObservers: [QuickNavController.instance.observer],
-          title: 'Smart Entry Finance',
+          title: 'DhanPusthak',
           debugShowCheckedModeBanner: false,
           themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
           themeAnimationDuration: const Duration(milliseconds: 750),
@@ -231,8 +231,10 @@ class DailyFinanceApp extends StatelessWidget {
                       currentFocus.unfocus();
                     }
                   },
-                  child: AppLockGate(
-                    child: QuickSwitchOverlay(child: child ?? const SizedBox.shrink()),
+                  child: _DhanPusthakLaunchOverlay(
+                    child: AppLockGate(
+                      child: QuickSwitchOverlay(child: child ?? const SizedBox.shrink()),
+                    ),
                   ),
                 ),
               ),
@@ -346,6 +348,113 @@ class _DynamicSnackBarMessengerState extends ScaffoldMessengerState {
     return super.showSnackBar(
       wrappedSnackBar,
       snackBarAnimationStyle: snackBarAnimationStyle,
+    );
+  }
+}
+
+class _DhanPusthakLaunchOverlay extends StatefulWidget {
+  final Widget child;
+  const _DhanPusthakLaunchOverlay({required this.child});
+
+  @override
+  State<_DhanPusthakLaunchOverlay> createState() => _DhanPusthakLaunchOverlayState();
+}
+
+class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3200),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() => _done = true);
+        }
+      });
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return widget.child;
+    return Stack(
+      children: [
+        widget.child,
+        AnimatedBuilder(
+          animation: _ctrl,
+          builder: (context, _) {
+            final t = _ctrl.value;
+            final overlayOpacity = t < 0.88
+                ? 1.0
+                : (1.0 - ((t - 0.88) / 0.12)).clamp(0.0, 1.0);
+            if (overlayOpacity <= 0.0) return const SizedBox.shrink();
+
+            return IgnorePointer(
+              ignoring: overlayOpacity < 0.2,
+              child: Opacity(
+                opacity: overlayOpacity,
+                child: Container(
+                  color: const Color(0xFF0D1117),
+                  width: double.infinity,
+                  height: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Center(
+                        child: Image.asset(
+                          'assets/images/dhanpusthak_splash.gif',
+                          fit: BoxFit.contain,
+                          width: double.infinity,
+                          gaplessPlayback: true,
+                        ),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 52,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Text(
+                              'DhanPusthak',
+                              style: TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.6,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Smart Expense Ledger',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFCBD5E1),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }

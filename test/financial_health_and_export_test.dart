@@ -156,7 +156,7 @@ void main() {
       expect(csv.startsWith('\uFEFF'), isTrue);
 
       // Verify headers and content
-      expect(csv, contains('"DAILY FINANCE STATEMENT"'));
+      expect(csv, contains('"DHANPUSTHAK STATEMENT"'));
       expect(csv, contains('November 2026 Test Statement'));
       expect(csv, contains('REF-20261115-001'));
       expect(csv, contains('Supermarket shopping'));

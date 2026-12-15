@@ -163,7 +163,7 @@ class StatementExportService {
     buffer.write('\uFEFF');
 
     // Report Header
-    buffer.writeln('"DAILY FINANCE STATEMENT"');
+    buffer.writeln('"DHANPUSTHAK STATEMENT"');
     buffer.writeln('"Report:","${options.title}"');
     buffer.writeln('"Generated On:","${_timestampFormat.format(DateTime.now())}"');
     if (options.startDate != null || options.endDate != null) {
