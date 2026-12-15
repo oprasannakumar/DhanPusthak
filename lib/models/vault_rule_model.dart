@@ -434,14 +434,40 @@ class VaultRuleEngine {
   }
 
   static DateTime? _applyDateOffset(DateTime base, String offsetRaw) {
-    final m = RegExp(r'^([+-]?\d+)\s*([dmyDMY]?)$').firstMatch(offsetRaw.trim());
-    if (m == null) return null;
-    final n = int.tryParse(m.group(1)!);
-    if (n == null) return null;
-    final unit = m.group(2)!.toLowerCase();
-    if (unit == 'm') return DateTime(base.year, base.month + n, base.day);
-    if (unit == 'y') return DateTime(base.year + n, base.month, base.day);
-    return base.add(Duration(days: n));
+    final trimmed = offsetRaw.trim();
+    if (trimmed.isEmpty) return null;
+
+    // Support compound offsets like "+2y 3m 10d", "2y3m10d", "-1y 6m", or single "+365d" / "30"
+    final tokenRegex = RegExp(
+      r'([+-]?\d+)\s*(years?|yrs?|y|months?|mos?|m|days?|d)?',
+      caseSensitive: false,
+    );
+    final matches = tokenRegex
+        .allMatches(trimmed)
+        .where((m) => (m.group(0) ?? '').trim().isNotEmpty)
+        .toList();
+    if (matches.isEmpty) return null;
+
+    // Ensure the whole string is made of valid offset tokens (and optional spaces/commas)
+    final leftover = trimmed.replaceAll(tokenRegex, '').replaceAll(RegExp(r'[\s,]+'), '');
+    if (leftover.isNotEmpty) return null;
+
+    int addYears = 0;
+    int addMonths = 0;
+    int addDays = 0;
+    for (final m in matches) {
+      final n = int.tryParse(m.group(1) ?? '');
+      if (n == null) continue;
+      final unit = (m.group(2) ?? 'd').toLowerCase();
+      if (unit.startsWith('y')) {
+        addYears += n;
+      } else if (unit.startsWith('m')) {
+        addMonths += n;
+      } else {
+        addDays += n;
+      }
+    }
+    return DateTime(base.year + addYears, base.month + addMonths, base.day + addDays);
   }
 
   static String _formatDate(DateTime d) {

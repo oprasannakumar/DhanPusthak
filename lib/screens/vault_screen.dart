@@ -1077,6 +1077,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
       for (final f in template.fields) f.id: FocusNode(),
     };
     final lastKeyboardTypes = <String, TextInputType>{};
+    final lastCapitalizations = <String, TextCapitalization>{};
     final dropdownValues = <String, String?>{
       for (final f in template.fields)
         if (f.type == 'Dropdown')
@@ -1301,10 +1302,44 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                     }
                     return TextInputType.text;
                   }
+                  TextCapitalization resolveTextCapitalization() {
+                    final curLen = (ctrls[f.id]?.text ?? '').length;
+                    for (final r in template.rules) {
+                      if (r.enabled &&
+                          r.targetFieldId == f.id &&
+                          r.action == VaultRuleAction.regex &&
+                          r.matchesCondition(liveValues)) {
+                        final pat = r.actionValue.trim();
+                        final segs = RegExp(r'(\[[^\]]+\]|\\d|\\w)(?:\{(\d+)(?:,(\d*))?\})?')
+                            .allMatches(pat);
+                        int pos = 0;
+                        for (final m in segs) {
+                          final token = m.group(1) ?? '';
+                          final count = int.tryParse(m.group(2) ?? '') ?? 1;
+                          final end = pos + count;
+                          if (curLen >= pos && curLen < end) {
+                            if (token.contains('A-Z') && !token.contains('a-z')) {
+                              return TextCapitalization.characters;
+                            }
+                            return TextCapitalization.none;
+                          }
+                          pos = end;
+                        }
+                        if (pat.contains('[A-Z]') && !pat.contains('[a-z]')) {
+                          return TextCapitalization.characters;
+                        }
+                      }
+                    }
+                    return TextCapitalization.none;
+                  }
                   final resolvedKb = resolveKeyboardType();
+                  final resolvedCap = resolveTextCapitalization();
                   final prevKb = lastKeyboardTypes[f.id];
+                  final prevCap = lastCapitalizations[f.id];
                   lastKeyboardTypes[f.id] = resolvedKb;
-                  if (prevKb != null && prevKb != resolvedKb) {
+                  lastCapitalizations[f.id] = resolvedCap;
+                  if ((prevKb != null && prevKb != resolvedKb) ||
+                      (prevCap != null && prevCap != resolvedCap)) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (!dCtx.mounted) return;
                       focusNodes[f.id]?.unfocus();
@@ -1329,7 +1364,13 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                           obscureText: isSecret && !revealed,
                           maxLines: f.type == 'Notes' ? 3 : 1,
                           keyboardType: resolvedKb,
+                          textCapitalization: resolvedCap,
                           inputFormatters: [
+                            if (resolvedCap == TextCapitalization.characters)
+                              TextInputFormatter.withFunction(
+                                (oldVal, newVal) =>
+                                    newVal.copyWith(text: newVal.text.toUpperCase()),
+                              ),
                             if (f.type == 'Number')
                               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                             for (final r in template.rules)
@@ -3305,6 +3346,72 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         },
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: action.category.color.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: action.category.color.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.lightbulb_outline_rounded,
+                            size: 15,
+                            color: action.category.color,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              switch (action) {
+                                VaultRuleAction.requiredIf =>
+                                  'Example: Make "Nominee" required when "Policy Type" equals "Term". Leave Action Value empty.',
+                                VaultRuleAction.minLength =>
+                                  'Example: Action Value = 8 (blocks saving if fewer than 8 characters).',
+                                VaultRuleAction.maxLength =>
+                                  'Example: Action Value = 10 (locks typing after 10 characters, e.g. PAN).',
+                                VaultRuleAction.minValue =>
+                                  'Example: Action Value = 100 (amount/number must be at least 100).',
+                                VaultRuleAction.maxValue =>
+                                  'Example: Action Value = 50000 (blocks entering values above 50000).',
+                                VaultRuleAction.regex =>
+                                  'Example: Tap a 1-tap preset below like "PAN Card" or build with + Letter / + Digit.',
+                                VaultRuleAction.unique =>
+                                  'Example: Prevents duplicate Policy No. or Account No. across entries. Leave Action Value empty.',
+                                VaultRuleAction.showIf =>
+                                  'Example: Show "Bank Name" only when "Payment Mode" equals "Bank".',
+                                VaultRuleAction.hideIf =>
+                                  'Example: Hide "GST No." when "Customer Type" equals "Individual".',
+                                VaultRuleAction.readOnlyAfterSave =>
+                                  'Example: Locks "Account No." after first save so it cannot be edited later.',
+                                VaultRuleAction.formula =>
+                                  'Example: Action Value = {f1} * {f2} (type { to pick fields, e.g. Qty * Price).',
+                                VaultRuleAction.dateOffset =>
+                                  'Example: Action Value = +2y 3m 10d, +365d, or +{f1}y {f2}m {f3}d (supports compound years, months & days in one rule).',
+                                VaultRuleAction.defaultValue =>
+                                  'Example: Action Value = Active (pre-fills this field on new entries).',
+                                VaultRuleAction.dueAlert =>
+                                  'Example: Action Value = 30 (flags entries & notifies in Bell 30 days before due date).',
+                                VaultRuleAction.maskValue =>
+                                  'Example: Hides sensitive values like CVV/PIN as •••••• until tapped.',
+                                VaultRuleAction.requireAuth =>
+                                  'Example: Requires PIN / Biometric to view or edit entries matching this rule.',
+                              },
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.3,
+                                color: themeColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     SizedBox(
                       height: 46,
@@ -3326,8 +3433,131 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                       controller: actionValCtrl,
                       onChanged: (_) => setDialogState(() {}),
                       style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
-                      decoration: themedDec('Action Value (e.g. 10, regex, {f1}*12, +365d, 7)'),
+                      decoration: themedDec(
+                        action == VaultRuleAction.regex
+                            ? 'Pattern (pick a preset or build below)'
+                            : 'Action Value (e.g. 10, regex, {f1}*12, +365d, 7)',
+                      ),
                     ),
+                    if (action == VaultRuleAction.regex) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Quick Presets (1-tap):',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: themeColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: const [
+                            ('PAN Card', r'^[A-Z]{5}[0-9]{4}[A-Z]$', 'Enter valid PAN (e.g. ABCDE1234F)'),
+                            ('Aadhaar', r'^[0-9]{12}$', 'Enter 12-digit Aadhaar number'),
+                            ('Mobile (10d)', r'^[6-9][0-9]{9}$', 'Enter valid 10-digit mobile number'),
+                            ('IFSC', r'^[A-Z]{4}0[A-Z0-9]{6}$', 'Enter valid 11-char IFSC code'),
+                            ('PIN Code', r'^[1-9][0-9]{5}$', 'Enter valid 6-digit PIN code'),
+                            ('GSTIN', r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$', 'Enter valid 15-char GSTIN'),
+                            ('Vehicle No.', r'^[A-Z]{2}[0-9]{2}[A-Z]{1,2}[0-9]{4}$', 'Enter valid vehicle number (e.g. AP09AB1234)'),
+                            ('Email', r'^[^@\s]+@[^@\s]+\.[^@\s]+$', 'Enter valid email address'),
+                          ].map((preset) {
+                            final isSelected = actionValCtrl.text.trim() == preset.$2;
+                            return ActionChip(
+                              label: Text(
+                                preset.$1,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                  color: isSelected ? Colors.white : themeColors.textPrimary,
+                                ),
+                              ),
+                              backgroundColor: isSelected ? themeColors.purpleAccent : null,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                actionValCtrl.text = preset.$2;
+                                if (errorCtrl.text.trim().isEmpty) {
+                                  errorCtrl.text = preset.$3;
+                                }
+                                setDialogState(() {});
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Or Build Pattern Visually:',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: themeColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            ActionChip(
+                              label: const Text('+ Letter (A-Z)', style: TextStyle(fontSize: 11)),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                var cur = actionValCtrl.text.trim();
+                                if (cur.endsWith(r'$')) cur = cur.substring(0, cur.length - 1);
+                                if (!cur.startsWith('^')) cur = '^$cur';
+                                final m = RegExp(r'\[A-Z\](?:\{(\d+)\})?$').firstMatch(cur);
+                                if (m != null) {
+                                  final cnt = (int.tryParse(m.group(1) ?? '1') ?? 1) + 1;
+                                  cur = '${cur.substring(0, m.start)}[A-Z]{$cnt}';
+                                } else {
+                                  cur = '$cur[A-Z]';
+                                }
+                                actionValCtrl.text = '$cur\$';
+                                setDialogState(() {});
+                              },
+                            ),
+                            ActionChip(
+                              label: const Text('+ Digit (0-9)', style: TextStyle(fontSize: 11)),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                var cur = actionValCtrl.text.trim();
+                                if (cur.endsWith(r'$')) cur = cur.substring(0, cur.length - 1);
+                                if (!cur.startsWith('^')) cur = '^$cur';
+                                final m = RegExp(r'\[0-9\](?:\{(\d+)\})?$').firstMatch(cur);
+                                if (m != null) {
+                                  final cnt = (int.tryParse(m.group(1) ?? '1') ?? 1) + 1;
+                                  cur = '${cur.substring(0, m.start)}[0-9]{$cnt}';
+                                } else {
+                                  cur = '$cur[0-9]';
+                                }
+                                actionValCtrl.text = '$cur\$';
+                                setDialogState(() {});
+                              },
+                            ),
+                            ActionChip(
+                              label: const Text('Clear', style: TextStyle(fontSize: 11)),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                actionValCtrl.clear();
+                                setDialogState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if ((action == VaultRuleAction.formula || action == VaultRuleAction.dateOffset) &&
                         actionValCtrl.text.endsWith('{')) ...[
                       const SizedBox(height: 6),
