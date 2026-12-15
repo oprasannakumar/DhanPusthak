@@ -3341,7 +3341,20 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         onSelected: (val) {
                           final idx = actionItems.indexOf(val);
                           if (idx != -1) {
-                            setDialogState(() => action = VaultRuleAction.values[idx]);
+                            final picked = VaultRuleAction.values[idx];
+                            setDialogState(() {
+                              action = picked;
+                              if (picked == VaultRuleAction.dateOffset) {
+                                condFieldId ??= _fields
+                                        .where((f) =>
+                                            (f.type == 'Date' || f.type == 'Expiry Date') &&
+                                            f.id != targetFieldId)
+                                        .firstOrNull
+                                        ?.id ??
+                                    _fields.first.id;
+                                condOp = VaultRuleOp.isNotEmpty;
+                              }
+                            });
                           }
                         },
                       ),
@@ -3392,7 +3405,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                                 VaultRuleAction.formula =>
                                   'Example: Action Value = {f1} * {f2} (type { to pick fields, e.g. Qty * Price).',
                                 VaultRuleAction.dateOffset =>
-                                  'Example: Action Value = {f1} (using 1 Term field like "2y 3m 10d") or fixed "+2y 3m 10d" / "+365d".',
+                                  'Example: Target = Maturity Date, From Date = Start Date, Duration = +2y 3m 10d or {Term}.',
                                 VaultRuleAction.defaultValue =>
                                   'Example: Action Value = Active (pre-fills this field on new entries).',
                                 VaultRuleAction.dueAlert =>
@@ -3429,6 +3442,32 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    if (action == VaultRuleAction.dateOffset) ...[
+                      SizedBox(
+                        height: 46,
+                        child: PopupSelectField(
+                          label: 'From Date Field',
+                          placeholder: 'Select Base Date Field',
+                          items: fieldItems,
+                          selectedValue: fieldLabel(
+                            _fields.firstWhere(
+                              (f) => f.id == condFieldId,
+                              orElse: () => _fields.first,
+                            ),
+                          ),
+                          onSelected: (val) {
+                            final idx = fieldItems.indexOf(val);
+                            if (idx != -1) {
+                              setDialogState(() {
+                                condFieldId = _fields[idx].id;
+                                condOp = VaultRuleOp.isNotEmpty;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     TextField(
                       controller: actionValCtrl,
                       onChanged: (_) => setDialogState(() {}),
@@ -3436,7 +3475,9 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                       decoration: themedDec(
                         action == VaultRuleAction.regex
                             ? 'Pattern (pick a preset or build below)'
-                            : 'Action Value (e.g. 10, regex, {f1}*12, +365d, 7)',
+                            : (action == VaultRuleAction.dateOffset
+                                ? 'Duration to Add (e.g. +2y 3m 10d, +30d, or {Term})'
+                                : 'Action Value (e.g. 10, regex, {f1}*12, +365d, 7)'),
                       ),
                     ),
                     if (action == VaultRuleAction.regex) ...[
@@ -3646,50 +3687,52 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      height: 46,
-                      child: PopupSelectField(
-                        label: 'Condition Field',
-                        placeholder: 'Always (No Condition)',
-                        items: condFieldItems,
-                        selectedValue: selectedCondLabel,
-                        onSelected: (val) {
-                          if (val == 'Always (No Condition)') {
-                            setDialogState(() => condFieldId = null);
-                          } else {
-                            final idx = fieldItems.indexOf(val);
-                            if (idx != -1) {
-                              setDialogState(() => condFieldId = _fields[idx].id);
-                            }
-                          }
-                        },
-                      ),
-                    ),
-                    if (condFieldId != null) ...[
+                    if (action != VaultRuleAction.dateOffset) ...[
                       const SizedBox(height: 10),
                       SizedBox(
                         height: 46,
                         child: PopupSelectField(
-                          label: 'Condition Operator',
-                          placeholder: 'Select Operator',
-                          items: opItems,
-                          selectedValue: condOp.label,
+                          label: 'Condition Field',
+                          placeholder: 'Always (No Condition)',
+                          items: condFieldItems,
+                          selectedValue: selectedCondLabel,
                           onSelected: (val) {
-                            final idx = opItems.indexOf(val);
-                            if (idx != -1) {
-                              setDialogState(() => condOp = VaultRuleOp.values[idx]);
+                            if (val == 'Always (No Condition)') {
+                              setDialogState(() => condFieldId = null);
+                            } else {
+                              final idx = fieldItems.indexOf(val);
+                              if (idx != -1) {
+                                setDialogState(() => condFieldId = _fields[idx].id);
+                              }
                             }
                           },
                         ),
                       ),
-                      if (condOp != VaultRuleOp.isEmpty && condOp != VaultRuleOp.isNotEmpty) ...[
+                      if (condFieldId != null) ...[
                         const SizedBox(height: 10),
-                        TextField(
-                          controller: condValCtrl,
-                          style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
-                          decoration: themedDec('Condition Value'),
+                        SizedBox(
+                          height: 46,
+                          child: PopupSelectField(
+                            label: 'Condition Operator',
+                            placeholder: 'Select Operator',
+                            items: opItems,
+                            selectedValue: condOp.label,
+                            onSelected: (val) {
+                              final idx = opItems.indexOf(val);
+                              if (idx != -1) {
+                                setDialogState(() => condOp = VaultRuleOp.values[idx]);
+                              }
+                            },
+                          ),
                         ),
+                        if (condOp != VaultRuleOp.isEmpty && condOp != VaultRuleOp.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: condValCtrl,
+                            style: TextStyle(fontSize: 13.5, color: themeColors.textPrimary),
+                            decoration: themedDec('Condition Value'),
+                          ),
+                        ],
                       ],
                     ],
                     if (action.category == VaultRuleCategory.validation) ...[

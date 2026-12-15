@@ -27,7 +27,7 @@ enum VaultRuleAction {
   hideIf(VaultRuleCategory.visibility, 'Hide Field If', 'hide_if'),
   readOnlyAfterSave(VaultRuleCategory.visibility, 'Lock After Save', 'read_only_after_save'),
   formula(VaultRuleCategory.autofill, 'Formula Calculation', 'formula'),
-  dateOffset(VaultRuleCategory.autofill, 'Auto-Set Date Offset', 'date_offset'),
+  dateOffset(VaultRuleCategory.autofill, 'Auto-Calculate Date (Add Duration)', 'date_offset'),
   defaultValue(VaultRuleCategory.autofill, 'Default Value', 'default_value'),
   dueAlert(VaultRuleCategory.reminder, 'Due / Expiry Alert (Days)', 'due_alert'),
   maskValue(VaultRuleCategory.security, 'Mask Value (Tap to Reveal)', 'mask_value'),
