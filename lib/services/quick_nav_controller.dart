@@ -19,6 +19,7 @@ class EntryDraft {
   final String? splitBorrower;
   final String? returnToScreen;
   final int? returnToTabIndex;
+  final String? autoFillSms;
 
   const EntryDraft({
     this.flow,
@@ -36,6 +37,7 @@ class EntryDraft {
     this.splitBorrower,
     this.returnToScreen,
     this.returnToTabIndex,
+    this.autoFillSms,
   });
 }
 

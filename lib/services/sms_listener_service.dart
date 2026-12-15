@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import '../models/transaction_model.dart';
+import 'clipboard_transaction_parser.dart';
 
 class BankSmsMessage {
   final String sender;
@@ -23,6 +25,25 @@ class BankSmsMessage {
       timestamp: DateTime.fromMillisecondsSinceEpoch(tsMs),
     );
   }
+
+  String get uniqueKey =>
+      '${sender.trim()}|${timestamp.millisecondsSinceEpoch}|${body.trim().hashCode}';
+}
+
+class UnloggedSmsTransaction {
+  final BankSmsMessage sms;
+  final double amount;
+  final DateTime date;
+  final String flow;
+
+  const UnloggedSmsTransaction({
+    required this.sms,
+    required this.amount,
+    required this.date,
+    required this.flow,
+  });
+
+  String get key => sms.uniqueKey;
 }
 
 class SmsListenerService {
@@ -71,6 +92,108 @@ class SmsListenerService {
     } catch (_) {
       return false;
     }
+  }
+
+  static final RegExp _amountRegex = RegExp(
+    r'(?:rs\.?|inr|₹)\s*([0-9,]+(?:\.[0-9]{1,2})?)',
+    caseSensitive: false,
+  );
+
+  static final RegExp _txnKeywordRegex = RegExp(
+    r'\b(debited|credited|spent|paid|received|withdrawn|sent|purchase|upi|txn|a/c|acct|account|card)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _otpRegex = RegExp(
+    r'\b(otp|one time password|verification code)\b',
+    caseSensitive: false,
+  );
+
+  static ({double amount, DateTime date, String flow})? parseTransactionFromSms(
+    BankSmsMessage sms,
+  ) {
+    final body = sms.body.trim();
+    if (body.isEmpty) return null;
+
+    if (ClipboardTransactionParser.isStructuredFormat(body)) {
+      final drafts = ClipboardTransactionParser.parse(body);
+      if (drafts.isNotEmpty && drafts.first.amount > 0) {
+        return (
+          amount: drafts.first.amount,
+          date: drafts.first.date,
+          flow: drafts.first.flow,
+        );
+      }
+    }
+
+    if (!_txnKeywordRegex.hasMatch(body)) return null;
+    if (_otpRegex.hasMatch(body) &&
+        !RegExp(r'\b(debited|credited|spent|paid|withdrawn)\b', caseSensitive: false)
+            .hasMatch(body)) {
+      return null;
+    }
+
+    final match = _amountRegex.firstMatch(body);
+    if (match == null) return null;
+    final rawAmt = match.group(1)?.replaceAll(',', '') ?? '';
+    final amount = double.tryParse(rawAmt);
+    if (amount == null || amount <= 0) return null;
+
+    final isCredit = RegExp(
+      r'\b(credit|credited|received|deposited|refund|cashback)\b',
+      caseSensitive: false,
+    ).hasMatch(body);
+
+    return (
+      amount: amount,
+      date: sms.timestamp,
+      flow: isCredit ? 'Deposit' : 'Withdraw',
+    );
+  }
+
+  /// Returns `true` if a transaction matching [sms]'s amount and calendar date
+  /// exists in [transactions], `false` if not logged, or `null` if [sms] is not a
+  /// financial transaction SMS.
+  static bool? isSmsLoggedInHistory(
+    BankSmsMessage sms,
+    List<FinanceTransaction> transactions,
+  ) {
+    final parsed = parseTransactionFromSms(sms);
+    if (parsed == null) return null;
+
+    return transactions.any((tx) {
+      final sameDate = tx.date.year == parsed.date.year &&
+          tx.date.month == parsed.date.month &&
+          tx.date.day == parsed.date.day;
+      if (!sameDate) return false;
+      if ((tx.totalAmount.abs() - parsed.amount).abs() < 0.01) return true;
+      return tx.breakdowns.any((b) => (b.amount.abs() - parsed.amount).abs() < 0.01);
+    });
+  }
+
+  static List<UnloggedSmsTransaction> findUnloggedSms({
+    required List<BankSmsMessage> smsList,
+    required List<FinanceTransaction> transactions,
+    Set<String> dismissedKeys = const {},
+  }) {
+    final List<UnloggedSmsTransaction> unlogged = [];
+    for (final sms in smsList) {
+      if (dismissedKeys.contains(sms.uniqueKey)) continue;
+      final parsed = parseTransactionFromSms(sms);
+      if (parsed == null) continue;
+      final logged = isSmsLoggedInHistory(sms, transactions) ?? false;
+      if (!logged) {
+        unlogged.add(
+          UnloggedSmsTransaction(
+            sms: sms,
+            amount: parsed.amount,
+            date: parsed.date,
+            flow: parsed.flow,
+          ),
+        );
+      }
+    }
+    return unlogged;
   }
 
   Future<List<BankSmsMessage>> getRecentBankSms() async {

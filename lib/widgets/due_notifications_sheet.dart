@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account_balance_model.dart';
 import '../models/jar_model.dart';
@@ -7,6 +8,7 @@ import '../models/transaction_model.dart';
 import '../models/vault_rule_model.dart';
 import '../screens/vault_screen.dart';
 import '../services/quick_nav_controller.dart';
+import '../services/sms_listener_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
 import '../utils/currency_formatter.dart';
@@ -35,6 +37,9 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
   List<RecurringTransaction> _recurrings = [];
   List<LiveJarSummary> _jarAlerts = [];
   List<({String formTitle, String entryTitle, ({bool isOverdue, int daysLeft, String label}) alert})> _vaultAlerts = [];
+  List<UnloggedSmsTransaction> _unloggedSms = [];
+
+  static const String _dismissedSmsPrefKey = 'sms_dismissed_keys_v1';
 
   @override
   void initState() {
@@ -44,6 +49,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
     _storage.balanceConfigNotifier.addListener(_loadData);
     _storage.emiPlansNotifier.addListener(_loadData);
     _storage.recurringNotifier.addListener(_loadData);
+    SmsListenerService.instance.latestIncomingSms.addListener(_loadData);
   }
 
   @override
@@ -52,6 +58,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
     _storage.balanceConfigNotifier.removeListener(_loadData);
     _storage.emiPlansNotifier.removeListener(_loadData);
     _storage.recurringNotifier.removeListener(_loadData);
+    SmsListenerService.instance.latestIncomingSms.removeListener(_loadData);
     super.dispose();
   }
 
@@ -127,6 +134,22 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
         _jarAlerts = jarAlerts;
         _vaultAlerts = vaultAlerts;
       });
+
+      try {
+        if (SmsListenerService.instance.isSupportedPlatform &&
+            await SmsListenerService.instance.hasSmsPermission()) {
+          final recentSms = await SmsListenerService.instance.getRecentBankSms();
+          final dismissed = (prefs.getStringList(_dismissedSmsPrefKey) ?? const []).toSet();
+          final unloggedSms = SmsListenerService.findUnloggedSms(
+            smsList: recentSms,
+            transactions: txs,
+            dismissedKeys: dismissed,
+          );
+          if (mounted) {
+            setState(() => _unloggedSms = unloggedSms);
+          }
+        }
+      } catch (_) {}
     } catch (_) {}
   }
 
@@ -159,7 +182,8 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
             final totalCount = currentDue.length +
                 dueBills.length +
                 _jarAlerts.length +
-                _vaultAlerts.length;
+                _vaultAlerts.length +
+                _unloggedSms.length;
 
             return ConstrainedBox(
               constraints: BoxConstraints(
@@ -857,6 +881,120 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                   );
                                 }),
                               ],
+                              if (_unloggedSms.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('📩', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Unlogged Bank SMS (${_unloggedSms.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFF93C5FD) : const Color(0xFF2563EB),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._unloggedSms.map((item) {
+                                  final isDeposit = item.flow == 'Deposit';
+                                  final amtColor = isDeposit
+                                      ? const Color(0xFF10B981)
+                                      : const Color(0xFFEF4444);
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: isDarkInner ? const Color(0xFF1E2342) : Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: const Color(0xFF3B82F6).withValues(alpha: 0.4),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '${item.sms.sender} • ${DateFormat('dd MMM, hh:mm a').format(item.date)}',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isDarkInner ? Colors.white : const Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              '${isDeposit ? '+' : '-'}₹${IndianCurrency.formatSmart(item.amount)}',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w800,
+                                                color: amtColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          item.sms.body,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: isDarkInner ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.end,
+                                          children: [
+                                            TextButton(
+                                              onPressed: () async {
+                                                final prefs = await SharedPreferences.getInstance();
+                                                final list = List<String>.from(
+                                                  prefs.getStringList(_dismissedSmsPrefKey) ?? const [],
+                                                );
+                                                if (!list.contains(item.key)) {
+                                                  list.add(item.key);
+                                                  await prefs.setStringList(_dismissedSmsPrefKey, list);
+                                                }
+                                                if (mounted) {
+                                                  setState(() {
+                                                    _unloggedSms = _unloggedSms
+                                                        .where((e) => e.key != item.key)
+                                                        .toList();
+                                                  });
+                                                  setSheetState(() {});
+                                                }
+                                              },
+                                              child: const Text('Dismiss'),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            FilledButton.icon(
+                                              style: FilledButton.styleFrom(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                                visualDensity: VisualDensity.compact,
+                                              ),
+                                              icon: const Icon(Icons.add_rounded, size: 16),
+                                              label: const Text('Log Now', style: TextStyle(fontSize: 12)),
+                                              onPressed: () {
+                                                Navigator.of(ctx).pop();
+                                                QuickNavController.instance.openEntryWithDraft(
+                                                  EntryDraft(autoFillSms: item.sms.body),
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
                             ],
                           ),
                         ),
@@ -876,7 +1014,8 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
     final totalDueCount = (_liveSummary?.totalDueBillsCount ?? 0) +
         _dueRecurringCount +
         _jarAlerts.length +
-        _vaultAlerts.length;
+        _vaultAlerts.length +
+        _unloggedSms.length;
     if (totalDueCount <= 0) return const SizedBox.shrink();
 
     final colors = AppThemeColors.of(context);

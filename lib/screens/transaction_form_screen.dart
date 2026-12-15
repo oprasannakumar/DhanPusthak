@@ -407,6 +407,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           ));
       }
     });
+    if (draft.autoFillSms != null && draft.autoFillSms!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _processSmsAutoFill(draft.autoFillSms!);
+      });
+    }
   }
 
   bool _shownDueReminderThisSession = false;
@@ -2399,6 +2404,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     List<BankSmsMessage> recentSms = hasPerm
         ? await SmsListenerService.instance.getRecentBankSms()
         : const [];
+    final historyTxs = recentSms.isNotEmpty
+        ? await _storage.getTransactions()
+        : const <FinanceTransaction>[];
 
     if (!mounted) return;
     final sms = await showDialog<String>(
@@ -2464,6 +2472,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                           separatorBuilder: (_, _) => const SizedBox(height: 6),
                           itemBuilder: (_, idx) {
                             final m = recentSms[idx];
+                            final loggedStatus = SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
                             return InkWell(
                               borderRadius: BorderRadius.circular(10),
                               onTap: () => Navigator.of(ctx).pop(m.body),
@@ -2479,9 +2488,41 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          m.sender,
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                                        Expanded(
+                                          child: Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  m.sender,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
+                                                ),
+                                              ),
+                                              if (loggedStatus != null) ...[
+                                                const SizedBox(width: 6),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                                  decoration: BoxDecoration(
+                                                    color: (loggedStatus
+                                                            ? const Color(0xFF10B981)
+                                                            : const Color(0xFFEF4444))
+                                                        .withValues(alpha: 0.14),
+                                                    borderRadius: BorderRadius.circular(6),
+                                                  ),
+                                                  child: Text(
+                                                    loggedStatus ? 'Logged ✓' : 'Not Logged',
+                                                    style: TextStyle(
+                                                      fontSize: 9.5,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: loggedStatus
+                                                          ? const Color(0xFF059669)
+                                                          : const Color(0xFFDC2626),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
                                         ),
                                         Text(
                                           DateFormat('dd MMM, HH:mm').format(m.timestamp),
