@@ -198,20 +198,16 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
   String? _selectedTemplateId;
   String _searchQuery = '';
   final Set<String> _revealedSecrets = {};
-  final Set<String> _collapsedRecordIds = {};
-  final Set<String> _expandedInCompactIds = {};
+  final Set<String> _expandedRecordIds = {};
   bool _isLoading = true;
   bool _isSideMenuExpanded = false;
   bool _isCompactView = false;
   Timer? _clipboardClearTimer;
 
-  bool _isRecordExpanded(String id) =>
-      _isCompactView ? _expandedInCompactIds.contains(id) : !_collapsedRecordIds.contains(id);
+  bool _isRecordExpanded(String id) => _expandedRecordIds.contains(id);
 
   Future<void> _toggleRecordExpanded(String id) async {
-    final willExpand = _isCompactView
-        ? !_expandedInCompactIds.contains(id)
-        : _collapsedRecordIds.contains(id);
+    final willExpand = !_expandedRecordIds.contains(id);
     if (willExpand) {
       final rec = _records.where((r) => r.id == id).firstOrNull;
       final tpl = rec == null ? null : _templates.where((t) => t.id == rec.templateId).firstOrNull;
@@ -225,18 +221,10 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
       }
     }
     setState(() {
-      if (_isCompactView) {
-        if (_expandedInCompactIds.contains(id)) {
-          _expandedInCompactIds.remove(id);
-        } else {
-          _expandedInCompactIds.add(id);
-        }
+      if (_expandedRecordIds.contains(id)) {
+        _expandedRecordIds.remove(id);
       } else {
-        if (_collapsedRecordIds.contains(id)) {
-          _collapsedRecordIds.remove(id);
-        } else {
-          _collapsedRecordIds.add(id);
-        }
+        _expandedRecordIds.add(id);
       }
     });
   }
