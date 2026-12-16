@@ -63,6 +63,11 @@ class SavedFormDraft {
   double get totalAmount =>
       breakdowns.fold<double>(0.0, (sum, b) => sum + b.amount);
 
+  static bool _isValidSelection(String? v) {
+    final t = (v ?? '').trim();
+    return t.isNotEmpty && t.toLowerCase() != 'select' && t != '__LEAVE_BLANK__';
+  }
+
   bool get hasMeaningfulContent {
     if (narration.trim().isNotEmpty ||
         invoice.trim().isNotEmpty ||
@@ -72,17 +77,17 @@ class SavedFormDraft {
         (sharedImagePath ?? '').trim().isNotEmpty) {
       return true;
     }
-    if (flow != null || purpose != null || spentFor != null) {
-      return true;
-    }
     if (totalAmount > 0 ||
         toBreakdowns.any((b) => b.amount > 0) ||
         splitRecipients.isNotEmpty ||
         jarAllocations.isNotEmpty) {
       return true;
     }
+    if (_isValidSelection(purpose) || _isValidSelection(spentFor)) {
+      return true;
+    }
     if (breakdowns.any(
-      (b) => (b.paymentType ?? '').isNotEmpty || (b.account ?? '').isNotEmpty || b.amount > 0,
+      (b) => _isValidSelection(b.paymentType) || _isValidSelection(b.account),
     )) {
       return true;
     }

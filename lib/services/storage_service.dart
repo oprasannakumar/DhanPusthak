@@ -2145,6 +2145,7 @@ class StorageService {
       final decoded = jsonDecode(raw) as List;
       final list = decoded
           .map((e) => SavedFormDraft.fromJson(Map<String, dynamic>.from(e as Map)))
+          .where((d) => d.hasMeaningfulContent)
           .toList()
         ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
       formDraftsNotifier.value = list;
@@ -2155,6 +2156,7 @@ class StorageService {
   }
 
   Future<void> upsertFormDraft(SavedFormDraft draft) async {
+    if (!draft.hasMeaningfulContent) return;
     final current = List<SavedFormDraft>.from(await getFormDrafts());
     current.removeWhere((d) => d.id == draft.id);
     current.insert(0, draft);

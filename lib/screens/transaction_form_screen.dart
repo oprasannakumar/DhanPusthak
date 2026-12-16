@@ -3075,6 +3075,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   }
 
   void _resetEntireForm({bool clearActiveDraft = true}) {
+    final wasSuppressed = _suppressDraftAutoSave;
+    _suppressDraftAutoSave = true;
+    _draftAutoSaveTimer?.cancel();
     setState(() {
       if (clearActiveDraft) {
         _activeFormDraftId = null;
@@ -3096,6 +3099,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       _referenceIdController.text = _referenceId;
       _narrationController.clear();
       _invoiceController.clear();
+      _eventTagController.clear();
       _customPurposeController.clear();
       _customSpentForController.clear();
       _flow = null;
@@ -3119,6 +3123,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       _multiEditTransactions.clear();
       _currentMultiEditIndex = 0;
     });
+    _suppressDraftAutoSave = wasSuppressed;
   }
 
   Future<void> _showSaveAsTemplateDialog() async {
