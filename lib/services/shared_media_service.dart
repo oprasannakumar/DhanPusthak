@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'quick_nav_controller.dart';
+import 'share_queue_service.dart';
 
 /// Listens for images or text shared into Daily Finance via Android
 /// ACTION_SEND / ACTION_SEND_MULTIPLE and routes them to the Entry form.
@@ -24,13 +24,13 @@ class SharedMediaService {
         if (event is Map && event['type'] == 'text') {
           final text = (event['text']?.toString() ?? '').trim();
           if (text.isNotEmpty) {
-            QuickNavController.instance.openEntryWithSharedText(text);
+            ShareQueueService.instance.enqueueText(text);
           }
           return;
         }
         final paths = _coercePaths(event);
         if (paths.isNotEmpty) {
-          QuickNavController.instance.openEntryWithSharedImages(paths);
+          ShareQueueService.instance.enqueueImages(paths);
         }
       },
       onError: (e) => debugPrint('SharedMediaService stream error: $e'),
@@ -40,11 +40,11 @@ class SharedMediaService {
       final initial = await _methodChannel.invokeMethod<dynamic>('getInitialSharedImages');
       final paths = _coercePaths(initial);
       if (paths.isNotEmpty) {
-        QuickNavController.instance.openEntryWithSharedImages(paths);
+        ShareQueueService.instance.enqueueImages(paths);
       }
       final initialText = (await _methodChannel.invokeMethod<String>('getInitialSharedText') ?? '').trim();
       if (initialText.isNotEmpty) {
-        QuickNavController.instance.openEntryWithSharedText(initialText);
+        ShareQueueService.instance.enqueueText(initialText);
       }
     } catch (e) {
       debugPrint('SharedMediaService initial check error: $e');

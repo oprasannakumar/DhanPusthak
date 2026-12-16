@@ -94,6 +94,14 @@ class QuickNavController extends ChangeNotifier {
   final ValueNotifier<int?> pendingBalancesTabIndex = ValueNotifier<int?>(null);
   final ValueNotifier<List<String>?> pendingSharedUpiImages = ValueNotifier<List<String>?>(null);
   final ValueNotifier<String?> pendingSharedText = ValueNotifier<String?>(null);
+  final ValueNotifier<String?> pendingSharedDraftId = ValueNotifier<String?>(null);
+
+  void notifySharedDraftReady(String draftId) {
+    pendingSharedDraftId.value = draftId;
+    if (!switchShellTab('Entry')) {
+      navigateTo('Entry');
+    }
+  }
 
   void openEntryWithSharedImages(List<String> imagePaths) {
     if (imagePaths.isEmpty) return;

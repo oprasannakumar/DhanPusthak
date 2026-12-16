@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import '../models/transaction_draft_model.dart';
 import '../models/transaction_model.dart';
 import '../models/account_balance_model.dart';
 import '../models/account_mapping_model.dart';
@@ -18,6 +20,7 @@ import '../services/google_auth_service.dart';
 import '../services/google_sheets_service.dart';
 import '../services/clipboard_transaction_parser.dart';
 import '../services/quick_nav_controller.dart';
+import '../services/share_queue_service.dart';
 import '../services/sms_listener_service.dart';
 import '../widgets/swipeable_date_picker.dart';
 import '../widgets/payment_breakdown_card.dart';
@@ -99,6 +102,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   FinanceTransaction? _refundMatchedOriginalTx;
   int _currentDraftIndex = 0;
 
+  // Persistent semi-filled & shared form drafts
+  String? _activeFormDraftId;
+  String _activeFormDraftSource = 'manual';
+  String? _activeFormSharedImagePath;
+  Timer? _draftAutoSaveTimer;
+  bool _suppressDraftAutoSave = false;
+
   final List<PaymentBreakdown> _breakdowns = [];
   final List<PaymentBreakdown> _toBreakdowns = [];
   bool _isLoading = true;
@@ -161,6 +171,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     _loadBalancesSummary();
     GoogleAuthService.instance.init();
     _narrationController.addListener(_onNarrationChanged);
+    _narrationController.addListener(_scheduleDraftAutoSave);
+    _invoiceController.addListener(_scheduleDraftAutoSave);
+    _eventTagController.addListener(_scheduleDraftAutoSave);
     widget.templateToLoadNotifier?.addListener(_onTemplateToLoadChanged);
     widget.mastersRefreshListenable?.addListener(_loadMasters);
     StorageService.instance.mastersNotifier.addListener(_loadMasters);
@@ -176,7 +189,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     QuickNavController.instance.pendingRecurring.addListener(_onPendingRecurring);
     QuickNavController.instance.pendingSharedUpiImages.addListener(_onPendingSharedUpiImages);
     QuickNavController.instance.pendingSharedText.addListener(_onPendingSharedText);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    QuickNavController.instance.pendingSharedDraftId.addListener(_onPendingSharedDraft);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       _handleStartupFlow();
       _checkDueEmiInstallmentsOnStartup();
       _checkUpcomingDueReminders();
@@ -186,6 +200,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       _onPendingRecurring();
       _onPendingSharedUpiImages();
       _onPendingSharedText();
+      await _onPendingSharedDraft();
+      await _restoreActiveFormDraftIfNeeded();
     });
   }
 
@@ -238,6 +254,202 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     if (text == null || text.trim().isEmpty || !mounted) return;
     QuickNavController.instance.pendingSharedText.value = null;
     await _autoFillFromText(text.trim());
+  }
+
+  Future<void> _onPendingSharedDraft() async {
+    final draftId = QuickNavController.instance.pendingSharedDraftId.value;
+    if (draftId == null || draftId.isEmpty || !mounted) return;
+    QuickNavController.instance.pendingSharedDraftId.value = null;
+    final drafts = await _storage.getFormDrafts();
+    final incoming = drafts.where((d) => d.id == draftId).firstOrNull;
+    if (incoming == null || !mounted) return;
+
+    final current = _captureCurrentFormAsDraft();
+    if (_editingTransactionId == null && !current.hasMeaningfulContent) {
+      await _loadSavedDraftIntoForm(incoming);
+      if (mounted) {
+        TopIslandToast.show(
+          context,
+          message:
+              '✨ Extracted to Entry: ₹${IndianCurrency.formatSmart(incoming.totalAmount)}',
+          backgroundColor: const Color(0xFF10B981),
+          icon: Icons.check_circle_rounded,
+        );
+      }
+    } else {
+      await _saveCurrentFormAsDraftNow();
+      if (mounted) {
+        TopIslandToast.show(
+          context,
+          message: '📥 Shared entry saved to Drafts (${drafts.length})',
+          backgroundColor: const Color(0xFF6366F1),
+          icon: Icons.drafts_rounded,
+        );
+      }
+    }
+  }
+
+  Future<void> _restoreActiveFormDraftIfNeeded() async {
+    if (!mounted) return;
+    if (_editingTransactionId != null ||
+        _editingRecurringId != null ||
+        _editingTemplateId != null ||
+        _draftTransactions.isNotEmpty) {
+      return;
+    }
+    if (_captureCurrentFormAsDraft().hasMeaningfulContent) return;
+
+    final drafts = await _storage.getFormDrafts();
+    if (!mounted || drafts.isEmpty) return;
+    final activeId = await _storage.getActiveFormDraftId();
+    if (!mounted) return;
+    if (activeId == null || activeId.isEmpty) return;
+    final match = drafts.where((d) => d.id == activeId).firstOrNull;
+    if (match != null && match.hasMeaningfulContent) {
+      await _loadSavedDraftIntoForm(match);
+    }
+  }
+
+  SavedFormDraft _captureCurrentFormAsDraft() {
+    final id = _activeFormDraftId ??
+        'draft_${DateTime.now().microsecondsSinceEpoch}';
+    return SavedFormDraft(
+      id: id,
+      updatedAt: DateTime.now(),
+      source: _activeFormDraftSource,
+      sharedImagePath: _activeFormSharedImagePath,
+      date: _selectedDate,
+      referenceId: _referenceIdController.text.trim().isNotEmpty
+          ? _referenceIdController.text.trim()
+          : _referenceId,
+      narration: _narrationController.text,
+      invoice: _invoiceController.text,
+      eventTag: _eventTagController.text,
+      flow: _flow,
+      purpose: _selectedPurpose,
+      spentFor: _selectedSpentFor,
+      customPurpose: _customPurposeController.text,
+      customSpentFor: _customSpentForController.text,
+      isSelfTransferMode: _isSelfTransferMode,
+      isSplitModeEnabled: _isSplitModeEnabled,
+      splitType: _splitType,
+      isRecurrenceMode: _isRecurrenceMode,
+      recurrenceFrequency: _recurrenceFrequency,
+      customMonths: _customMonths,
+      customDays: _customDays,
+      isJarSectionEnabled: _isJarSectionEnabled,
+      excludeFromMonthly: _excludeFromMonthly,
+      breakdowns: _breakdowns
+          .map((b) => PaymentBreakdown.fromJson(b.toJson()))
+          .toList(),
+      toBreakdowns: _toBreakdowns
+          .map((b) => PaymentBreakdown.fromJson(b.toJson()))
+          .toList(),
+      splitRecipients: _splitRecipients
+          .map((s) => SplitRecipient.fromJson(s.toJson()))
+          .toList(),
+      jarAllocations: _jarAllocations
+          .map((j) => JarAllocation.fromJson(j.toJson()))
+          .toList(),
+    );
+  }
+
+  void _scheduleDraftAutoSave() {
+    if (_suppressDraftAutoSave || _editingTransactionId != null) return;
+    _draftAutoSaveTimer?.cancel();
+    _draftAutoSaveTimer = Timer(const Duration(milliseconds: 500), () {
+      _saveCurrentFormAsDraftNow();
+    });
+  }
+
+  Future<void> _saveCurrentFormAsDraftNow() async {
+    if (_suppressDraftAutoSave || _editingTransactionId != null) return;
+    final draft = _captureCurrentFormAsDraft();
+    if (!draft.hasMeaningfulContent) {
+      if (_activeFormDraftId != null) {
+        final oldId = _activeFormDraftId!;
+        _activeFormDraftId = null;
+        await _storage.deleteFormDraft(oldId);
+      }
+      return;
+    }
+    _activeFormDraftId = draft.id;
+    await _storage.upsertFormDraft(draft);
+    await _storage.setActiveFormDraftId(draft.id);
+  }
+
+  Future<void> _loadSavedDraftIntoForm(SavedFormDraft draft) async {
+    _suppressDraftAutoSave = true;
+    try {
+      setState(() {
+        _resetEntireForm(clearActiveDraft: false);
+        _activeFormDraftId = draft.id;
+        _activeFormDraftSource = draft.source;
+        _activeFormSharedImagePath = draft.sharedImagePath;
+        _selectedDate = draft.date;
+        _referenceId = draft.referenceId.isNotEmpty
+            ? draft.referenceId
+            : FinanceTransaction.generateReferenceId(draft.date);
+        _referenceIdController.text = _referenceId;
+        _narrationController.text = draft.narration;
+        _invoiceController.text = draft.invoice;
+        _eventTagController.text = draft.eventTag;
+        _flow = draft.flow;
+        _selectedPurpose = draft.purpose;
+        _selectedSpentFor = draft.spentFor;
+        _customPurposeController.text = draft.customPurpose;
+        _customSpentForController.text = draft.customSpentFor;
+        _isSelfTransferMode = draft.isSelfTransferMode;
+        _isSplitModeEnabled = draft.isSplitModeEnabled;
+        _splitType = draft.splitType;
+        _isRecurrenceMode = draft.isRecurrenceMode;
+        _recurrenceFrequency = draft.recurrenceFrequency;
+        _customMonths = draft.customMonths;
+        _customDays = draft.customDays;
+        _isJarSectionEnabled = draft.isJarSectionEnabled;
+        _excludeFromMonthly = draft.excludeFromMonthly;
+
+        _breakdowns.clear();
+        if (draft.breakdowns.isNotEmpty) {
+          _breakdowns.addAll(
+            draft.breakdowns.map((b) => PaymentBreakdown.fromJson(b.toJson())),
+          );
+        } else {
+          _breakdowns.add(PaymentBreakdown());
+        }
+
+        _toBreakdowns.clear();
+        if (draft.toBreakdowns.isNotEmpty) {
+          _toBreakdowns.addAll(
+            draft.toBreakdowns.map((b) => PaymentBreakdown.fromJson(b.toJson())),
+          );
+        } else {
+          _toBreakdowns.add(PaymentBreakdown());
+        }
+
+        _splitRecipients
+          ..clear()
+          ..addAll(
+            draft.splitRecipients.map((s) => SplitRecipient.fromJson(s.toJson())),
+          );
+        _jarAllocations
+          ..clear()
+          ..addAll(
+            draft.jarAllocations.map((j) => JarAllocation.fromJson(j.toJson())),
+          );
+      });
+      await _storage.setActiveFormDraftId(draft.id);
+    } finally {
+      _suppressDraftAutoSave = false;
+    }
+  }
+
+  Future<void> _startNewBlankDraft() async {
+    await _saveCurrentFormAsDraftNow();
+    setState(() {
+      _resetEntireForm(clearActiveDraft: true);
+    });
+    await _storage.setActiveFormDraftId(null);
   }
 
   Future<void> _extractAndFillFromUpiImages(List<String> imagePaths) async {
@@ -850,13 +1062,23 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      unawaited(_saveCurrentFormAsDraftNow());
+    } else if (state == AppLifecycleState.resumed) {
       _checkDueEmiInstallmentsOnStartup();
     }
   }
 
   @override
+  void deactivate() {
+    unawaited(_saveCurrentFormAsDraftNow());
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
+    _draftAutoSaveTimer?.cancel();
+    unawaited(_saveCurrentFormAsDraftNow());
     WidgetsBinding.instance.removeObserver(this);
     try {
       _speech.stop();
@@ -877,8 +1099,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     QuickNavController.instance.pendingRecurring.removeListener(_onPendingRecurring);
     QuickNavController.instance.pendingSharedUpiImages.removeListener(_onPendingSharedUpiImages);
     QuickNavController.instance.pendingSharedText.removeListener(_onPendingSharedText);
+    QuickNavController.instance.pendingSharedDraftId.removeListener(_onPendingSharedDraft);
     _referenceIdController.dispose();
     _narrationController.removeListener(_onNarrationChanged);
+    _narrationController.removeListener(_scheduleDraftAutoSave);
+    _invoiceController.removeListener(_scheduleDraftAutoSave);
+    _eventTagController.removeListener(_scheduleDraftAutoSave);
     _narrationController.dispose();
     _invoiceController.dispose();
     _customPurposeController.dispose();
@@ -2848,8 +3074,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     }
   }
 
-  void _resetEntireForm() {
+  void _resetEntireForm({bool clearActiveDraft = true}) {
     setState(() {
+      if (clearActiveDraft) {
+        _activeFormDraftId = null;
+        _activeFormDraftSource = 'manual';
+        _activeFormSharedImagePath = null;
+      }
       _editingTransactionId = null;
       _editingRecurringId = null;
       _executingRecurringId = null;
@@ -3809,6 +4040,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           shouldShowBalancesPopup = true;
         }
       } else {
+        final savedDraftId = _activeFormDraftId;
+        if (savedDraftId != null) {
+          _activeFormDraftId = null;
+          unawaited(_storage.deleteFormDraft(savedDraftId));
+        }
         final returnScreen = _returnToScreen;
         final returnTab = _returnToTabIndex;
         _returnToScreen = null;
@@ -5852,6 +6088,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                             padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
                             children: [
+                              _buildDraftsAndShareBar(isDark, textPrimary, textSecondary, inputBg, inputBorder, coralAccent),
                               // BENTO CARD 1: Tap to Auto-Fill & Labeled 5-Mode Quick Strip
                               GlassContainer(
                                 padding: const EdgeInsets.all(14),
@@ -8501,6 +8738,339 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildDraftsAndShareBar(
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+    Color inputBg,
+    Color inputBorder,
+    Color coralAccent,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ValueListenableBuilder<String?>(
+          valueListenable: ShareQueueService.instance.activeStatusNotifier,
+          builder: (context, status, _) {
+            if (status == null || status.isEmpty) return const SizedBox.shrink();
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF4F46E5).withValues(alpha: isDark ? 0.25 : 0.10),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFF6366F1).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      status,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        ValueListenableBuilder<List<SavedFormDraft>>(
+          valueListenable: StorageService.instance.formDraftsNotifier,
+          builder: (context, drafts, _) {
+            if (drafts.isEmpty && _activeFormDraftId == null) {
+              return const SizedBox.shrink();
+            }
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: inputBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: inputBorder),
+              ),
+              child: Row(
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _showSavedDraftsSheet(
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                      inputBg,
+                      inputBorder,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF6366F1).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.drafts_rounded,
+                            size: 15,
+                            color: Color(0xFF6366F1),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Drafts (${drafts.length})',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF6366F1),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: _startNewBlankDraft,
+                    icon: Icon(Icons.add_circle_outline_rounded, size: 15, color: coralAccent),
+                    label: Text(
+                      'New Blank',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: coralAccent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showSavedDraftsSheet(
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+    Color inputBg,
+    Color inputBorder,
+  ) async {
+    await _saveCurrentFormAsDraftNow();
+    final initialDrafts = await _storage.getFormDrafts();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? const Color(0xFF151932) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return ValueListenableBuilder<List<SavedFormDraft>>(
+          valueListenable: StorageService.instance.formDraftsNotifier,
+          builder: (ctx, liveDrafts, _) {
+            final items = liveDrafts.isNotEmpty ? liveDrafts : initialDrafts;
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 14, 12, 8),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.drafts_rounded, size: 20, color: Color(0xFF6366F1)),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Saved & Shared Drafts (${items.length})',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: textPrimary,
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () => Navigator.of(ctx).pop(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    if (items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Text(
+                          'No saved drafts yet.',
+                          style: TextStyle(color: textSecondary),
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
+                          itemCount: items.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (_, idx) {
+                            final d = items[idx];
+                            final isActive = d.id == _activeFormDraftId;
+                            final hasImg = (d.sharedImagePath ?? '').isNotEmpty &&
+                                File(d.sharedImagePath!).existsSync();
+                            return Material(
+                              color: isActive
+                                  ? const Color(0xFF6366F1).withValues(alpha: 0.10)
+                                  : inputBg,
+                              borderRadius: BorderRadius.circular(14),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () async {
+                                  Navigator.of(ctx).pop();
+                                  await _saveCurrentFormAsDraftNow();
+                                  await _loadSavedDraftIntoForm(d);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(11),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isActive
+                                          ? const Color(0xFF6366F1)
+                                          : inputBorder,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: hasImg
+                                            ? Image.file(
+                                                File(d.sharedImagePath!),
+                                                width: 42,
+                                                height: 42,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : Container(
+                                                width: 42,
+                                                height: 42,
+                                                color: const Color(0xFF6366F1)
+                                                    .withValues(alpha: 0.14),
+                                                child: Icon(
+                                                  d.source == 'shared_image' ||
+                                                          d.source == 'shared_text'
+                                                      ? Icons.share_rounded
+                                                      : Icons.edit_note_rounded,
+                                                  size: 20,
+                                                  color: const Color(0xFF6366F1),
+                                                ),
+                                              ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    d.displayTitle,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 13.5,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: textPrimary,
+                                                    ),
+                                                  ),
+                                                ),
+                                                if (isActive)
+                                                  Container(
+                                                    margin: const EdgeInsets.only(left: 6),
+                                                    padding: const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(0xFF6366F1),
+                                                      borderRadius: BorderRadius.circular(6),
+                                                    ),
+                                                    child: const Text(
+                                                      'OPEN',
+                                                      style: TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight: FontWeight.w800,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              '${d.totalAmount > 0 ? '₹${IndianCurrency.formatSmart(d.totalAmount)} • ' : ''}${DateFormat('dd MMM, hh:mm a').format(d.updatedAt)}',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: textSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 19,
+                                          color: Color(0xFFEF4444),
+                                        ),
+                                        onPressed: () async {
+                                          await _storage.deleteFormDraft(d.id);
+                                          if (_activeFormDraftId == d.id && mounted) {
+                                            setState(() {
+                                              _resetEntireForm(clearActiveDraft: true);
+                                            });
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

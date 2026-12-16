@@ -9,6 +9,7 @@ import '../models/purpose_mapping_model.dart';
 import '../models/emi_plan_model.dart';
 import '../models/invoice_model.dart';
 import '../models/jar_model.dart';
+import '../models/transaction_draft_model.dart';
 import '../models/transaction_model.dart';
 import '../utils/currency_formatter.dart';
 import 'google_auth_service.dart';
@@ -33,6 +34,8 @@ class StorageService {
   static const String _keyMonthlyBudgets = 'monthly_purpose_budgets_v1';
   static const String _keyAppLockPin = 'app_lock_pin_v1';
   static const String _keyBiometricLock = 'app_biometric_lock_v1';
+  static const String _keyFormDrafts = 'transaction_form_drafts_v1';
+  static const String _keyActiveFormDraftId = 'active_transaction_form_draft_id_v1';
 
   List<InvoiceItemRecord>? _cachedInvoices;
   List<DealerPriceItem>? _cachedDealerPrices;
@@ -43,6 +46,7 @@ class StorageService {
 
   final ValueNotifier<int> mastersNotifier = ValueNotifier<int>(0);
   final ValueNotifier<bool> isDarkModeNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<List<SavedFormDraft>> formDraftsNotifier = ValueNotifier<List<SavedFormDraft>>([]);
   final ValueNotifier<int> recurringNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> transactionsNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> loansNotifier = ValueNotifier<int>(0);
@@ -2128,6 +2132,66 @@ class StorageService {
     final jars = await getJars(includeArchived: includeArchived);
     final txs = await getTransactions();
     return LiveJarSummary.calculateAll(jars: jars, transactions: txs);
+  }
+
+  Future<List<SavedFormDraft>> getFormDrafts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyFormDrafts);
+    if (raw == null || raw.trim().isEmpty) {
+      formDraftsNotifier.value = const [];
+      return const [];
+    }
+    try {
+      final decoded = jsonDecode(raw) as List;
+      final list = decoded
+          .map((e) => SavedFormDraft.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList()
+        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      formDraftsNotifier.value = list;
+      return list;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> upsertFormDraft(SavedFormDraft draft) async {
+    final current = List<SavedFormDraft>.from(await getFormDrafts());
+    current.removeWhere((d) => d.id == draft.id);
+    current.insert(0, draft);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyFormDrafts,
+      jsonEncode(current.map((d) => d.toJson()).toList()),
+    );
+    formDraftsNotifier.value = current;
+  }
+
+  Future<void> deleteFormDraft(String id) async {
+    final current = List<SavedFormDraft>.from(await getFormDrafts());
+    current.removeWhere((d) => d.id == id);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyFormDrafts,
+      jsonEncode(current.map((d) => d.toJson()).toList()),
+    );
+    if (prefs.getString(_keyActiveFormDraftId) == id) {
+      await prefs.remove(_keyActiveFormDraftId);
+    }
+    formDraftsNotifier.value = current;
+  }
+
+  Future<String?> getActiveFormDraftId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyActiveFormDraftId);
+  }
+
+  Future<void> setActiveFormDraftId(String? id) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (id == null || id.isEmpty) {
+      await prefs.remove(_keyActiveFormDraftId);
+    } else {
+      await prefs.setString(_keyActiveFormDraftId, id);
+    }
   }
 }
 
