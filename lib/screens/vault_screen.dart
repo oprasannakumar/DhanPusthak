@@ -2164,7 +2164,15 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
         _security.isSecurityEnabled &&
         !_security.isUnlocked;
 
-    return Listener(
+    final canPopScreen = _templates.isEmpty || _showFormsDirectory || isVaultEntryLocked;
+    return PopScope(
+      canPop: canPopScreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_showFormsDirectory && mounted) {
+          setState(() => _showFormsDirectory = true);
+        }
+      },
+      child: Listener(
       onPointerDown: (_) => _security.touchActivity(),
       child: GlassBackdrop(
         child: Scaffold(
@@ -2974,6 +2982,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                 ),
         ),
       ),
+    ),
     );
   }
 }
