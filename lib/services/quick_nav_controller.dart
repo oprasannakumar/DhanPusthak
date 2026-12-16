@@ -98,7 +98,7 @@ class QuickNavController extends ChangeNotifier {
 
   void notifySharedDraftReady(String draftId) {
     pendingSharedDraftId.value = draftId;
-    if (!switchShellTab('Entry')) {
+    if (_currentScreen != 'Entry') {
       navigateTo('Entry');
     }
   }

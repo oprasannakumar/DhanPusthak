@@ -86,9 +86,7 @@ class SavedFormDraft {
     if (_isValidSelection(purpose) || _isValidSelection(spentFor)) {
       return true;
     }
-    if (breakdowns.any(
-      (b) => _isValidSelection(b.paymentType) || _isValidSelection(b.account),
-    )) {
+    if (breakdowns.any((b) => _isValidSelection(b.account))) {
       return true;
     }
     return false;
