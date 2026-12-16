@@ -149,8 +149,13 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
       builder: (dlgCtx) {
         return StatefulBuilder(
           builder: (ctx, setDlgState) {
+            final screenSize = MediaQuery.sizeOf(ctx);
+            final dialogWidth = (screenSize.width - 72).clamp(240.0, 360.0);
+            final cellVertPad = (screenSize.height * 0.013).clamp(8.0, 13.0);
+            final cellGap = (dialogWidth * 0.025).clamp(6.0, 10.0);
             return AlertDialog(
               backgroundColor: isDark ? const Color(0xFF151932) : Colors.white,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               title: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -167,38 +172,57 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                 ],
               ),
               content: SizedBox(
-                width: 280,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: List.generate(12, (idx) {
-                    final m = idx + 1;
-                    final candidate = DateTime(year, m, 1);
-                    final isFuture = year > now.year || (year == now.year && m > now.month);
-                    final isSel = year == _selectedMonth.year && m == _selectedMonth.month;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: isFuture ? null : () => Navigator.of(dlgCtx).pop(candidate),
-                      child: Container(
-                        width: 62,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSel
-                              ? const Color(0xFF6366F1)
-                              : (isDark ? const Color(0xFF1E2448) : const Color(0xFFF1F5F9)),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          DateFormat('MMM').format(candidate),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: isFuture
-                                ? Colors.grey.withValues(alpha: 0.4)
-                                : (isSel ? Colors.white : null),
-                          ),
-                        ),
+                width: dialogWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List.generate(3, (rowIdx) {
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: rowIdx < 2 ? cellGap : 0),
+                      child: Row(
+                        children: List.generate(4, (colIdx) {
+                          final m = rowIdx * 4 + colIdx + 1;
+                          final candidate = DateTime(year, m, 1);
+                          final isFuture =
+                              year > now.year || (year == now.year && m > now.month);
+                          final isSel =
+                              year == _selectedMonth.year && m == _selectedMonth.month;
+                          return Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(right: colIdx < 3 ? cellGap : 0),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: isFuture
+                                    ? null
+                                    : () => Navigator.of(dlgCtx).pop(candidate),
+                                child: Container(
+                                  padding: EdgeInsets.symmetric(vertical: cellVertPad),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isSel
+                                        ? const Color(0xFF6366F1)
+                                        : (isDark
+                                            ? const Color(0xFF1E2448)
+                                            : const Color(0xFFF1F5F9)),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      DateFormat('MMM').format(candidate),
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: isFuture
+                                            ? Colors.grey.withValues(alpha: 0.4)
+                                            : (isSel ? Colors.white : null),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
                       ),
                     );
                   }),

@@ -445,14 +445,17 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              SizedBox(
-                                width: 342,
-                                height: 96,
-                                child: CustomPaint(
-                                  painter: _DhanPusthakThreadPainter(
-                                    progress: drawProgress,
-                                    baselineColor: baselineColor,
-                                    isDark: isDark,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: SizedBox(
+                                  width: 342,
+                                  height: 96,
+                                  child: CustomPaint(
+                                    painter: _DhanPusthakThreadPainter(
+                                      progress: drawProgress,
+                                      baselineColor: baselineColor,
+                                      isDark: isDark,
+                                    ),
                                   ),
                                 ),
                               ),
