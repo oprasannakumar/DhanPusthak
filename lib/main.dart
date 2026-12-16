@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'screens/main_shell_screen.dart';
@@ -370,7 +371,7 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3150),
+      duration: const Duration(milliseconds: 5200),
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
           setState(() => _done = true);
@@ -401,16 +402,17 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
           animation: _ctrl,
           builder: (context, _) {
             final t = _ctrl.value;
-            final overlayOpacity = t < 0.90
+            final elapsedMs = t * 5200.0;
+            final overlayOpacity = elapsedMs < 4800.0
                 ? 1.0
-                : (1.0 - ((t - 0.90) / 0.10)).clamp(0.0, 1.0);
+                : (1.0 - ((elapsedMs - 4800.0) / 400.0)).clamp(0.0, 1.0);
             if (overlayOpacity <= 0.0) return const SizedBox.shrink();
 
-            final rawProgress = (t / 0.80).clamp(0.0, 1.0);
+            final rawProgress = (elapsedMs / 4300.0).clamp(0.0, 1.0);
             final drawProgress = Curves.easeOutCubic.transform(rawProgress);
             final settled = rawProgress >= 1.0;
             final settleOpacity = settled
-                ? Curves.easeOutCubic.transform(((t - 0.80) / 0.08).clamp(0.0, 1.0))
+                ? Curves.easeOutCubic.transform(((elapsedMs - 4300.0) / 450.0).clamp(0.0, 1.0))
                 : 0.0;
 
             return IgnorePointer(
@@ -433,11 +435,13 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               SizedBox(
-                                width: 96,
+                                width: 128,
                                 height: 96,
-                                child: Image.asset(
-                                  'assets/images/dhanpusthak_icon.png',
-                                  fit: BoxFit.contain,
+                                child: CustomPaint(
+                                  painter: _DhanPusthakBookPainter(
+                                    elapsedMs: elapsedMs,
+                                    isDark: isDark,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 16),
@@ -521,6 +525,323 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
       ],
     );
   }
+}
+
+class _DhanPusthakBookPainter extends CustomPainter {
+  final double elapsedMs;
+  final bool isDark;
+
+  _DhanPusthakBookPainter({
+    required this.elapsedMs,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scaleX = size.width / 128.0;
+    final scaleY = size.height / 96.0;
+    canvas.save();
+    canvas.scale(scaleX, scaleY);
+
+    // 750ms -> 3150ms (2400ms) book opening transition
+    final openT = ((elapsedMs - 750.0) / 2400.0).clamp(0.0, 1.0);
+    final easedOpen = Curves.easeInOutCubic.transform(openT);
+    final wrapperShiftX = -28.0 * (1.0 - easedOpen);
+    canvas.translate(wrapperShiftX, 0);
+
+    // 1. Right Half Base (revealed as cover opens)
+    _drawRightBase(canvas);
+
+    // 2. Hinged Two-Sided Front Cover (pivot at x = 64)
+    final flipAngle = easedOpen * math.pi;
+    final cosA = math.cos(flipAngle);
+    canvas.save();
+    canvas.translate(64.0, 0.0);
+    if (flipAngle < math.pi / 2.0) {
+      canvas.scale(cosA.clamp(0.001, 1.0), 1.0);
+      _drawClosedFrontCover(canvas);
+    } else {
+      canvas.scale((-cosA).clamp(0.001, 1.0), 1.0);
+      _drawLeftOpenPage(canvas);
+    }
+    canvas.restore();
+
+    canvas.restore();
+  }
+
+  void _drawCoin(Canvas canvas, Offset center, double radius, double fontSize, {bool innerRing = false}) {
+    final coinPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFFCD34D), Color(0xFFF59E0B), Color(0xFFD97707)],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, coinPaint);
+    if (innerRing) {
+      canvas.drawCircle(
+        center,
+        radius * 0.8,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75
+          ..color = const Color(0xFFFEF3C7).withValues(alpha: 0.8),
+      );
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '₹',
+        style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF78350F),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(center.dx - tp.width / 2, center.dy - tp.height / 2));
+  }
+
+  void _drawRightBase(Canvas canvas) {
+    // Bookmark ribbon peeking at bottom of spine
+    final ribbon = Path()
+      ..moveTo(64, 80)
+      ..lineTo(71, 80)
+      ..lineTo(71, 91)
+      ..lineTo(67.5, 87.5)
+      ..lineTo(64, 91)
+      ..close();
+    canvas.drawPath(ribbon, Paint()..color = const Color(0xFFD97707));
+
+    // Right-side saffron-gold back binding
+    final rightBinding = RRect.fromLTRBAndCorners(
+      64,
+      12,
+      120,
+      84,
+      topRight: const Radius.circular(6),
+      bottomRight: const Radius.circular(6),
+    );
+    canvas.drawRRect(rightBinding, Paint()..color = const Color(0xFFD97707));
+
+    // Center Spine Gutter
+    canvas.drawRect(
+      const Rect.fromLTWH(64, 15, 2, 65),
+      Paint()..color = const Color(0xFFEDE4DA).withValues(alpha: 0.85),
+    );
+
+    // Right Open Page
+    final pageRRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(65, 15, 51, 65),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(pageRRect, Paint()..color = Colors.white);
+    canvas.drawRRect(
+      pageRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..color = const Color(0xFFDBC2B0),
+    );
+
+    // Ruled ledger lines
+    final rulePaint = Paint()
+      ..strokeWidth = 0.6
+      ..color = const Color(0xFFDBC2B0).withValues(alpha: 0.5);
+    for (final y in [32.0, 44.0, 56.0]) {
+      canvas.drawLine(Offset(70, y), Offset(111, y), rulePaint);
+    }
+    canvas.drawLine(
+      const Offset(70, 68),
+      const Offset(111, 68),
+      Paint()
+        ..strokeWidth = 0.8
+        ..color = const Color(0xFFD97707).withValues(alpha: 0.45),
+    );
+
+    // Sequential expense logging rows
+    final rows = [
+      (delay: 3150.0, y: 26.5, x2: 95.0, dot: const Color(0xFFD97707), amount: '₹120', isTotal: false),
+      (delay: 3500.0, y: 38.5, x2: 92.0, dot: const Color(0xFF944A23), amount: '₹450', isTotal: false),
+      (delay: 3850.0, y: 50.5, x2: 96.0, dot: const Color(0xFF006096), amount: '₹85', isTotal: false),
+      (delay: 4200.0, y: 63.0, x2: 88.0, dot: const Color(0xFF78350F), amount: '₹655', isTotal: true),
+    ];
+
+    Offset? penPos;
+    for (final r in rows) {
+      final rowT = ((elapsedMs - r.delay) / 380.0).clamp(0.0, 1.0);
+      if (rowT <= 0.0) continue;
+      final eased = Curves.easeOutCubic.transform(rowT);
+      if (elapsedMs >= r.delay && elapsedMs <= 4550.0) {
+        penPos = Offset(r.isTotal ? 111.0 : r.x2, r.y);
+      }
+
+      if (!r.isTotal) {
+        canvas.drawCircle(
+          Offset(72.5, r.y),
+          2.0,
+          Paint()..color = r.dot.withValues(alpha: eased),
+        );
+        canvas.drawLine(
+          Offset(77, r.y),
+          Offset(77 + (r.x2 - 77) * eased, r.y),
+          Paint()
+            ..color = const Color(0xFF0B1C30).withValues(alpha: eased)
+            ..strokeWidth = 2.0
+            ..strokeCap = StrokeCap.round,
+        );
+      } else {
+        canvas.drawLine(
+          Offset(71, r.y),
+          Offset(71 + (r.x2 - 71) * eased, r.y),
+          Paint()
+            ..color = const Color(0xFF78350F).withValues(alpha: 0.7 * eased)
+            ..strokeWidth = 1.8
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+
+      final tp = TextPainter(
+        text: TextSpan(
+          text: r.amount,
+          style: TextStyle(
+            fontSize: r.isTotal ? 7.0 : 6.5,
+            fontWeight: r.isTotal ? FontWeight.w700 : FontWeight.w600,
+            color: (r.isTotal ? const Color(0xFF0B1C30) : const Color(0xFF8D4B00))
+                .withValues(alpha: eased),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(111.0 - tp.width, r.y - tp.height / 2));
+    }
+
+    if (penPos != null && elapsedMs < 4550.0) {
+      canvas.drawCircle(
+        penPos,
+        4.0,
+        Paint()
+          ..color = const Color(0xFFF59E0B).withValues(alpha: 0.35)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+      );
+      canvas.drawCircle(penPos, 2.2, Paint()..color = const Color(0xFFF59E0B));
+    }
+  }
+
+  void _drawClosedFrontCover(Canvas canvas) {
+    // Cover base (0..56 in local flap space where 0 is the spine edge at x=64)
+    final coverRRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(0, 12, 56, 72),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(coverRRect, Paint()..color = const Color(0xFFF8F9FF));
+    canvas.drawRRect(
+      coverRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..color = const Color(0xFFDBC2B0),
+    );
+
+    // Saffron-gold spine on left edge
+    final spine = RRect.fromLTRBAndCorners(
+      0,
+      12,
+      12,
+      84,
+      topLeft: const Radius.circular(6),
+      bottomLeft: const Radius.circular(6),
+    );
+    canvas.drawRRect(spine, Paint()..color = const Color(0xFFD97707));
+
+    // Page clasp tab on right edge
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(55, 42, 3.5, 10),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = const Color(0xFFD97707),
+    );
+
+    // Gold coin emblem on cover
+    _drawCoin(canvas, const Offset(33, 37), 10.5, 11.5);
+
+    // Subtle cover lines
+    final linePaint = Paint()
+      ..color = const Color(0xFFDBC2B0)
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(21, 57), const Offset(45, 57), linePaint);
+    canvas.drawLine(
+      const Offset(24, 64),
+      const Offset(42, 64),
+      Paint()
+        ..color = const Color(0xFFDBC2B0).withValues(alpha: 0.65)
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  void _drawLeftOpenPage(Canvas canvas) {
+    // Drawn in mirrored flap space (0 = spine at x=64, extending left to -56)
+    final leftBinding = RRect.fromLTRBAndCorners(
+      -56,
+      12,
+      0,
+      84,
+      topLeft: const Radius.circular(6),
+      bottomLeft: const Radius.circular(6),
+    );
+    canvas.drawRRect(leftBinding, Paint()..color = const Color(0xFFD97707));
+
+    final pageRRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-52, 15, 51, 65),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(pageRRect, Paint()..color = Colors.white);
+    canvas.drawRRect(
+      pageRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..color = const Color(0xFFDBC2B0),
+    );
+
+    // Spine gutter shadow
+    canvas.drawRect(
+      const Rect.fromLTWH(-3, 15, 3, 65),
+      Paint()..color = const Color(0xFFEDE4DA).withValues(alpha: 0.85),
+    );
+    canvas.drawLine(
+      const Offset(0, 15),
+      const Offset(0, 80),
+      Paint()
+        ..strokeWidth = 0.75
+        ..color = const Color(0xFFC5B09E),
+    );
+
+    // Gold Rupee Coin Seal on Left Page
+    _drawCoin(canvas, const Offset(-26.5, 33), 10.0, 11.0, innerRing: true);
+
+    // Left page ledger summary lines
+    for (final spec in [
+      (x1: -42.0, x2: -11.0, y: 51.0, a: 0.70),
+      (x1: -38.0, x2: -15.0, y: 58.0, a: 0.45),
+      (x1: -35.0, x2: -18.0, y: 65.0, a: 0.35),
+    ]) {
+      canvas.drawLine(
+        Offset(spec.x1, spec.y),
+        Offset(spec.x2, spec.y),
+        Paint()
+          ..color = const Color(0xFFDBC2B0).withValues(alpha: spec.a)
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DhanPusthakBookPainter oldDelegate) =>
+      oldDelegate.elapsedMs != elapsedMs || oldDelegate.isDark != isDark;
 }
 
 class _DhanPusthakThreadPainter extends CustomPainter {

@@ -200,7 +200,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
   final Set<String> _revealedSecrets = {};
   final Set<String> _expandedRecordIds = {};
   bool _isLoading = true;
-  bool _isSideMenuExpanded = true;
+  bool _showFormsDirectory = true;
   bool _isCompactView = false;
   Timer? _clipboardClearTimer;
 
@@ -1947,142 +1947,195 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildCollapsibleSideMenu(AppThemeColors colors, bool isDark) {
-    return Container(
-      width: 244,
-      height: double.infinity,
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF151932) : Colors.white,
-        borderRadius: const BorderRadius.horizontal(right: Radius.circular(22)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 18,
-            offset: const Offset(4, 0),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [colors.primaryGradStart, colors.purpleAccent],
-              ),
-              borderRadius: const BorderRadius.only(topRight: Radius.circular(22)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.folder_special_rounded, size: 18, color: Colors.white),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'VAULT FORMS',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add_circle_outline_rounded, size: 20, color: Colors.white),
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'New Form',
-                  onPressed: () {
-                    setState(() => _isSideMenuExpanded = false);
-                    _openFormBuilder();
-                  },
-                ),
+  Widget _buildFullScreenFormsList(AppThemeColors colors, bool isDark) {
+    return Column(
+      children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                colors.primaryGradStart,
+                colors.purpleAccent,
               ],
             ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: colors.purpleAccent.withValues(alpha: 0.25),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
-              itemCount: _templates.length,
-              itemBuilder: (_, idx) {
-                final t = _templates[idx];
-                final isSel = t.id == _selectedTemplateId;
-                final count = _records.where((r) => r.templateId == t.id).length;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () {
-                      _security.touchActivity();
-                      setState(() {
-                        _selectedTemplateId = t.id;
-                        _isSideMenuExpanded = false;
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        gradient: isSel
-                            ? LinearGradient(
-                                colors: [
-                                  colors.primaryGradStart.withValues(alpha: 0.16),
-                                  colors.purpleAccent.withValues(alpha: 0.12),
-                                ],
-                              )
-                            : null,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: isSel ? colors.purpleAccent : colors.inputBorder,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          if (t.isLocked) ...[
-                            Icon(
-                              Icons.lock_rounded,
-                              size: 14,
-                              color: isSel ? colors.purpleAccent : colors.textSecondary,
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          Expanded(
-                            child: Text(
-                              t.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSel ? FontWeight.bold : FontWeight.w600,
-                                color: isSel ? colors.purpleAccent : colors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: isSel ? colors.purpleAccent : colors.inputBg,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '$count',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: isSel ? Colors.white : colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.20),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.folder_special_rounded,
+                  size: 20,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Vault Forms',
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
+                    Text(
+                      '${_templates.length} ${_templates.length == 1 ? 'form' : 'forms'} available • Tap to open',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.22),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => _openFormBuilder(),
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text(
+                  'New',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        Expanded(
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+            itemCount: _templates.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, idx) {
+              final t = _templates[idx];
+              final isSel = t.id == _selectedTemplateId;
+              final count = _records.where((r) => r.templateId == t.id).length;
+              return Material(
+                color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () {
+                    _security.touchActivity();
+                    setState(() {
+                      _selectedTemplateId = t.id;
+                      _searchQuery = '';
+                      _showFormsDirectory = false;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isSel
+                            ? colors.purpleAccent.withValues(alpha: 0.65)
+                            : colors.inputBorder,
+                        width: isSel ? 1.4 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                colors.primaryGradStart.withValues(alpha: 0.16),
+                                colors.purpleAccent.withValues(alpha: 0.14),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            t.isLocked ? Icons.lock_rounded : Icons.article_outlined,
+                            size: 20,
+                            color: colors.purpleAccent,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '$count ${count == 1 ? 'entry' : 'entries'} • ${t.fields.length} ${t.fields.length == 1 ? 'field' : 'fields'}${t.rules.isNotEmpty ? ' • ${t.rules.length} ${t.rules.length == 1 ? 'rule' : 'rules'}' : ''}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: colors.purpleAccent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '$count',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: colors.purpleAccent,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: colors.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -2203,10 +2256,18 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                             ),
                           ),
                         )
-                      : Stack(
-                          children: [
-                            Column(
-                              children: [
+                      : AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 240),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          child: _showFormsDirectory
+                              ? KeyedSubtree(
+                                  key: const ValueKey('vault_forms_directory'),
+                                  child: _buildFullScreenFormsList(colors, isDark),
+                                )
+                              : Column(
+                                  key: ValueKey('vault_form_${selectedTemplate?.id ?? 'none'}'),
+                                  children: [
                                 if (selectedTemplate != null)
                                   Container(
                                     margin: const EdgeInsets.fromLTRB(14, 10, 14, 8),
@@ -2240,13 +2301,11 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                 key: const Key('vault_side_menu_toggle'),
                                                 borderRadius: BorderRadius.circular(12),
                                                 onTap: () => setState(
-                                                    () => _isSideMenuExpanded = !_isSideMenuExpanded),
-                                                child: Padding(
-                                                  padding: const EdgeInsets.all(8),
+                                                    () => _showFormsDirectory = true),
+                                                child: const Padding(
+                                                  padding: EdgeInsets.all(8),
                                                   child: Icon(
-                                                    _isSideMenuExpanded
-                                                        ? Icons.menu_open_rounded
-                                                        : Icons.menu_rounded,
+                                                    Icons.arrow_back_rounded,
                                                     size: 20,
                                                     color: Colors.white,
                                                   ),
@@ -2902,36 +2961,11 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                   ),
                               ],
                             ),
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                ignoring: !_isSideMenuExpanded,
-                                child: AnimatedOpacity(
-                                  duration: const Duration(milliseconds: 350),
-                                  curve: Curves.easeOutCubic,
-                                  opacity: _isSideMenuExpanded ? 1.0 : 0.0,
-                                  child: GestureDetector(
-                                    onTap: () => setState(() => _isSideMenuExpanded = false),
-                                    child: Container(
-                                      color: Colors.black.withValues(alpha: 0.28),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            AnimatedPositioned(
-                              duration: const Duration(milliseconds: 350),
-                              curve: Curves.easeOutCubic,
-                              left: _isSideMenuExpanded ? 0 : -280,
-                              top: 0,
-                              bottom: 0,
-                              child: _buildCollapsibleSideMenu(colors, isDark),
-                            ),
-                          ],
                         ),
           floatingActionButton: (selectedTemplate == null ||
                   isVaultEntryLocked ||
                   isSelectedFormLocked ||
-                  _isSideMenuExpanded)
+                  _showFormsDirectory)
               ? null
               : FloatingActionButton.extended(
                   onPressed: () => _openRecordEntryDialog(selectedTemplate),
