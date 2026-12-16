@@ -108,6 +108,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   String? _activeFormSharedImagePath;
   Timer? _draftAutoSaveTimer;
   bool _suppressDraftAutoSave = false;
+  bool _isDraftBarRevealed = false;
 
   final List<PaymentBreakdown> _breakdowns = [];
   final List<PaymentBreakdown> _toBreakdowns = [];
@@ -6065,26 +6066,40 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                         color: coralAccent,
                         backgroundColor: isDark ? const Color(0xFF1B2042) : Colors.white,
                         onRefresh: () async {
+                          await _saveCurrentFormAsDraftNow();
+                          final drafts = await _storage.getFormDrafts();
+                          if (!mounted) return;
+                          if (!_isDraftBarRevealed && drafts.isNotEmpty) {
+                            setState(() => _isDraftBarRevealed = true);
+                            TopIslandToast.show(
+                              context,
+                              message:
+                                  'Drafts (${drafts.length}) shown • Swipe down again to clear form',
+                              backgroundColor: const Color(0xFF6366F1),
+                              icon: Icons.drafts_rounded,
+                            );
+                            return;
+                          }
                           setState(() {
+                            _isDraftBarRevealed = false;
                             _resetEntireForm();
                             _draftTransactions.clear();
                             _currentDraftIndex = 0;
                           });
-                          if (mounted) {
-                            TopIslandToast.showSnack(context, 
-                              SnackBar(
-                                content: const Text(
-                                  'Form cleared',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
-                                  textAlign: TextAlign.center,
-                                ),
-                                backgroundColor: isDark ? const Color(0xFF2C3360) : const Color(0xFF64748B),
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                duration: const Duration(seconds: 1),
+                          TopIslandToast.showSnack(
+                            context,
+                            SnackBar(
+                              content: const Text(
+                                'Form cleared',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
                               ),
-                            );
-                          }
+                              backgroundColor: isDark ? const Color(0xFF2C3360) : const Color(0xFF64748B),
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              duration: const Duration(seconds: 1),
+                            ),
+                          );
                         },
                         child: Form(
                           key: _formKey,
@@ -8892,7 +8907,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         ValueListenableBuilder<List<SavedFormDraft>>(
           valueListenable: StorageService.instance.formDraftsNotifier,
           builder: (context, drafts, _) {
-            if (drafts.isEmpty && _activeFormDraftId == null) {
+            if (!_isDraftBarRevealed || (drafts.isEmpty && _activeFormDraftId == null)) {
               return const SizedBox.shrink();
             }
             return Container(
