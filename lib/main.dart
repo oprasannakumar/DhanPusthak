@@ -546,9 +546,9 @@ class _DhanPusthakBookPainter extends CustomPainter {
     canvas.save();
     canvas.scale(scaleX, scaleY);
 
-    // 750ms -> 3150ms (2400ms) book opening transition
-    final openT = ((elapsedMs - 750.0) / 2400.0).clamp(0.0, 1.0);
-    final easedOpen = Curves.easeInOutCubic.transform(openT);
+    // 0ms -> 2400ms book opening transition in lockstep with thread animation
+    final openT = (elapsedMs / 2400.0).clamp(0.0, 1.0);
+    final easedOpen = 1.0 - math.pow(1.0 - openT, 1.35).toDouble();
     final wrapperShiftX = -28.0 * (1.0 - easedOpen);
     canvas.translate(wrapperShiftX, 0);
 
@@ -661,12 +661,12 @@ class _DhanPusthakBookPainter extends CustomPainter {
         ..color = const Color(0xFFD97707).withValues(alpha: 0.45),
     );
 
-    // Sequential expense logging rows
+    // Sequential expense logging rows right after 2.4s book opening completes
     final rows = [
-      (delay: 3150.0, y: 26.5, x2: 95.0, dot: const Color(0xFFD97707), amount: '₹120', isTotal: false),
-      (delay: 3500.0, y: 38.5, x2: 92.0, dot: const Color(0xFF944A23), amount: '₹450', isTotal: false),
-      (delay: 3850.0, y: 50.5, x2: 96.0, dot: const Color(0xFF006096), amount: '₹85', isTotal: false),
-      (delay: 4200.0, y: 63.0, x2: 88.0, dot: const Color(0xFF78350F), amount: '₹655', isTotal: true),
+      (delay: 2400.0, y: 26.5, x2: 95.0, dot: const Color(0xFFD97707), amount: '₹120', isTotal: false),
+      (delay: 2800.0, y: 38.5, x2: 92.0, dot: const Color(0xFF944A23), amount: '₹450', isTotal: false),
+      (delay: 3200.0, y: 50.5, x2: 96.0, dot: const Color(0xFF006096), amount: '₹85', isTotal: false),
+      (delay: 3600.0, y: 63.0, x2: 88.0, dot: const Color(0xFF78350F), amount: '₹655', isTotal: true),
     ];
 
     Offset? penPos;
@@ -674,7 +674,7 @@ class _DhanPusthakBookPainter extends CustomPainter {
       final rowT = ((elapsedMs - r.delay) / 380.0).clamp(0.0, 1.0);
       if (rowT <= 0.0) continue;
       final eased = Curves.easeOutCubic.transform(rowT);
-      if (elapsedMs >= r.delay && elapsedMs <= 4550.0) {
+      if (elapsedMs >= r.delay && elapsedMs <= 3950.0) {
         penPos = Offset(r.isTotal ? 111.0 : r.x2, r.y);
       }
 
@@ -718,7 +718,7 @@ class _DhanPusthakBookPainter extends CustomPainter {
       tp.paint(canvas, Offset(111.0 - tp.width, r.y - tp.height / 2));
     }
 
-    if (penPos != null && elapsedMs < 4550.0) {
+    if (penPos != null && elapsedMs < 3950.0) {
       canvas.drawCircle(
         penPos,
         4.0,
