@@ -200,7 +200,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
   final Set<String> _revealedSecrets = {};
   final Set<String> _expandedRecordIds = {};
   bool _isLoading = true;
-  bool _isSideMenuExpanded = false;
+  bool _isSideMenuExpanded = true;
   bool _isCompactView = false;
   Timer? _clipboardClearTimer;
 
@@ -2928,7 +2928,10 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                             ),
                           ],
                         ),
-          floatingActionButton: (selectedTemplate == null || isVaultEntryLocked || isSelectedFormLocked)
+          floatingActionButton: (selectedTemplate == null ||
+                  isVaultEntryLocked ||
+                  isSelectedFormLocked ||
+                  _isSideMenuExpanded)
               ? null
               : FloatingActionButton.extended(
                   onPressed: () => _openRecordEntryDialog(selectedTemplate),
