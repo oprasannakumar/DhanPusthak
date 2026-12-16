@@ -7659,211 +7659,306 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
 
                             const SizedBox(height: 14),
 
-                            // Multi-transaction Draft / Multi-Edit Switcher
-                            if (_multiEditTransactions.length > 1 || _draftTransactions.length > 1) ...[
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    _multiEditTransactions.length > 1
-                                        ? 'Editing ${_currentMultiEditIndex + 1} of ${_multiEditTransactions.length}'
-                                        : 'Draft ${_currentDraftIndex + 1} of ${_draftTransactions.length}',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: textPrimary,
-                                    ),
-                                  ),
-                                  InkWell(
-                                    borderRadius: BorderRadius.circular(10),
-                                    onTap: _openBulkEditAllInForm,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: purpleAccent.withValues(alpha: 0.14),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(color: purpleAccent.withValues(alpha: 0.4)),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(Icons.tune_rounded, size: 13, color: purpleAccent),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'Bulk Edit All',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.bold,
-                                              color: purpleAccent,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  // ◀ Prev
-                                  Expanded(
-                                    child: InkWell(
-                                      onTap: (_multiEditTransactions.length > 1 ? _currentMultiEditIndex > 0 : _currentDraftIndex > 0)
-                                          ? () {
-                                              setState(() {
-                                                if (_multiEditTransactions.length > 1) {
-                                                  _currentMultiEditIndex--;
-                                                  _loadTransactionForEditing(_multiEditTransactions[_currentMultiEditIndex], showSnackbar: false);
-                                                } else {
-                                                  _currentDraftIndex--;
-                                                  _applyDraft(_draftTransactions[_currentDraftIndex]);
-                                                }
-                                              });
-                                            }
-                                          : null,
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Container(
-                                        height: 38,
-                                        decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF102830) : const Color(0xFFF0FDFA),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: (_multiEditTransactions.length > 1 ? _currentMultiEditIndex > 0 : _currentDraftIndex > 0)
-                                                ? cyanAccent
-                                                : cyanAccent.withValues(alpha: 0.3),
-                                            width: 1.2,
-                                          ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          '◀ Prev',
+                            // Multi-transaction Draft / Multi-Edit / Saved Drafts Switcher
+                            ValueListenableBuilder<List<SavedFormDraft>>(
+                              valueListenable: StorageService.instance.formDraftsNotifier,
+                              builder: (context, savedDrafts, _) {
+                                final isMultiEdit = _multiEditTransactions.length > 1;
+                                final isBatchDraft = !isMultiEdit && _draftTransactions.length > 1;
+                                final isSavedDraftNav =
+                                    !isMultiEdit && !isBatchDraft && savedDrafts.length > 1;
+                                if (!isMultiEdit && !isBatchDraft && !isSavedDraftNav) {
+                                  return const SizedBox.shrink();
+                                }
+
+                                final savedIdxRaw = savedDrafts.indexWhere(
+                                  (d) => d.id == _activeFormDraftId,
+                                );
+                                final savedIdx = savedIdxRaw >= 0 ? savedIdxRaw : 0;
+
+                                final totalCount = isMultiEdit
+                                    ? _multiEditTransactions.length
+                                    : (isBatchDraft
+                                        ? _draftTransactions.length
+                                        : savedDrafts.length);
+                                final activeIdx = isMultiEdit
+                                    ? _currentMultiEditIndex
+                                    : (isBatchDraft ? _currentDraftIndex : savedIdx);
+                                final hasPrev = activeIdx > 0;
+                                final hasNext = activeIdx < totalCount - 1;
+
+                                return Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          isMultiEdit
+                                              ? 'Editing ${activeIdx + 1} of $totalCount'
+                                              : 'Draft ${activeIdx + 1} of $totalCount',
                                           style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
-                                            color: (_multiEditTransactions.length > 1 ? _currentMultiEditIndex > 0 : _currentDraftIndex > 0)
-                                                ? cyanAccent
-                                                : cyanAccent.withValues(alpha: 0.3),
+                                            color: textPrimary,
                                           ),
                                         ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-
-                                  // 🗑️ Remove
-                                  Expanded(
-                                    child: InkWell(
-                                      onTap: () {
-                                        setState(() {
-                                          if (_multiEditTransactions.length > 1) {
-                                            _multiEditTransactions.removeAt(_currentMultiEditIndex);
-                                            if (_multiEditTransactions.isEmpty) {
-                                              _resetEntireForm();
-                                            } else {
-                                              if (_currentMultiEditIndex >= _multiEditTransactions.length) {
-                                                _currentMultiEditIndex = _multiEditTransactions.length - 1;
-                                              }
-                                              _loadTransactionForEditing(_multiEditTransactions[_currentMultiEditIndex], showSnackbar: false);
-                                            }
-                                          } else {
-                                            _draftTransactions.removeAt(_currentDraftIndex);
-                                            if (_draftTransactions.isEmpty) {
-                                              _resetEntireForm();
-                                            } else {
-                                              if (_currentDraftIndex >= _draftTransactions.length) {
-                                                _currentDraftIndex = _draftTransactions.length - 1;
-                                              }
-                                              _applyDraft(_draftTransactions[_currentDraftIndex]);
-                                            }
-                                          }
-                                        });
-                                      },
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Container(
-                                        height: 38,
-                                        decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF2A1620) : const Color(0xFFFFF1F2),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: coralAccent,
-                                            width: 1.2,
-                                          ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text('🗑️', style: TextStyle(fontSize: 13)),
-                                            SizedBox(width: 4),
-                                            Text(
-                                              'Remove',
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.bold,
-                                                color: coralAccent,
+                                        if (isMultiEdit || isBatchDraft)
+                                          InkWell(
+                                            borderRadius: BorderRadius.circular(10),
+                                            onTap: _openBulkEditAllInForm,
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 9,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: purpleAccent.withValues(alpha: 0.14),
+                                                borderRadius: BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color: purpleAccent.withValues(alpha: 0.4),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.tune_rounded,
+                                                    size: 13,
+                                                    color: purpleAccent,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    'Bulk Edit All',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: purpleAccent,
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                      ),
+                                          ),
+                                      ],
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        // ◀ Prev
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap: hasPrev
+                                                ? () async {
+                                                    if (isMultiEdit) {
+                                                      setState(() {
+                                                        _currentMultiEditIndex--;
+                                                        _loadTransactionForEditing(
+                                                          _multiEditTransactions[
+                                                              _currentMultiEditIndex],
+                                                          showSnackbar: false,
+                                                        );
+                                                      });
+                                                    } else if (isBatchDraft) {
+                                                      setState(() {
+                                                        _currentDraftIndex--;
+                                                        _applyDraft(
+                                                          _draftTransactions[_currentDraftIndex],
+                                                        );
+                                                      });
+                                                    } else {
+                                                      await _saveCurrentFormAsDraftNow();
+                                                      final target = savedDrafts[activeIdx - 1];
+                                                      await _loadSavedDraftIntoForm(target);
+                                                    }
+                                                  }
+                                                : null,
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: Container(
+                                              height: 38,
+                                              decoration: BoxDecoration(
+                                                color: isDark
+                                                    ? const Color(0xFF102830)
+                                                    : const Color(0xFFF0FDFA),
+                                                borderRadius: BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: hasPrev
+                                                      ? cyanAccent
+                                                      : cyanAccent.withValues(alpha: 0.3),
+                                                  width: 1.2,
+                                                ),
+                                              ),
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                '◀ Prev',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: hasPrev
+                                                      ? cyanAccent
+                                                      : cyanAccent.withValues(alpha: 0.3),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
 
-                                  // Next ▶
-                                  Expanded(
-                                    child: InkWell(
-                                      onTap: (_multiEditTransactions.length > 1
-                                              ? _currentMultiEditIndex < _multiEditTransactions.length - 1
-                                              : _currentDraftIndex < _draftTransactions.length - 1)
-                                          ? () {
-                                              setState(() {
-                                                if (_multiEditTransactions.length > 1) {
-                                                  _currentMultiEditIndex++;
-                                                  _loadTransactionForEditing(_multiEditTransactions[_currentMultiEditIndex], showSnackbar: false);
+                                        // 🗑️ Remove
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap: () async {
+                                              if (isMultiEdit) {
+                                                setState(() {
+                                                  _multiEditTransactions
+                                                      .removeAt(_currentMultiEditIndex);
+                                                  if (_multiEditTransactions.isEmpty) {
+                                                    _resetEntireForm();
+                                                  } else {
+                                                    if (_currentMultiEditIndex >=
+                                                        _multiEditTransactions.length) {
+                                                      _currentMultiEditIndex =
+                                                          _multiEditTransactions.length - 1;
+                                                    }
+                                                    _loadTransactionForEditing(
+                                                      _multiEditTransactions[
+                                                          _currentMultiEditIndex],
+                                                      showSnackbar: false,
+                                                    );
+                                                  }
+                                                });
+                                              } else if (isBatchDraft) {
+                                                setState(() {
+                                                  _draftTransactions
+                                                      .removeAt(_currentDraftIndex);
+                                                  if (_draftTransactions.isEmpty) {
+                                                    _resetEntireForm();
+                                                  } else {
+                                                    if (_currentDraftIndex >=
+                                                        _draftTransactions.length) {
+                                                      _currentDraftIndex =
+                                                          _draftTransactions.length - 1;
+                                                    }
+                                                    _applyDraft(
+                                                      _draftTransactions[_currentDraftIndex],
+                                                    );
+                                                  }
+                                                });
+                                              } else {
+                                                final toDelete = savedDrafts[activeIdx];
+                                                await _storage.deleteFormDraft(toDelete.id);
+                                                final remaining = await _storage.getFormDrafts();
+                                                if (!mounted) return;
+                                                if (remaining.isEmpty) {
+                                                  _resetEntireForm(clearActiveDraft: true);
                                                 } else {
-                                                  _currentDraftIndex++;
-                                                  _applyDraft(_draftTransactions[_currentDraftIndex]);
+                                                  final nextIdx = activeIdx >= remaining.length
+                                                      ? remaining.length - 1
+                                                      : activeIdx;
+                                                  await _loadSavedDraftIntoForm(
+                                                    remaining[nextIdx],
+                                                  );
                                                 }
-                                              });
-                                            }
-                                          : null,
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Container(
-                                        height: 38,
-                                        decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF102830) : const Color(0xFFF0FDFA),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: (_multiEditTransactions.length > 1
-                                                    ? _currentMultiEditIndex < _multiEditTransactions.length - 1
-                                                    : _currentDraftIndex < _draftTransactions.length - 1)
-                                                ? cyanAccent
-                                                : cyanAccent.withValues(alpha: 0.3),
-                                            width: 1.2,
+                                              }
+                                            },
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: Container(
+                                              height: 38,
+                                              decoration: BoxDecoration(
+                                                color: isDark
+                                                    ? const Color(0xFF2A1620)
+                                                    : const Color(0xFFFFF1F2),
+                                                borderRadius: BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: coralAccent,
+                                                  width: 1.2,
+                                                ),
+                                              ),
+                                              alignment: Alignment.center,
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text('🗑️', style: TextStyle(fontSize: 13)),
+                                                  SizedBox(width: 4),
+                                                  Text(
+                                                    'Remove',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: coralAccent,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          'Next ▶',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
-                                            color: (_multiEditTransactions.length > 1
-                                                    ? _currentMultiEditIndex < _multiEditTransactions.length - 1
-                                                    : _currentDraftIndex < _draftTransactions.length - 1)
-                                                ? cyanAccent
-                                                : cyanAccent.withValues(alpha: 0.3),
+                                        const SizedBox(width: 8),
+
+                                        // Next ▶
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap: hasNext
+                                                ? () async {
+                                                    if (isMultiEdit) {
+                                                      setState(() {
+                                                        _currentMultiEditIndex++;
+                                                        _loadTransactionForEditing(
+                                                          _multiEditTransactions[
+                                                              _currentMultiEditIndex],
+                                                          showSnackbar: false,
+                                                        );
+                                                      });
+                                                    } else if (isBatchDraft) {
+                                                      setState(() {
+                                                        _currentDraftIndex++;
+                                                        _applyDraft(
+                                                          _draftTransactions[_currentDraftIndex],
+                                                        );
+                                                      });
+                                                    } else {
+                                                      await _saveCurrentFormAsDraftNow();
+                                                      final target = savedDrafts[activeIdx + 1];
+                                                      await _loadSavedDraftIntoForm(target);
+                                                    }
+                                                  }
+                                                : null,
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: Container(
+                                              height: 38,
+                                              decoration: BoxDecoration(
+                                                color: isDark
+                                                    ? const Color(0xFF102830)
+                                                    : const Color(0xFFF0FDFA),
+                                                borderRadius: BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: hasNext
+                                                      ? cyanAccent
+                                                      : cyanAccent.withValues(alpha: 0.3),
+                                                  width: 1.2,
+                                                ),
+                                              ),
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                'Next ▶',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: hasNext
+                                                      ? cyanAccent
+                                                      : cyanAccent.withValues(alpha: 0.3),
+                                                ),
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                      ),
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                            ],
+                                    const SizedBox(height: 12),
+                                  ],
+                                );
+                              },
+                            ),
 
                             if (!_isSelfTransferMode) ...[
                               GlassContainer(
@@ -8894,7 +8989,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         return ValueListenableBuilder<List<SavedFormDraft>>(
           valueListenable: StorageService.instance.formDraftsNotifier,
           builder: (ctx, liveDrafts, _) {
-            final items = liveDrafts.isNotEmpty ? liveDrafts : initialDrafts;
+            final items = liveDrafts;
             return SafeArea(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
