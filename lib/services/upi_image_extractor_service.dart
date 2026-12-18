@@ -857,8 +857,15 @@ $accountHint$ocrSection
 
       final json = jsonDecode(cleaned) as Map<String, dynamic>;
       var baseAmount = _parseCleanAmount(json['amount'] ?? json['base_amount']);
-      final charges = _parseCleanAmount(json['charges']);
+      var charges = _parseCleanAmount(json['charges']);
       final totalAmount = _parseCleanAmount(json['total_amount']);
+
+      if (charges <= 0 && totalAmount > baseAmount + 0.05 && baseAmount > 0) {
+        charges = double.parse((totalAmount - baseAmount).toStringAsFixed(2));
+      } else if (charges <= 0 && ocrText.isNotEmpty) {
+        final ocrCharges = _extractCharges(ocrText, const []);
+        if (ocrCharges > 0) charges = ocrCharges;
+      }
 
       if (baseAmount <= 0 && totalAmount > 0) {
         baseAmount = (charges > 0 && totalAmount > charges)
