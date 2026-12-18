@@ -125,8 +125,8 @@ class UpiImageExtractorService {
     final mimeType = _detectImageMimeType(bytes, imagePath);
     final base64Image = base64Encode(bytes);
 
-    // Run ML Kit OCR in parallel so text-model / fallback has zero extra delay.
-    final ocrFuture = _recognizeSpatialText(imagePath).catchError((_) => '');
+    // Run local ML Kit OCR in parallel so text-model / fallback has zero extra delay.
+    final ocrFuture = _recognizeLocalText(imagePath).catchError((_) => '');
 
     final storage = StorageService.instance;
     final activePurposeMappings =
@@ -625,55 +625,14 @@ $accountHint$ocrSection
     return (data: null, error: lastError);
   }
 
-  /// Extracts text via ML Kit and sorts lines by (top Y, left X) so multi-column
-  /// UPI receipts stay aligned when fed to the AI text fallback.
-  static Future<String> _recognizeSpatialText(String imagePath) async {
+  /// Extracts raw text using standard on-device Google ML Kit OCR
+  /// (matching `upi_extractor`'s `UpiExtractorService`).
+  static Future<String> _recognizeLocalText(String imagePath) async {
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
       final inputImage = InputImage.fromFilePath(imagePath);
       final recognized = await recognizer.processImage(inputImage);
-      final lines = <TextLine>[];
-      for (final block in recognized.blocks) {
-        lines.addAll(block.lines);
-      }
-      if (lines.isEmpty) return recognized.text;
-
-      lines.sort((a, b) {
-        final ay = a.boundingBox.top;
-        final by = b.boundingBox.top;
-        if ((ay - by).abs() <= 14) {
-          return a.boundingBox.left.compareTo(b.boundingBox.left);
-        }
-        return ay.compareTo(by);
-      });
-
-      final rows = <List<TextLine>>[];
-      for (final line in lines) {
-        if (rows.isEmpty) {
-          rows.add([line]);
-        } else {
-          final lastY = rows.last.first.boundingBox.top;
-          if ((line.boundingBox.top - lastY).abs() <= 14) {
-            rows.last.add(line);
-          } else {
-            rows.add([line]);
-          }
-        }
-      }
-
-      final buffer = StringBuffer();
-      for (final row in rows) {
-        row.sort((a, b) => a.boundingBox.left.compareTo(b.boundingBox.left));
-        final joined = row
-            .map((l) => l.text.trim())
-            .where((t) => t.isNotEmpty)
-            .join(' ');
-        if (joined.isNotEmpty) {
-          buffer.writeln(joined);
-        }
-      }
-      final spatial = buffer.toString().trim();
-      return spatial.isNotEmpty ? spatial : recognized.text;
+      return recognized.text;
     } finally {
       await recognizer.close();
     }
