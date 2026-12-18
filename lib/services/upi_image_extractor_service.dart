@@ -1013,9 +1013,9 @@ $accountHint$ocrSection
     return null;
   }
 
-  /// If [value] starts with '7' (e.g. 750) AND [ocrText] contains the stripped
-  /// value (e.g. 50) preceded by a currency symbol (₹, INR, Rs, F, ?, *, =, ~),
-  /// return the stripped value because OCR misread '₹' as '7' on another line.
+  /// If [value] starts with '7' (e.g. 750 or 760) AND [ocrText] contains the stripped
+  /// value (e.g. 50 or 60) preceded by a currency symbol OR on a masked-account /
+  /// "Debited from" line, return the stripped value because OCR misread '₹' as '7'.
   static double _reconcileLeadingSevenWithOcr(double value, String ocrText) {
     final stripped = _stripLeadingSevenIfMatches(value);
     if (stripped == null || stripped <= 0) return value;
@@ -1028,6 +1028,23 @@ $accountHint$ocrSection
       final candidate = _parseCleanAmount(m.group(1));
       if ((candidate - stripped).abs() < 0.01) {
         return stripped;
+      }
+    }
+
+    // Also check "Debited from" / masked account lines even if '₹' was dropped by OCR.
+    final lines = ocrText.replaceAll('\r', '\n').split('\n');
+    for (int i = 0; i < lines.length; i++) {
+      final l = lines[i];
+      if (l.contains('XXXXXX') || l.contains('xxxxxx') || l.toLowerCase().contains('debited from')) {
+        for (int j = i; j <= i + 1 && j < lines.length; j++) {
+          final cleaned = lines[j].replaceAll(RegExp(r'[xX*]{2,}\d*'), '');
+          for (final m in RegExp(r'\b([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)\b').allMatches(cleaned)) {
+            final candidate = _parseCleanAmount(m.group(1));
+            if ((candidate - stripped).abs() < 0.01) {
+              return stripped;
+            }
+          }
+        }
       }
     }
     return value;
@@ -1164,9 +1181,29 @@ $accountHint$ocrSection
     return val > 0 ? val : null;
   }
 
-  /// Multi-tier resilient amount extractor from `upi_extractor_service.dart`.
+  /// Multi-tier resilient amount extractor matching `upi_extractor_service.dart`
+  /// (Tier 1: Debited from / masked account line; Tier 2: currency symbols).
   static double _extractAmountMultiTier(List<String> lines, String rawText, String accDigits) {
-    // Tier 1: Look for currency symbols (including common OCR misreads of ₹: F, ?, *, =, ~)
+    // Tier 1: Look for amount on the "Debited from" or masked account line (e.g. XXXXXX9989 ₹60).
+    final debitLineIdx = lines.indexWhere((l) =>
+        l.contains('XXXXXX') ||
+        l.contains('xxxxxx') ||
+        (accDigits.isNotEmpty && l.contains(accDigits) && (l.contains('X') || l.contains('x') || l.contains('*'))));
+    if (debitLineIdx != -1) {
+      for (int i = debitLineIdx; i <= debitLineIdx + 1 && i < lines.length; i++) {
+        var cleaned = lines[i];
+        if (accDigits.isNotEmpty) cleaned = cleaned.replaceAll(accDigits, '');
+        cleaned = cleaned.replaceAll(RegExp(r'[xX*]{2,}'), '');
+        for (final m in RegExp(r'([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)').allMatches(cleaned)) {
+          final val = _parseCleanAmount(m.group(1));
+          if (val > 0 && val < 10000000) {
+            return _reconcileLeadingSevenWithOcr(val, rawText);
+          }
+        }
+      }
+    }
+
+    // Tier 2: Look for currency symbols (including common OCR misreads of ₹: F, ?, *, =, ~)
     // and pick the most frequent amount across the receipt.
     final currencyRegex = RegExp(
       r'(?:[₹\$\u20B9]|INR|Rs\.?|Re\.?|[F\?\*=\~])\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)',
@@ -1195,24 +1232,7 @@ $accountHint$ocrSection
         freq[a] = (freq[a] ?? 0) + 1;
       }
       final sorted = freq.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-      return sorted.first.key;
-    }
-
-    // Tier 2: Look for amount on the "Debited from" / masked account line.
-    final debitLineIdx = lines.indexWhere((l) =>
-        l.contains('XXXXXX') ||
-        l.contains('xxxxxx') ||
-        (accDigits.isNotEmpty && l.contains(accDigits) && (l.contains('X') || l.contains('x') || l.contains('*'))));
-    if (debitLineIdx != -1) {
-      for (int i = debitLineIdx; i <= debitLineIdx + 1 && i < lines.length; i++) {
-        var cleaned = lines[i];
-        if (accDigits.isNotEmpty) cleaned = cleaned.replaceAll(accDigits, '');
-        cleaned = cleaned.replaceAll(RegExp(r'[xX*]{2,}'), '');
-        for (final m in RegExp(r'([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)').allMatches(cleaned)) {
-          final val = _parseCleanAmount(m.group(1));
-          if (val > 0 && val < 10000000) return val;
-        }
-      }
+      return _reconcileLeadingSevenWithOcr(sorted.first.key, rawText);
     }
 
     // Tier 3: Standalone numbers on non-status lines.
