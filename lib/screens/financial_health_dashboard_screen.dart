@@ -8,6 +8,7 @@ import '../models/jar_model.dart';
 import '../models/transaction_model.dart';
 import '../services/google_auth_service.dart';
 import '../services/quick_nav_controller.dart';
+import '../services/sms_listener_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
 import '../utils/currency_formatter.dart';
@@ -28,6 +29,8 @@ class FinancialHealthDashboardScreen extends StatefulWidget {
 class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboardScreen> {
   bool _isLoading = true;
   bool _isFabExpanded = false;
+  int _draftCount = 0;
+  int _unloggedSmsCount = 0;
   FinancialHealthSummary? _healthSummary;
   FinancialHealthSummary? _fullHealthSummary;
   LiveAccountBalanceSummary? _balanceSummary;
@@ -53,6 +56,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     StorageService.instance.balanceConfigNotifier.addListener(_onExternalDataChanged);
     StorageService.instance.emiPlansNotifier.addListener(_onExternalDataChanged);
     StorageService.instance.recurringNotifier.addListener(_onExternalDataChanged);
+    StorageService.instance.formDraftsNotifier.addListener(_onExternalDataChanged);
     GoogleAuthService.instance.currentUserNotifier.addListener(_onExternalDataChanged);
     _loadHealthData();
   }
@@ -63,6 +67,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     StorageService.instance.balanceConfigNotifier.removeListener(_onExternalDataChanged);
     StorageService.instance.emiPlansNotifier.removeListener(_onExternalDataChanged);
     StorageService.instance.recurringNotifier.removeListener(_onExternalDataChanged);
+    StorageService.instance.formDraftsNotifier.removeListener(_onExternalDataChanged);
     GoogleAuthService.instance.currentUserNotifier.removeListener(_onExternalDataChanged);
     super.dispose();
   }
@@ -82,6 +87,18 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     final emiPlans = await storage.getCachedEmiPlans();
     final recurrings = await storage.getRecurringTransactions();
     final jars = await storage.getJars(includeArchived: true);
+    final drafts = await storage.getFormDrafts();
+    int unloggedSmsCount = 0;
+    try {
+      final smsService = SmsListenerService.instance;
+      if (smsService.isSupportedPlatform && await smsService.hasSmsPermission()) {
+        final smsList = await smsService.getRecentBankSms();
+        unloggedSmsCount = SmsListenerService.findUnloggedSms(
+          smsList: smsList,
+          transactions: txs,
+        ).length;
+      }
+    } catch (_) {}
 
     final fullHealth = FinancialHealthSummary.calculate(
       balanceSummary: balanceSummary,
@@ -109,6 +126,8 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
         _emiPlans = emiPlans;
         _recurrings = recurrings;
         _jars = jars;
+        _draftCount = drafts.length;
+        _unloggedSmsCount = unloggedSmsCount;
         _isLoading = false;
       });
     }
@@ -298,6 +317,10 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                if (_draftCount > 0 || _unloggedSmsCount > 0) ...[
+                                  _buildPendingActionsStrip(isDark),
+                                  const SizedBox(height: 12),
+                                ],
                                 // 1. Dual Radial Savings & Credit Telemetry Gauges (with Month Switcher - Item #30)
                                 _buildRadialTelemetryCard(isDark),
                                 const SizedBox(height: 16),
@@ -351,122 +374,80 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     QuickNavController.instance.openEntryWithDraft(draft);
   }
 
-  int get _dueAlertCount {
-    final dueBills = _balanceSummary?.totalDueBillsCount ?? 0;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dueRecs = _recurrings.where((r) => !r.isPaused && !r.nextDueDate.isAfter(today)).length;
-    return dueBills + dueRecs;
-  }
-
-  Widget _buildNotificationBellButton(bool isDark) {
-    final count = _dueAlertCount;
-    return IconButton(
-      tooltip: 'Alerts & Due Reminders',
-      onPressed: () => _showDashboardNotificationsSheet(isDark),
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(Icons.notifications_none_rounded, size: 22),
-          if (count > 0)
-            Positioned(
-              right: -4,
-              top: -4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$count',
-                  style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
-                ),
+  Widget _buildPendingActionsStrip(bool isDark) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (_draftCount > 0)
+          InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => QuickNavController.instance.openEntryWithDraft(const EntryDraft()),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.2 : 0.12),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
               ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  void _showDashboardNotificationsSheet(bool isDark) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dueBills = _balanceSummary?.dueBills ?? [];
-    final dueRecs = _recurrings.where((r) => !r.isPaused && !r.nextDueDate.isAfter(today)).toList();
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF151932) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.notifications_active_rounded, color: Color(0xFF6366F1)),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Alerts & Due Reminders',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  const Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFFD97706)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$_draftCount Saved Draft${_draftCount == 1 ? '' : 's'}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.of(ctx).pop(),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 15,
+                    color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              if (dueBills.isEmpty && dueRecs.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Center(child: Text('All caught up! No pending due bills or recurring alerts.')),
-                )
-              else ...[
-                ...dueBills.map((b) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.credit_card_rounded, color: Color(0xFFEF4444)),
-                      title: Text('${b.cardName} Bill Due', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text('Due ${DateFormat('dd MMM').format(b.dueDate)}'),
-                      trailing: Text('₹${IndianCurrency.formatSmart(b.remainingDue)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFEF4444))),
-                    )),
-                ...dueRecs.map((r) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.autorenew_rounded, color: Color(0xFF10B981)),
-                      title: Text(r.narration.isNotEmpty ? r.narration : r.purpose,
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text('Recurring (${r.frequency}) · Due ${DateFormat('dd MMM').format(r.nextDueDate)}'),
-                      trailing: Text('₹${IndianCurrency.formatSmart(r.totalAmount)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        QuickNavController.instance.openEntryWithDraft(
-                          EntryDraft(
-                            flow: r.flow,
-                            purpose: r.purpose,
-                            spentFor: r.spentFor,
-                            narration: r.narration,
-                            amount: r.totalAmount,
-                            enableRecurring: false,
-                          ),
-                        );
-                      },
-                    )),
-              ],
-            ],
+            ),
           ),
-        );
-      },
+        if (_unloggedSmsCount > 0)
+          InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => QuickNavController.instance.openEntryWithDraft(const EntryDraft()),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.22 : 0.11),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.sms_failed_rounded, size: 15, color: Color(0xFF6366F1)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$_unloggedSmsCount Unlogged SMS',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 15,
+                    color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -847,212 +828,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
         ),
       ],
-    );
-  }
-
-  // =========================================================================
-  // 2. CREDIT HEALTH & UTILIZATION CARD
-  // =========================================================================
-  Widget _buildCreditUtilizationCard(bool isDark) {
-    final h = _healthSummary!;
-    final util = h.creditUtilizationPercent;
-
-    Color statusColor;
-    String statusTitle;
-    String statusAdvice;
-
-    switch (h.creditHealthStatus) {
-      case CreditHealthStatus.excellent:
-        statusColor = const Color(0xFF10B981); // Green
-        statusTitle = 'Optimal Utilization (<30%)';
-        statusAdvice = 'Great! Your credit utilization is in the ideal zone for high credit health.';
-        break;
-      case CreditHealthStatus.moderate:
-        statusColor = const Color(0xFFF59E0B); // Amber
-        statusTitle = 'Moderate Utilization (30% - 50%)';
-        statusAdvice = 'Fair usage. Consider clearing bills to bring usage below 30% for best rating.';
-        break;
-      case CreditHealthStatus.highRisk:
-        statusColor = const Color(0xFFEF4444); // Red
-        statusTitle = 'High Utilization (>50%)';
-        statusAdvice = 'High credit line usage. Prioritize paying down balances to avoid heavy interest.';
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: glassTileDecoration(
-        context,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.credit_card_rounded, color: Color(0xFF4F46E5), size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Credit Card Utilization',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${util.toStringAsFixed(1)}%',
-                  style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Utilization Bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: (util / 100).clamp(0.0, 1.0),
-              minHeight: 10,
-              backgroundColor: Colors.grey.withValues(alpha: 0.15),
-              valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Used: ₹${IndianCurrency.format(h.totalCreditUsed)}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-              ),
-              Text(
-                'Total Limit: ₹${IndianCurrency.format(h.totalCreditLimit)}',
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Status Badge and Advice
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: statusColor.withValues(alpha: 0.2)),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.shield_outlined, color: statusColor, size: 18),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        statusTitle,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: statusColor),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        statusAdvice,
-                        style: TextStyle(fontSize: 10, color: isDark ? Colors.white70 : Colors.black87),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // =========================================================================
-  // 0. MONTH SWITCHER BAR
-  // =========================================================================
-  Widget _buildMonthSwitcherBar(bool isDark) {
-    final nowMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
-    final isCurrent = _selectedMonth.year == nowMonth.year && _selectedMonth.month == nowMonth.month;
-    final prevMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1, 1);
-    final nextMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1, 1);
-    final h = _healthSummary!;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.14)),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.chevron_left_rounded),
-            onPressed: () => _changeMonth(prevMonth),
-          ),
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => _pickMonthDialog(isDark),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.calendar_month_rounded, size: 16, color: Color(0xFF6366F1)),
-                        const SizedBox(width: 6),
-                        Text(
-                          DateFormat('MMMM yyyy').format(_selectedMonth),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Colors.grey),
-                      ],
-                    ),
-                    Text(
-                      '${h.selectedMonthTxCount} transactions',
-                      style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (!isCurrent)
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () => _changeMonth(nowMonth),
-              child: const Text(
-                'Today',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
-              ),
-            ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.chevron_right_rounded),
-            onPressed: isCurrent ? null : () => _changeMonth(nextMonth),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1614,6 +1389,66 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     ];
   }
 
+  List<_PieChartSlice> _groupSmallSlicesForChart(
+    List<_PieChartSlice> slices,
+    double total,
+  ) {
+    if (slices.length <= 5 || total <= 0) return slices;
+    final major = <_PieChartSlice>[];
+    double minorSum = 0.0;
+    int minorCount = 0;
+    for (final s in slices) {
+      if ((s.value / total) >= 0.02 || major.length < 4) {
+        major.add(s);
+      } else {
+        minorSum += s.value;
+        minorCount++;
+      }
+    }
+    if (minorCount == 1) {
+      return slices;
+    }
+    if (minorSum > 0) {
+      major.add(
+        _PieChartSlice(
+          label: 'Others ($minorCount)',
+          value: minorSum,
+          color: Colors.grey.shade400,
+        ),
+      );
+    }
+    return major;
+  }
+
+  int? _hitTestPieSlice(
+    Offset localPos,
+    Size size,
+    List<_PieChartSlice> slices,
+    double total,
+  ) {
+    if (total <= 0 || slices.isEmpty) return null;
+    final center = Offset(size.width / 2, size.height / 2);
+    final outerR = math.min(size.width, size.height) / 2;
+    final innerR = outerR * 0.56;
+    final dx = localPos.dx - center.dx;
+    final dy = localPos.dy - center.dy;
+    final dist = math.sqrt(dx * dx + dy * dy);
+    if (dist < innerR || dist > outerR) return null;
+
+    var angle = math.atan2(dy, dx) + math.pi / 2;
+    if (angle < 0) angle += 2 * math.pi;
+
+    double accum = 0.0;
+    for (int i = 0; i < slices.length; i++) {
+      final sweep = (slices[i].value / total) * 2 * math.pi;
+      if (angle >= accum && angle <= accum + sweep) {
+        return i;
+      }
+      accum += sweep;
+    }
+    return null;
+  }
+
   void _showPieChartModal({
     required String title,
     required List<_PieChartSlice> slices,
@@ -1621,122 +1456,219 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     required bool isDark,
     required void Function(String label) onSliceTap,
   }) {
+    final chartSlices = _groupSmallSlicesForChart(slices, total);
+    final chartTotal = chartSlices.fold<double>(0.0, (s, e) => s + e.value);
+    final effectiveTotal = total > 0 ? total : chartTotal;
+    final holeColor = isDark ? const Color(0xFF151932) : Colors.white;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: isDark ? const Color(0xFF151932) : Colors.white,
+      backgroundColor: holeColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetCtx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
+        int? selectedIdx;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final selectedSlice =
+                (selectedIdx != null && selectedIdx! < chartSlices.length)
+                    ? chartSlices[selectedIdx!]
+                    : null;
+            final centerTitle = selectedSlice?.label ?? 'Total';
+            final centerAmount = selectedSlice?.value ?? effectiveTotal;
+            final centerPct = (selectedSlice != null && effectiveTotal > 0)
+                ? '${((selectedSlice.value / effectiveTotal) * 100).toStringAsFixed(1)}%'
+                : '${slices.length} items';
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        Text(
+                          '₹${IndianCurrency.format(effectiveTotal)}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF6366F1),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    GestureDetector(
+                      onTapDown: (details) {
+                        final hit = _hitTestPieSlice(
+                          details.localPosition,
+                          const Size(204, 204),
+                          chartSlices,
+                          chartTotal,
+                        );
+                        setModalState(() {
+                          if (hit == null || hit == selectedIdx) {
+                            selectedIdx = null;
+                          } else {
+                            selectedIdx = hit;
+                          }
+                        });
+                      },
+                      child: SizedBox(
+                        width: 204,
+                        height: 204,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            CustomPaint(
+                              size: const Size(204, 204),
+                              painter: _PieChartPainter(
+                                slices: chartSlices,
+                                dividerColor: holeColor,
+                                holeColor: holeColor,
+                                innerRadiusRatio: 0.56,
+                                selectedIndex: selectedIdx,
+                              ),
+                            ),
+                            SizedBox(
+                              width: 96,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    centerTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '₹${IndianCurrency.format(centerAmount)}',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    centerPct,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: selectedSlice?.color ?? const Color(0xFF6366F1),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     Text(
-                      '₹${IndianCurrency.format(total)}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF6366F1),
+                      'Tap a slice to inspect · Tap a row to view transactions',
+                      style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
+                    ),
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.of(sheetCtx).size.height * 0.34,
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: slices.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, idx) {
+                          final s = slices[idx];
+                          final pct = effectiveTotal > 0 ? (s.value / effectiveTotal) * 100 : 0.0;
+                          final isHighlighted = selectedSlice?.label == s.label;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () {
+                              Navigator.of(sheetCtx).pop();
+                              onSliceTap(s.label);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: isHighlighted
+                                    ? s.color.withValues(alpha: 0.14)
+                                    : (isDark ? const Color(0xFF1E2448) : const Color(0xFFF8FAFC)),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isHighlighted
+                                      ? s.color.withValues(alpha: 0.6)
+                                      : Colors.grey.withValues(alpha: 0.14),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 11,
+                                    height: 11,
+                                    decoration: BoxDecoration(
+                                      color: s.color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      s.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${pct.toStringAsFixed(1)}%',
+                                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    '₹${IndianCurrency.format(s.value)}',
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: 196,
-                  height: 196,
-                  child: CustomPaint(
-                    painter: _PieChartPainter(
-                      slices: slices,
-                      dividerColor: isDark ? const Color(0xFF151932) : Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(sheetCtx).size.height * 0.36,
-                  ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: slices.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (_, idx) {
-                      final s = slices[idx];
-                      final pct = total > 0 ? (s.value / total) * 100 : 0.0;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          Navigator.of(sheetCtx).pop();
-                          onSliceTap(s.label);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E2448) : const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.grey.withValues(alpha: 0.14)),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 11,
-                                height: 11,
-                                decoration: BoxDecoration(
-                                  color: s.color,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  s.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${pct.toStringAsFixed(1)}%',
-                                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                '₹${IndianCurrency.format(s.value)}',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );
@@ -1748,6 +1680,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     required bool isDark,
     required String modalTitle,
     required void Function(String label) onSliceTap,
+    Map<String, double>? budgets,
   }) {
     final visibleSlices = allSlices.take(5).toList();
     final remaining = allSlices.skip(5).fold<double>(0.0, (s, e) => s + e.value);
@@ -1762,6 +1695,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     ];
     final chartTotal = chartSlices.fold<double>(0.0, (s, e) => s + e.value);
     final effectiveTotal = total > 0 ? total : chartTotal;
+    final cardHoleColor = isDark ? const Color(0xFF1E1E2E) : Colors.white;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -1777,11 +1711,35 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           child: SizedBox(
             width: 118,
             height: 118,
-            child: CustomPaint(
-              painter: _PieChartPainter(
-                slices: chartSlices,
-                dividerColor: isDark ? const Color(0xFF1E1E2E) : Colors.white,
-              ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  size: const Size(118, 118),
+                  painter: _PieChartPainter(
+                    slices: chartSlices,
+                    dividerColor: cardHoleColor,
+                    holeColor: cardHoleColor,
+                    innerRadiusRatio: 0.54,
+                  ),
+                ),
+                SizedBox(
+                  width: 58,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${allSlices.length}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                      ),
+                      Text(
+                        allSlices.length == 1 ? 'item' : 'items',
+                        style: TextStyle(fontSize: 9.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1792,6 +1750,12 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
             children: [
               ...visibleSlices.map((s) {
                 final pct = effectiveTotal > 0 ? (s.value / effectiveTotal) * 100 : 0.0;
+                final budgetLimit = budgets?[s.label] ?? 0.0;
+                final hasBudget = budgetLimit > 0;
+                final budgetPct = hasBudget ? (s.value / budgetLimit) * 100 : 0.0;
+                final budgetColor = budgetPct >= 100
+                    ? const Color(0xFFEF4444)
+                    : (budgetPct >= 80 ? const Color(0xFFF59E0B) : const Color(0xFF10B981));
                 return InkWell(
                   borderRadius: BorderRadius.circular(8),
                   onTap: () => onSliceTap(s.label),
@@ -1809,11 +1773,35 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                         ),
                         const SizedBox(width: 7),
                         Expanded(
-                          child: Text(
-                            s.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  s.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                              if (hasBudget) ...[
+                                const SizedBox(width: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: budgetColor.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  child: Text(
+                                    '${budgetPct.toStringAsFixed(0)}% B',
+                                    style: TextStyle(
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: budgetColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -2378,115 +2366,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
   // =========================================================================
   // 4. ASSET ALLOCATION BREAKDOWN
   // =========================================================================
-  Widget _buildAssetAllocationCard(bool isDark) {
-    final h = _healthSummary!;
-    final total = h.totalLiquidAssets;
-
-    final bankPct = total > 0 ? (h.totalBankBalance / total) : 0.0;
-    final cashPct = total > 0 ? (h.totalCashInHand / total) : 0.0;
-    final walletPct = total > 0 ? (h.totalWalletBalance / total) : 0.0;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: glassTileDecoration(
-        context,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Liquid Asset Allocation',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 14),
-
-          // Stacked Segmented Allocation Bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              height: 14,
-              child: Row(
-                children: [
-                  if (bankPct > 0)
-                    Expanded(
-                      flex: (bankPct * 100).round().clamp(1, 100),
-                      child: Container(color: const Color(0xFF3B82F6)),
-                    ),
-                  if (cashPct > 0)
-                    Expanded(
-                      flex: (cashPct * 100).round().clamp(1, 100),
-                      child: Container(color: const Color(0xFF10B981)),
-                    ),
-                  if (walletPct > 0)
-                    Expanded(
-                      flex: (walletPct * 100).round().clamp(1, 100),
-                      child: Container(color: const Color(0xFF8B5CF6)),
-                    ),
-                  if (total <= 0)
-                    Expanded(
-                      child: Container(color: Colors.grey.withValues(alpha: 0.2)),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Legend
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildAllocationLegend(
-                color: const Color(0xFF3B82F6),
-                title: 'Banks',
-                pct: '${(bankPct * 100).toStringAsFixed(1)}%',
-                amount: '₹${IndianCurrency.format(h.totalBankBalance)}',
-              ),
-              _buildAllocationLegend(
-                color: const Color(0xFF10B981),
-                title: 'Cash',
-                pct: '${(cashPct * 100).toStringAsFixed(1)}%',
-                amount: '₹${IndianCurrency.format(h.totalCashInHand)}',
-              ),
-              _buildAllocationLegend(
-                color: const Color(0xFF8B5CF6),
-                title: 'Wallets',
-                pct: '${(walletPct * 100).toStringAsFixed(1)}%',
-                amount: '₹${IndianCurrency.format(h.totalWalletBalance)}',
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAllocationLegend({
-    required Color color,
-    required String title,
-    required String pct,
-    required String amount,
-  }) {
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('$title ($pct)', style: const TextStyle(fontSize: 10, color: Colors.grey)),
-            Text(amount, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-          ],
-        ),
-      ],
-    );
-  }
-
   // =========================================================================
   // 5. MONTHLY TOP SPENDING PURPOSES
   // =========================================================================
@@ -2551,150 +2430,8 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
               isDark: isDark,
               modalTitle: title,
               onSliceTap: (purpose) => _openFilteredHistory(purpose: purpose),
+              budgets: _budgets,
             ),
-        ],
-      ),
-    );
-  }
-
-  // =========================================================================
-  // 6. CREDIT CARDS & DUES STATUS MATRIX
-  // =========================================================================
-  Widget _buildCreditCardsStatusCard(bool isDark) {
-    final h = _healthSummary!;
-    final cards = h.creditCardSummaries;
-
-    if (cards.isEmpty) return const SizedBox.shrink();
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: glassTileDecoration(
-        context,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Credit Cards & Outstanding Dues',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-              ),
-              if (h.totalCreditCardDues > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Due: ₹${IndianCurrency.format(h.totalCreditCardDues)}',
-                    style: const TextStyle(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ...cards.map((c) {
-            final dueBill = h.dueBills.where((b) => b.cardName == c.cardName).toList();
-            final hasDue = dueBill.isNotEmpty && dueBill.first.remainingDue > 0;
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF252636) : const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: hasDue ? Colors.red.withValues(alpha: 0.3) : Colors.grey.withValues(alpha: 0.1)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF4F46E5).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.credit_card_rounded, color: Color(0xFF4F46E5), size: 18),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(c.cardName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                            if (c.isShared) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Colors.indigo.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  c.sharedGroupName ?? 'Shared',
-                                  style: const TextStyle(fontSize: 9, color: Colors.indigo, fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${c.isShared ? 'Available: ₹${IndianCurrency.format(c.availableLimit)} of ₹${IndianCurrency.format(c.totalLimit)} • Card Used: ₹${IndianCurrency.format(c.usedLimit)}' : 'Available: ₹${IndianCurrency.format(c.availableLimit)} of ₹${IndianCurrency.format(c.totalLimit)}'}${c.interestFreeDays != null ? ' • ${c.interestFreeDays}d free' : ''}',
-                          style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (hasDue)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              '₹${IndianCurrency.format(dueBill.first.remainingDue)}',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.red),
-                            ),
-                            Text(
-                              'Due ${DateFormat('dd MMM').format(dueBill.first.dueDate)}',
-                              style: TextStyle(fontSize: 9, color: Colors.red.shade400, fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 6),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => _openCardBillPay(c.cardName, dueBill.first.remainingDue),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF6366F1).withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'Pay',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    const Text(
-                      'No Due',
-                      style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.bold),
-                    ),
-                ],
-              ),
-            );
-          }),
         ],
       ),
     );
@@ -3217,10 +2954,16 @@ class _PieChartSlice {
 class _PieChartPainter extends CustomPainter {
   final List<_PieChartSlice> slices;
   final Color dividerColor;
+  final Color holeColor;
+  final double innerRadiusRatio;
+  final int? selectedIndex;
 
   _PieChartPainter({
     required this.slices,
     required this.dividerColor,
+    required this.holeColor,
+    this.innerRadiusRatio = 0.54,
+    this.selectedIndex,
   });
 
   @override
@@ -3229,11 +2972,13 @@ class _PieChartPainter extends CustomPainter {
     if (total <= 0 || slices.isEmpty) return;
 
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
+    final baseRadius = (math.min(size.width, size.height) / 2) - 4;
+    final innerRadius = baseRadius * innerRadiusRatio;
 
     if (slices.length == 1) {
-      canvas.drawCircle(center, radius, Paint()..color = slices.first.color);
+      final r = selectedIndex == 0 ? baseRadius + 4 : baseRadius;
+      canvas.drawCircle(center, r, Paint()..color = slices.first.color);
+      canvas.drawCircle(center, innerRadius, Paint()..color = holeColor);
       return;
     }
 
@@ -3241,12 +2986,18 @@ class _PieChartPainter extends CustomPainter {
     final angles = <double>[];
 
     // 1. Draw all filled slices first so thin slivers are never covered by strokes
-    for (final s in slices) {
+    for (int i = 0; i < slices.length; i++) {
+      final s = slices[i];
       final sweepAngle = (s.value / total) * 2 * math.pi;
       if (sweepAngle <= 0) continue;
       angles.add(startAngle);
+      final isSel = selectedIndex == i;
+      final r = isSel ? baseRadius + 4 : baseRadius;
+      final rect = Rect.fromCircle(center: center, radius: r);
       final fillPaint = Paint()
-        ..color = s.color
+        ..color = (selectedIndex != null && !isSel)
+            ? s.color.withValues(alpha: 0.45)
+            : s.color
         ..style = PaintingStyle.fill;
       canvas.drawArc(rect, startAngle, sweepAngle, true, fillPaint);
       startAngle += sweepAngle;
@@ -3264,15 +3015,22 @@ class _PieChartPainter extends CustomPainter {
       final nextA = (i + 1 < angles.length) ? angles[i + 1] : (-math.pi / 2 + 2 * math.pi);
       if ((nextA - a) < 0.07) continue;
       final edge = Offset(
-        center.dx + radius * math.cos(a),
-        center.dy + radius * math.sin(a),
+        center.dx + (baseRadius + 4) * math.cos(a),
+        center.dy + (baseRadius + 4) * math.sin(a),
       );
       canvas.drawLine(center, edge, dividerPaint);
     }
+
+    // 3. Punch out the center donut hole
+    canvas.drawCircle(center, innerRadius, Paint()..color = holeColor);
   }
 
   @override
   bool shouldRepaint(covariant _PieChartPainter oldDelegate) {
-    return oldDelegate.slices != slices || oldDelegate.dividerColor != dividerColor;
+    return oldDelegate.slices != slices ||
+        oldDelegate.dividerColor != dividerColor ||
+        oldDelegate.holeColor != holeColor ||
+        oldDelegate.innerRadiusRatio != innerRadiusRatio ||
+        oldDelegate.selectedIndex != selectedIndex;
   }
 }
