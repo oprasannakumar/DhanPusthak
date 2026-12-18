@@ -139,35 +139,39 @@ class UpiImageExtractorService {
 
     String? lastError;
 
-    Future<UpiExtractedData?> tryGroqPipeline() async {
+    Future<UpiExtractedData?> tryGroqPipeline({bool allowSuspectLeadingSeven = true}) async {
       if (grokKey.isEmpty) return null;
       final grokModel = savedGrokModel.isNotEmpty
           ? savedGrokModel
           : AiTransactionService.grokModelName;
-      onModelChange?.call(grokModel);
 
-      // Exact upi_extractor GroqService flow:
-      // Attempt 1: Try multimodal Vision with the user's exact selected model.
-      final visionPrompt = _buildExtractionPrompt(
-        availablePurposes: availablePurposes,
-        knownAccounts: knownAccounts,
-      );
-      final visionRes = await _callOpenAiVision(
-        apiKey: grokKey,
-        model: grokModel,
-        prompt: visionPrompt,
-        base64Image: base64Image,
-        mimeType: mimeType,
-        accountMappings: accountMappings,
-        availablePurposes: availablePurposes,
-        knownAccounts: knownAccounts,
-      );
-      if (visionRes.data != null && visionRes.data!.amount > 0) {
-        return _applyPurposeMapping(visionRes.data!, activePurposeMappings, availablePurposes);
+      // Attempt 1: Try Vision AI (user's model if vision-capable, else provider's vision model)
+      // so the model sees '₹60' directly in the image instead of OCR's '₹'->'7' misread.
+      final visionCandidates = _visionModelsForOpenAi(grokKey, grokModel);
+      for (final vModel in visionCandidates) {
+        onModelChange?.call(vModel);
+        final visionPrompt = _buildExtractionPrompt(
+          availablePurposes: availablePurposes,
+          knownAccounts: knownAccounts,
+        );
+        final visionRes = await _callOpenAiVision(
+          apiKey: grokKey,
+          model: vModel,
+          prompt: visionPrompt,
+          base64Image: base64Image,
+          mimeType: mimeType,
+          accountMappings: accountMappings,
+          availablePurposes: availablePurposes,
+          knownAccounts: knownAccounts,
+        );
+        if (visionRes.data != null && visionRes.data!.amount > 0) {
+          return _applyPurposeMapping(visionRes.data!, activePurposeMappings, availablePurposes);
+        }
+        lastError = visionRes.error ?? lastError;
       }
-      lastError = visionRes.error ?? lastError;
 
-      // Attempt 2: Immediately fall back to OCR text -> user's exact selected model.
+      // Attempt 2: Fall back to OCR text -> user's exact selected model.
+      onModelChange?.call(grokModel);
       final ocrText = await ocrFuture;
       if (ocrText.trim().isNotEmpty) {
         final textPrompt = _buildExtractionPrompt(
@@ -185,7 +189,12 @@ class UpiImageExtractorService {
           knownAccounts: knownAccounts,
         );
         if (textRes.data != null && textRes.data!.amount > 0) {
-          return _applyPurposeMapping(textRes.data!, activePurposeMappings, availablePurposes);
+          final resolved = _applyPurposeMapping(textRes.data!, activePurposeMappings, availablePurposes);
+          final startsWithSeven = _stripLeadingSevenIfMatches(resolved.amount) != null;
+          if (!allowSuspectLeadingSeven && startsWithSeven && geminiKey.isNotEmpty) {
+            return null;
+          }
+          return resolved;
         }
         lastError = textRes.error ?? lastError;
       }
@@ -258,10 +267,14 @@ class UpiImageExtractorService {
       final groqRes = await tryGroqPipeline();
       if (groqRes != null) return groqRes;
     } else if (engineMode != 'local') {
-      final groqRes = await tryGroqPipeline();
+      final groqRes = await tryGroqPipeline(allowSuspectLeadingSeven: false);
       if (groqRes != null) return groqRes;
       final gemRes = await tryGeminiPipeline();
       if (gemRes != null) return gemRes;
+      if (geminiKey.isNotEmpty) {
+        final groqRetry = await tryGroqPipeline(allowSuspectLeadingSeven: true);
+        if (groqRetry != null) return groqRetry;
+      }
     }
 
     // 3. Fallback 2: Deterministic on-device OCR parser.
