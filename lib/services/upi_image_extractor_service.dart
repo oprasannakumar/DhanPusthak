@@ -368,6 +368,7 @@ Extract the transaction details into STRICT JSON only (no markdown, no explanati
   "msg": "Payment message, bill title, or note (e.g. 'Electricity bill paid', 'advance salary') or null",
   "amount": 0.0,
   "charges": 0.0,
+  "total_amount": 0.0,
   "direction": "OUT" if paid/debited else "IN",
   "mode": "UPI | Credit Card | Wallet | Bank",
   "account_digits": "last 2 to 4 digits (or bank/card name) of debited/credited account, e.g. 9989 or 49",
