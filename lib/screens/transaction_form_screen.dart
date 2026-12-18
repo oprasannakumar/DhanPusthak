@@ -120,6 +120,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   // Split Mode State
   bool _isSplitModeEnabled = false;
   bool get _isSplitMode => _isSplitModeEnabled && _selectedSpentFor == 'Split';
+  bool get _hasZeroPersonalShareInSplit =>
+      _isSplitMode &&
+      _splitRecipients
+              .where((r) => r.isPersonal)
+              .fold<double>(0.0, (sum, r) => sum + r.amount) <=
+          0.0;
   String _splitType = 'Value'; // 'Value' or 'Percentage'
   final List<SplitRecipient> _splitRecipients = [];
   Timer? _narrationDebounce;
@@ -344,7 +350,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       customMonths: _customMonths,
       customDays: _customDays,
       isJarSectionEnabled: _isJarSectionEnabled,
-      excludeFromMonthly: _excludeFromMonthly,
+      excludeFromMonthly: _hasZeroPersonalShareInSplit ? true : _excludeFromMonthly,
       breakdowns: _breakdowns
           .map((b) => PaymentBreakdown.fromJson(b.toJson()))
           .toList(),
@@ -3958,7 +3964,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       jarAllocations: validJarAllocations,
       settledReferenceId: _refundMatchedOriginalTx?.referenceId ?? _editingSettledReferenceId,
       settledByReferenceId: _editingSettledByReferenceId,
-      excludeFromMonthly: _excludeFromMonthly,
+      excludeFromMonthly: _hasZeroPersonalShareInSplit ? true : _excludeFromMonthly,
     );
 
     await _storage.saveTransaction(transaction);
@@ -7980,7 +7986,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                               },
                             ),
 
-                            if (!_isSelfTransferMode) ...[
+                            if (!_isSelfTransferMode && !_hasZeroPersonalShareInSplit) ...[
                               GlassContainer(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                 borderRadius: BorderRadius.circular(16),
