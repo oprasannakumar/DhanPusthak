@@ -131,6 +131,7 @@ class UpiImageExtractorService {
     final storage = StorageService.instance;
     final activePurposeMappings =
         purposeMappings.isNotEmpty ? purposeMappings : await storage.getPurposeMappings();
+    final engineMode = await storage.getExtractionEngineMode();
     final grokKey = (await storage.getGrokApiKey())?.trim() ?? '';
     final geminiKey = (await storage.getGeminiApiKey())?.trim() ?? '';
     final savedGrokModel = (await storage.getSelectedGrokModel())?.trim() ?? '';
@@ -138,73 +139,71 @@ class UpiImageExtractorService {
 
     String? lastError;
 
-    // 1. Primary: Vision AI using user-selected vision model or provider's vision model,
-    //    then OCR + user-selected text model (e.g. qwen/qwen3.8-27b).
-    if (grokKey.isNotEmpty) {
-      final visionModels = _visionModelsForOpenAi(grokKey, savedGrokModel);
-      for (final vModel in visionModels) {
-        onModelChange?.call(vModel);
-        final prompt = _buildExtractionPrompt(
-          availablePurposes: availablePurposes,
-          knownAccounts: knownAccounts,
-        );
-        final res = await _callOpenAiVision(
-          apiKey: grokKey,
-          model: vModel,
-          prompt: prompt,
-          base64Image: base64Image,
-          mimeType: mimeType,
-          accountMappings: accountMappings,
-          availablePurposes: availablePurposes,
-          knownAccounts: knownAccounts,
-        );
-        if (res.data != null && res.data!.amount > 0) {
-          return _applyPurposeMapping(res.data!, activePurposeMappings, availablePurposes);
-        }
-        lastError = res.error ?? lastError;
-      }
-
-      // If Vision AI failed or wasn't available, feed parallel OCR text to the selected model.
+    Future<UpiExtractedData?> tryGroqPipeline() async {
+      if (grokKey.isEmpty) return null;
       final grokModel = savedGrokModel.isNotEmpty
           ? savedGrokModel
           : AiTransactionService.grokModelName;
       onModelChange?.call(grokModel);
+
+      // Exact upi_extractor GroqService flow:
+      // Attempt 1: Try multimodal Vision with the user's exact selected model.
+      final visionPrompt = _buildExtractionPrompt(
+        availablePurposes: availablePurposes,
+        knownAccounts: knownAccounts,
+      );
+      final visionRes = await _callOpenAiVision(
+        apiKey: grokKey,
+        model: grokModel,
+        prompt: visionPrompt,
+        base64Image: base64Image,
+        mimeType: mimeType,
+        accountMappings: accountMappings,
+        availablePurposes: availablePurposes,
+        knownAccounts: knownAccounts,
+      );
+      if (visionRes.data != null && visionRes.data!.amount > 0) {
+        return _applyPurposeMapping(visionRes.data!, activePurposeMappings, availablePurposes);
+      }
+      lastError = visionRes.error ?? lastError;
+
+      // Attempt 2: Immediately fall back to OCR text -> user's exact selected model.
       final ocrText = await ocrFuture;
       if (ocrText.trim().isNotEmpty) {
-        final prompt = _buildExtractionPrompt(
+        final textPrompt = _buildExtractionPrompt(
           availablePurposes: availablePurposes,
           knownAccounts: knownAccounts,
           ocrText: ocrText,
         );
-        final res = await _callOpenAiText(
+        final textRes = await _callOpenAiText(
           apiKey: grokKey,
           model: grokModel,
-          prompt: prompt,
+          prompt: textPrompt,
           ocrText: ocrText,
           accountMappings: accountMappings,
           availablePurposes: availablePurposes,
           knownAccounts: knownAccounts,
         );
-        if (res.data != null && res.data!.amount > 0) {
-          return _applyPurposeMapping(res.data!, activePurposeMappings, availablePurposes);
+        if (textRes.data != null && textRes.data!.amount > 0) {
+          return _applyPurposeMapping(textRes.data!, activePurposeMappings, availablePurposes);
         }
-        lastError = res.error ?? lastError;
+        lastError = textRes.error ?? lastError;
       }
+      return null;
     }
 
-    // 2. Fallback 1: User-selected Gemini model, with automatic fallback to
-    //    gemini-2.5-flash / gemini-2.0-flash (Vision first, then OCR+Text).
-    if (geminiKey.isNotEmpty) {
+    Future<UpiExtractedData?> tryGeminiPipeline() async {
+      if (geminiKey.isEmpty) return null;
+      final rawModel = savedGeminiModel.isNotEmpty
+          ? savedGeminiModel
+          : AiTransactionService.geminiModelName;
+      final primaryModel = _normalizeGeminiModelName(rawModel);
       final geminiModels = <String>[
-        if (savedGeminiModel.isNotEmpty) savedGeminiModel,
-        AiTransactionService.geminiModelName,
-        'gemini-2.5-flash',
-        'gemini-2.0-flash',
+        primaryModel,
+        if (primaryModel != 'gemini-2.5-flash') 'gemini-2.5-flash',
       ];
-      final seenGemini = <String>{};
-      final uniqueGeminiModels = geminiModels.where((m) => m.isNotEmpty && seenGemini.add(m)).toList();
 
-      for (final gModel in uniqueGeminiModels) {
+      for (final gModel in geminiModels) {
         onModelChange?.call(gModel);
         final prompt = _buildExtractionPrompt(
           availablePurposes: availablePurposes,
@@ -233,7 +232,7 @@ class UpiImageExtractorService {
           knownAccounts: knownAccounts,
           ocrText: ocrText,
         );
-        for (final gModel in uniqueGeminiModels) {
+        for (final gModel in geminiModels) {
           onModelChange?.call(gModel);
           final res = await _callGeminiText(
             apiKey: geminiKey,
@@ -250,6 +249,19 @@ class UpiImageExtractorService {
           lastError = res.error ?? lastError;
         }
       }
+      return null;
+    }
+
+    if (engineMode == 'gemini') {
+      final gemRes = await tryGeminiPipeline();
+      if (gemRes != null) return gemRes;
+      final groqRes = await tryGroqPipeline();
+      if (groqRes != null) return groqRes;
+    } else if (engineMode != 'local') {
+      final groqRes = await tryGroqPipeline();
+      if (groqRes != null) return groqRes;
+      final gemRes = await tryGeminiPipeline();
+      if (gemRes != null) return gemRes;
     }
 
     // 3. Fallback 2: Deterministic on-device OCR parser.
@@ -286,6 +298,15 @@ class UpiImageExtractorService {
     }
     if (path.toLowerCase().endsWith('.png')) return 'image/png';
     return 'image/jpeg';
+  }
+
+  static String _normalizeGeminiModelName(String raw) {
+    final clean = raw.trim();
+    if (clean.isEmpty) return AiTransactionService.geminiModelName;
+    if (!clean.startsWith('gemini-') && !clean.startsWith('models/')) {
+      return 'gemini-$clean';
+    }
+    return clean;
   }
 
   static bool _isLikelyVisionModel(String model) {
@@ -509,7 +530,7 @@ $accountHint$ocrSection
               ],
               'generationConfig': {
                 'temperature': 0.1,
-                'responseMimeType': 'application/json',
+                'response_mime_type': 'application/json',
               },
             }),
           )
@@ -815,7 +836,7 @@ $accountHint$ocrSection
               ],
               'generationConfig': {
                 'temperature': 0.1,
-                'responseMimeType': 'application/json',
+                'response_mime_type': 'application/json',
               },
             }),
           )

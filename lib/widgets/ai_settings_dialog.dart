@@ -16,6 +16,7 @@ Future<bool> showAiSettingsDialog(BuildContext context) async {
   final savedGeminiModel = await storage.getSelectedGeminiModel();
   final cachedGrokModels = await storage.getCachedGrokModels();
   final cachedGeminiModels = await storage.getCachedGeminiModels();
+  final savedEngineMode = await storage.getExtractionEngineMode();
 
   if (!context.mounted) return false;
 
@@ -28,6 +29,7 @@ Future<bool> showAiSettingsDialog(BuildContext context) async {
       initialGeminiModel: savedGeminiModel,
       cachedGrokModels: cachedGrokModels,
       cachedGeminiModels: cachedGeminiModels,
+      initialEngineMode: savedEngineMode,
     ),
   );
   return saved == true;
@@ -40,6 +42,7 @@ class _AiSettingsDialogContent extends StatefulWidget {
   final String? initialGeminiModel;
   final List<String> cachedGrokModels;
   final List<String> cachedGeminiModels;
+  final String initialEngineMode;
 
   const _AiSettingsDialogContent({
     required this.initialGrokKey,
@@ -48,6 +51,7 @@ class _AiSettingsDialogContent extends StatefulWidget {
     required this.initialGeminiModel,
     required this.cachedGrokModels,
     required this.cachedGeminiModels,
+    required this.initialEngineMode,
   });
 
   @override
@@ -61,6 +65,7 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
   late List<String> _geminiModels;
   late String _selectedGrokModel;
   late String _selectedGeminiModel;
+  late String _selectedEngineMode;
   bool _obscureGrok = true;
   bool _obscureGemini = true;
   bool _isTesting = false;
@@ -70,6 +75,7 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
   @override
   void initState() {
     super.initState();
+    _selectedEngineMode = widget.initialEngineMode;
     _grokController = TextEditingController(text: widget.initialGrokKey);
     _geminiController = TextEditingController(text: widget.initialGeminiKey);
 
@@ -418,6 +424,46 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
               ],
             ),
 
+            const SizedBox(height: 12),
+            Text(
+              'Primary Image Extraction Engine',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: textSecondary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                for (final opt in const [
+                  ('groq', 'Groq / Grok'),
+                  ('gemini', 'Gemini'),
+                  ('local', 'Local OCR'),
+                ])
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: opt.$1 == 'local' ? 0 : 6),
+                      child: ChoiceChip(
+                        label: Center(
+                          child: Text(
+                            opt.$2,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: _selectedEngineMode == opt.$1 ? Colors.white : textPrimary,
+                            ),
+                          ),
+                        ),
+                        selected: _selectedEngineMode == opt.$1,
+                        selectedColor: const Color(0xFF6366F1),
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _selectedEngineMode = opt.$1),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             if (_testResult != null) ...[
               const SizedBox(height: 8),
               Container(
@@ -467,6 +513,7 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
             await storage.setGeminiApiKey(_geminiController.text.trim());
             await storage.setSelectedGrokModel(_selectedGrokModel);
             await storage.setSelectedGeminiModel(_selectedGeminiModel);
+            await storage.setExtractionEngineMode(_selectedEngineMode);
             if (mounted) {
               navigator.pop(true);
             }

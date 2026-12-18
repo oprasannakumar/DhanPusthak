@@ -1851,6 +1851,7 @@ class StorageService {
   static const String _keyGeminiApiKey = 'gemini_api_key';
   static const String _keyGrokModel = 'selected_grok_model';
   static const String _keyGeminiModel = 'selected_gemini_model';
+  static const String _keyExtractionEngineMode = 'extraction_engine_mode_v1';
   static const String _keyCachedGrokModels = 'cached_grok_models';
   static const String _keyCachedGeminiModels = 'cached_gemini_models';
   String? _cachedGrokKey;
@@ -1902,6 +1903,18 @@ class StorageService {
   Future<void> setSelectedGeminiModel(String model) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyGeminiModel, model.trim());
+  }
+
+  Future<String> getExtractionEngineMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final mode = prefs.getString(_keyExtractionEngineMode)?.trim().toLowerCase();
+    if (mode == 'gemini' || mode == 'local' || mode == 'groq') return mode!;
+    return 'groq';
+  }
+
+  Future<void> setExtractionEngineMode(String mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyExtractionEngineMode, mode.trim().toLowerCase());
   }
 
   Future<List<String>> getCachedGrokModels() async {
