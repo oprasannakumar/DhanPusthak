@@ -8,7 +8,6 @@ import '../models/jar_model.dart';
 import '../models/transaction_model.dart';
 import '../services/google_auth_service.dart';
 import '../services/quick_nav_controller.dart';
-import '../services/sms_listener_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
 import '../utils/currency_formatter.dart';
@@ -29,8 +28,6 @@ class FinancialHealthDashboardScreen extends StatefulWidget {
 class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboardScreen> {
   bool _isLoading = true;
   bool _isFabExpanded = false;
-  int _draftCount = 0;
-  int _unloggedSmsCount = 0;
   FinancialHealthSummary? _healthSummary;
   FinancialHealthSummary? _fullHealthSummary;
   LiveAccountBalanceSummary? _balanceSummary;
@@ -85,18 +82,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     final emiPlans = await storage.getCachedEmiPlans();
     final recurrings = await storage.getRecurringTransactions();
     final jars = await storage.getJars(includeArchived: true);
-    final drafts = await storage.getFormDrafts();
-    int unloggedSmsCount = 0;
-    try {
-      final smsService = SmsListenerService.instance;
-      if (smsService.isSupportedPlatform && await smsService.hasSmsPermission()) {
-        final smsList = await smsService.getRecentBankSms();
-        unloggedSmsCount = SmsListenerService.findUnloggedSms(
-          smsList: smsList,
-          transactions: txs,
-        ).length;
-      }
-    } catch (_) {}
 
     final fullHealth = FinancialHealthSummary.calculate(
       balanceSummary: balanceSummary,
@@ -124,8 +109,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
         _emiPlans = emiPlans;
         _recurrings = recurrings;
         _jars = jars;
-        _draftCount = drafts.length;
-        _unloggedSmsCount = unloggedSmsCount;
         _isLoading = false;
       });
     }
@@ -315,10 +298,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (_draftCount > 0 || _unloggedSmsCount > 0) ...[
-                                  _buildPendingActionsStrip(isDark),
-                                  const SizedBox(height: 12),
-                                ],
                                 // 1. Dual Radial Savings & Credit Telemetry Gauges (with Month Switcher - Item #30)
                                 _buildRadialTelemetryCard(isDark),
                                 const SizedBox(height: 16),
@@ -370,83 +349,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
   void _launchFormFromFab(EntryDraft draft) {
     setState(() => _isFabExpanded = false);
     QuickNavController.instance.openEntryWithDraft(draft);
-  }
-
-  Widget _buildPendingActionsStrip(bool isDark) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        if (_draftCount > 0)
-          InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => QuickNavController.instance.openEntryWithDraft(const EntryDraft()),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.2 : 0.12),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFFD97706)),
-                  const SizedBox(width: 6),
-                  Text(
-                    '$_draftCount Saved Draft${_draftCount == 1 ? '' : 's'}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 15,
-                    color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (_unloggedSmsCount > 0)
-          InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => QuickNavController.instance.openEntryWithDraft(const EntryDraft()),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.22 : 0.11),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.4)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.sms_failed_rounded, size: 15, color: Color(0xFF6366F1)),
-                  const SizedBox(width: 6),
-                  Text(
-                    '$_unloggedSmsCount Unlogged SMS',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 15,
-                    color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
   }
 
   Widget _buildDashboardSpeedDialFab(bool isDark) {
