@@ -565,34 +565,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Material(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _openBalancesTab(0),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 12),
-                            SizedBox(width: 4),
-                            Text(
-                              'Balances',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Icon(Icons.chevron_right_rounded, color: Colors.white, size: 13),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ],
