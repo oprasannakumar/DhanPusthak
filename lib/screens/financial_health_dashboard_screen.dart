@@ -654,9 +654,9 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Colors.white70,
-                      fontSize: 11.5,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 1.1,
+                      letterSpacing: 0.7,
                     ),
                   ),
                 ),
@@ -3238,20 +3238,36 @@ class _PieChartPainter extends CustomPainter {
     }
 
     double startAngle = -math.pi / 2;
-    final dividerPaint = Paint()
-      ..color = dividerColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+    final angles = <double>[];
 
+    // 1. Draw all filled slices first so thin slivers are never covered by strokes
     for (final s in slices) {
       final sweepAngle = (s.value / total) * 2 * math.pi;
       if (sweepAngle <= 0) continue;
+      angles.add(startAngle);
       final fillPaint = Paint()
         ..color = s.color
         ..style = PaintingStyle.fill;
       canvas.drawArc(rect, startAngle, sweepAngle, true, fillPaint);
-      canvas.drawArc(rect, startAngle, sweepAngle, true, dividerPaint);
       startAngle += sweepAngle;
+    }
+
+    // 2. Draw crisp radial dividers only for slices wide enough to separate cleanly
+    final dividerPaint = Paint()
+      ..color = dividerColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.butt;
+
+    for (int i = 0; i < angles.length; i++) {
+      final a = angles[i];
+      final nextA = (i + 1 < angles.length) ? angles[i + 1] : (-math.pi / 2 + 2 * math.pi);
+      if ((nextA - a) < 0.07) continue;
+      final edge = Offset(
+        center.dx + radius * math.cos(a),
+        center.dy + radius * math.sin(a),
+      );
+      canvas.drawLine(center, edge, dividerPaint);
     }
   }
 
