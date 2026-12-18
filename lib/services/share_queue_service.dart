@@ -142,11 +142,45 @@ class ShareQueueService {
               ? 'Others'
               : (purposes.isNotEmpty ? purposes.first : null));
 
-      final breakdown = PaymentBreakdown(
-        paymentType: extracted.paymentType,
-        account: extracted.account ?? '',
-        amount: extracted.amount,
-      );
+      final isUpiOrCredit = extracted.paymentType.toUpperCase() == 'UPI' ||
+          extracted.paymentType.toUpperCase().contains('CREDIT');
+      final upiApp = isUpiOrCredit &&
+              extracted.app.trim().isNotEmpty &&
+              extracted.app.trim().toLowerCase() != 'null'
+          ? extracted.app.trim()
+          : null;
+
+      final List<PaymentBreakdown> breakdowns;
+      if (extracted.charges > 0) {
+        final gross = double.parse(
+          (extracted.amount + extracted.charges.abs()).toStringAsFixed(2),
+        );
+        final negCharges = -double.parse(
+          extracted.charges.abs().toStringAsFixed(2),
+        );
+        breakdowns = [
+          PaymentBreakdown(
+            paymentType: extracted.paymentType,
+            account: extracted.account ?? '',
+            upiApp: upiApp,
+            amount: gross,
+          ),
+          PaymentBreakdown(
+            paymentType: 'Charges',
+            account: 'Charges',
+            amount: negCharges,
+          ),
+        ];
+      } else {
+        breakdowns = [
+          PaymentBreakdown(
+            paymentType: extracted.paymentType,
+            account: extracted.account ?? '',
+            upiApp: upiApp,
+            amount: extracted.amount,
+          ),
+        ];
+      }
 
       final draft = SavedFormDraft(
         id: 'draft_${DateTime.now().microsecondsSinceEpoch}',
@@ -158,7 +192,7 @@ class ShareQueueService {
         narration: extracted.buildNarration(),
         flow: extracted.flow,
         purpose: purpose,
-        breakdowns: [breakdown],
+        breakdowns: breakdowns,
       );
 
       await storage.upsertFormDraft(draft);
@@ -194,13 +228,28 @@ class ShareQueueService {
             flow: p.flow,
             purpose: p.purpose,
             spentFor: p.spentFor == '__LEAVE_BLANK__' ? null : p.spentFor,
-            breakdowns: [
-              PaymentBreakdown(
-                paymentType: p.paymentType,
-                account: p.account,
-                amount: p.amount,
-              ),
-            ],
+            breakdowns: p.charges > 0
+                ? [
+                    PaymentBreakdown(
+                      paymentType: p.paymentType,
+                      account: p.account,
+                      amount: double.parse(
+                        (p.amount + p.charges.abs()).toStringAsFixed(2),
+                      ),
+                    ),
+                    PaymentBreakdown(
+                      paymentType: 'Charges',
+                      account: 'Charges',
+                      amount: -double.parse(p.charges.abs().toStringAsFixed(2)),
+                    ),
+                  ]
+                : [
+                    PaymentBreakdown(
+                      paymentType: p.paymentType,
+                      account: p.account,
+                      amount: p.amount,
+                    ),
+                  ],
           );
           await storage.upsertFormDraft(draft);
           QuickNavController.instance.notifySharedDraftReady(draft.id);
