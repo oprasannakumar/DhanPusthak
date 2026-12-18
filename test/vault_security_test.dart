@@ -99,14 +99,18 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: VaultScreen()));
     await tester.pumpAndSettle();
 
-    // Unlocked form is immediately accessible
-    expect(find.text('Open Entry'), findsWidgets);
-
-    // Open overlay Forms drawer and switch to locked form
-    await tester.tap(find.byKey(const Key('vault_side_menu_toggle')));
-    await tester.pumpAndSettle();
+    // Full-screen forms list is shown first
+    expect(find.text('Public Notes'), findsOneWidget);
     expect(find.text('Bank Logins'), findsOneWidget);
 
+    // Tap unlocked form -> immediately accessible
+    await tester.tap(find.text('Public Notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open Entry'), findsWidgets);
+
+    // Return to forms list and tap locked form
+    await tester.tap(find.byKey(const Key('vault_side_menu_toggle')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bank Logins'));
     await tester.pumpAndSettle();
     expect(find.text('Bank Logins is Locked'), findsOneWidget);
