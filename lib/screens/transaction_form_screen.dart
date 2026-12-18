@@ -260,21 +260,26 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   Future<void> _onPendingSharedDraft() async {
     final draftId = QuickNavController.instance.pendingSharedDraftId.value;
     if (draftId == null || draftId.isEmpty || !mounted) return;
+    final engineNote = QuickNavController.instance.pendingSharedDraftEngineNote;
+    final isWarn = QuickNavController.instance.pendingSharedDraftIsWarning;
+    QuickNavController.instance.pendingSharedDraftEngineNote = null;
+    QuickNavController.instance.pendingSharedDraftIsWarning = false;
     QuickNavController.instance.pendingSharedDraftId.value = null;
     final drafts = await _storage.getFormDrafts();
     final incoming = drafts.where((d) => d.id == draftId).firstOrNull;
     if (incoming == null || !mounted) return;
 
     final current = _captureCurrentFormAsDraft();
+    final noteSuffix = (engineNote != null && engineNote.isNotEmpty) ? ' ($engineNote)' : '';
     if (_editingTransactionId == null && !current.hasMeaningfulContent) {
       await _loadSavedDraftIntoForm(incoming);
       if (mounted) {
         TopIslandToast.show(
           context,
           message:
-              '✨ Extracted to Entry: ₹${IndianCurrency.formatSmart(incoming.totalAmount)}',
-          backgroundColor: const Color(0xFF10B981),
-          icon: Icons.check_circle_rounded,
+              '✨ Extracted$noteSuffix: ₹${IndianCurrency.formatSmart(incoming.totalAmount)}',
+          backgroundColor: isWarn ? const Color(0xFFF59E0B) : const Color(0xFF10B981),
+          icon: isWarn ? Icons.warning_amber_rounded : Icons.check_circle_rounded,
         );
       }
     } else {
@@ -282,8 +287,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       if (mounted) {
         TopIslandToast.show(
           context,
-          message: '📥 Shared entry saved to Drafts (${drafts.length})',
-          backgroundColor: const Color(0xFF6366F1),
+          message: '📥 Shared entry saved to Drafts (${drafts.length})$noteSuffix',
+          backgroundColor: isWarn ? const Color(0xFFF59E0B) : const Color(0xFF6366F1),
           icon: Icons.drafts_rounded,
         );
       }

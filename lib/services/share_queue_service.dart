@@ -162,7 +162,15 @@ class ShareQueueService {
       );
 
       await storage.upsertFormDraft(draft);
-      QuickNavController.instance.notifySharedDraftReady(draft.id);
+      final engineNote = (extracted.aiError != null && extracted.sourceEngine == 'On-Device OCR')
+          ? '${extracted.sourceEngine} • ${extracted.aiError}'
+          : extracted.sourceEngine;
+      final isWarn = extracted.aiError != null && extracted.sourceEngine == 'On-Device OCR';
+      QuickNavController.instance.notifySharedDraftReady(
+        draft.id,
+        engineNote: engineNote,
+        isWarning: isWarn,
+      );
     } catch (e) {
       debugPrint('ShareQueueService image error: $e');
     }
@@ -228,7 +236,10 @@ class ShareQueueService {
         ],
       );
       await storage.upsertFormDraft(draft);
-      QuickNavController.instance.notifySharedDraftReady(draft.id);
+      QuickNavController.instance.notifySharedDraftReady(
+        draft.id,
+        engineNote: aiRes.source,
+      );
     } catch (e) {
       debugPrint('ShareQueueService text error: $e');
     }

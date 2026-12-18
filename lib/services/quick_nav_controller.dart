@@ -95,8 +95,16 @@ class QuickNavController extends ChangeNotifier {
   final ValueNotifier<List<String>?> pendingSharedUpiImages = ValueNotifier<List<String>?>(null);
   final ValueNotifier<String?> pendingSharedText = ValueNotifier<String?>(null);
   final ValueNotifier<String?> pendingSharedDraftId = ValueNotifier<String?>(null);
+  String? pendingSharedDraftEngineNote;
+  bool pendingSharedDraftIsWarning = false;
 
-  void notifySharedDraftReady(String draftId) {
+  void notifySharedDraftReady(
+    String draftId, {
+    String? engineNote,
+    bool isWarning = false,
+  }) {
+    pendingSharedDraftEngineNote = engineNote;
+    pendingSharedDraftIsWarning = isWarning;
     pendingSharedDraftId.value = draftId;
     if (_currentScreen != 'Entry') {
       navigateTo('Entry');

@@ -138,21 +138,19 @@ class UpiImageExtractorService {
 
     String? lastError;
 
-    // 1. Primary: User-selected Grok/Groq/OpenAI-compatible model ONLY.
+    // 1. Primary: Vision AI using user-selected vision model or provider's vision model,
+    //    then OCR + user-selected text model (e.g. qwen/qwen3.8-27b).
     if (grokKey.isNotEmpty) {
-      final grokModel = savedGrokModel.isNotEmpty
-          ? savedGrokModel
-          : AiTransactionService.grokModelName;
-      onModelChange?.call(grokModel);
-
-      if (_isLikelyVisionModel(grokModel)) {
+      final visionModels = _visionModelsForOpenAi(grokKey, savedGrokModel);
+      for (final vModel in visionModels) {
+        onModelChange?.call(vModel);
         final prompt = _buildExtractionPrompt(
           availablePurposes: availablePurposes,
           knownAccounts: knownAccounts,
         );
         final res = await _callOpenAiVision(
           apiKey: grokKey,
-          model: grokModel,
+          model: vModel,
           prompt: prompt,
           base64Image: base64Image,
           mimeType: mimeType,
@@ -163,11 +161,14 @@ class UpiImageExtractorService {
         if (res.data != null && res.data!.amount > 0) {
           return _applyPurposeMapping(res.data!, activePurposeMappings, availablePurposes);
         }
-        lastError = res.error;
+        lastError = res.error ?? lastError;
       }
 
-      // If selected model is text-only (e.g. qwen/qwen3-32b) or vision didn't succeed,
-      // feed the parallel OCR text to the exact user-selected model.
+      // If Vision AI failed or wasn't available, feed parallel OCR text to the selected model.
+      final grokModel = savedGrokModel.isNotEmpty
+          ? savedGrokModel
+          : AiTransactionService.grokModelName;
+      onModelChange?.call(grokModel);
       final ocrText = await ocrFuture;
       if (ocrText.trim().isNotEmpty) {
         final prompt = _buildExtractionPrompt(
@@ -191,31 +192,64 @@ class UpiImageExtractorService {
       }
     }
 
-    // 2. Fallback 1: User-selected Gemini model ONLY (no hardcoded override).
+    // 2. Fallback 1: User-selected Gemini model, with automatic fallback to
+    //    gemini-2.5-flash / gemini-2.0-flash (Vision first, then OCR+Text).
     if (geminiKey.isNotEmpty) {
-      final geminiModel = savedGeminiModel.isNotEmpty
-          ? savedGeminiModel
-          : AiTransactionService.geminiModelName;
-      onModelChange?.call(geminiModel);
+      final geminiModels = <String>[
+        if (savedGeminiModel.isNotEmpty) savedGeminiModel,
+        AiTransactionService.geminiModelName,
+        'gemini-2.5-flash',
+        'gemini-2.0-flash',
+      ];
+      final seenGemini = <String>{};
+      final uniqueGeminiModels = geminiModels.where((m) => m.isNotEmpty && seenGemini.add(m)).toList();
 
-      final prompt = _buildExtractionPrompt(
-        availablePurposes: availablePurposes,
-        knownAccounts: knownAccounts,
-      );
-      final res = await _callGeminiVision(
-        apiKey: geminiKey,
-        model: geminiModel,
-        prompt: prompt,
-        base64Image: base64Image,
-        mimeType: mimeType,
-        accountMappings: accountMappings,
-        availablePurposes: availablePurposes,
-        knownAccounts: knownAccounts,
-      );
-      if (res.data != null && res.data!.amount > 0) {
-        return _applyPurposeMapping(res.data!, activePurposeMappings, availablePurposes);
+      for (final gModel in uniqueGeminiModels) {
+        onModelChange?.call(gModel);
+        final prompt = _buildExtractionPrompt(
+          availablePurposes: availablePurposes,
+          knownAccounts: knownAccounts,
+        );
+        final res = await _callGeminiVision(
+          apiKey: geminiKey,
+          model: gModel,
+          prompt: prompt,
+          base64Image: base64Image,
+          mimeType: mimeType,
+          accountMappings: accountMappings,
+          availablePurposes: availablePurposes,
+          knownAccounts: knownAccounts,
+        );
+        if (res.data != null && res.data!.amount > 0) {
+          return _applyPurposeMapping(res.data!, activePurposeMappings, availablePurposes);
+        }
+        lastError = res.error ?? lastError;
       }
-      lastError ??= res.error;
+
+      final ocrText = await ocrFuture;
+      if (ocrText.trim().isNotEmpty) {
+        final prompt = _buildExtractionPrompt(
+          availablePurposes: availablePurposes,
+          knownAccounts: knownAccounts,
+          ocrText: ocrText,
+        );
+        for (final gModel in uniqueGeminiModels) {
+          onModelChange?.call(gModel);
+          final res = await _callGeminiText(
+            apiKey: geminiKey,
+            model: gModel,
+            prompt: prompt,
+            ocrText: ocrText,
+            accountMappings: accountMappings,
+            availablePurposes: availablePurposes,
+            knownAccounts: knownAccounts,
+          );
+          if (res.data != null && res.data!.amount > 0) {
+            return _applyPurposeMapping(res.data!, activePurposeMappings, availablePurposes);
+          }
+          lastError = res.error ?? lastError;
+        }
+      }
     }
 
     // 3. Fallback 2: Deterministic on-device OCR parser.
@@ -699,49 +733,56 @@ $accountHint$ocrSection
   }) async {
     String? lastError;
     for (final endpoint in _endpointsForKey(apiKey)) {
-      try {
-        final res = await http
-            .post(
-              Uri.parse(endpoint),
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer $apiKey',
-                if (endpoint.contains('openrouter.ai')) 'HTTP-Referer': 'https://dailyfinance.app',
-                if (endpoint.contains('openrouter.ai')) 'X-Title': 'Daily Finance',
-              },
-              body: jsonEncode({
-                'model': model,
-                'messages': [
-                  {
-                    'role': 'system',
-                    'content': 'Extract structured UPI receipt fields into pure JSON only.',
-                  },
-                  {'role': 'user', 'content': prompt},
-                ],
-                'temperature': 0.1,
-                if (!endpoint.contains('openrouter.ai')) 'response_format': {'type': 'json_object'},
-              }),
-            )
-            .timeout(const Duration(seconds: 18));
+      for (final includeJsonFormat in [!endpoint.contains('openrouter.ai'), false]) {
+        if (!includeJsonFormat && endpoint.contains('openrouter.ai')) continue;
+        try {
+          final res = await http
+              .post(
+                Uri.parse(endpoint),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer $apiKey',
+                  if (endpoint.contains('openrouter.ai')) 'HTTP-Referer': 'https://dailyfinance.app',
+                  if (endpoint.contains('openrouter.ai')) 'X-Title': 'Daily Finance',
+                },
+                body: jsonEncode({
+                  'model': model,
+                  'messages': [
+                    {
+                      'role': 'system',
+                      'content': 'Extract structured UPI receipt fields into pure JSON only.',
+                    },
+                    {'role': 'user', 'content': prompt},
+                  ],
+                  'temperature': 0.1,
+                  if (includeJsonFormat) 'response_format': {'type': 'json_object'},
+                }),
+              )
+              .timeout(const Duration(seconds: 18));
 
-        if (res.statusCode == 200) {
-          final data = jsonDecode(res.body);
-          final content = data['choices']?[0]?['message']?['content']?.toString() ?? '';
-          final mapped = _mapAiJson(
-            content,
-            ocrText: ocrText,
-            accountMappings: accountMappings,
-            availablePurposes: availablePurposes,
-            knownAccounts: knownAccounts,
-            sourceEngine: 'OCR+AI ($model)',
-          );
-          if (mapped != null) return (data: mapped, error: null);
-          lastError = '$model returned invalid JSON';
-        } else {
-          lastError = '$model HTTP ${res.statusCode}';
+          if (res.statusCode == 200) {
+            final data = jsonDecode(res.body);
+            final content = data['choices']?[0]?['message']?['content']?.toString() ?? '';
+            final mapped = _mapAiJson(
+              content,
+              ocrText: ocrText,
+              accountMappings: accountMappings,
+              availablePurposes: availablePurposes,
+              knownAccounts: knownAccounts,
+              sourceEngine: 'OCR+AI ($model)',
+            );
+            if (mapped != null) return (data: mapped, error: null);
+            lastError = '$model returned invalid JSON';
+            break;
+          } else {
+            lastError = '$model HTTP ${res.statusCode}';
+            debugPrint('UPI Text OpenAI ($endpoint / $model) HTTP ${res.statusCode}: ${res.body}');
+            if (res.statusCode != 400 || !includeJsonFormat) break;
+          }
+        } catch (e) {
+          lastError = '$model error: $e';
+          break;
         }
-      } catch (e) {
-        lastError = '$model error: $e';
       }
     }
     return (data: null, error: lastError);
@@ -847,6 +888,7 @@ $accountHint$ocrSection
     if (rawContent.trim().isEmpty) return null;
     try {
       var cleaned = rawContent
+          .replaceAll(RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false), '')
           .replaceAll(RegExp(r'^```json\s*', caseSensitive: false), '')
           .replaceAll(RegExp(r'^```\s*'), '')
           .replaceAll(RegExp(r'\s*```$'), '')
