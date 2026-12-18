@@ -1237,14 +1237,15 @@ $accountHint$ocrSection
   }
 
   static double _extractCharges(String text, List<String> lines) {
-    final m = RegExp(
-      r'(?:convenience\s*fee(?:\s*\([^)]*\))?|platform\s*fee|service\s*(?:fee|charge)|charges?|surcharge|fee)\s*[:\-]?\s*[+₹\$rs.\s]*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
+    final matches = RegExp(
+      r'(?:convenience\s*fee|platform\s*fee|service\s*(?:fee|charge)|charges?|surcharge|fee)(?:\s*\([^)]*\))?\s*[:\-]?\s*[+₹\$rs.\s]*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
       caseSensitive: false,
-    ).firstMatch(text);
-    if (m != null) {
-      return _parseCleanAmount(m.group(1));
+    ).allMatches(text);
+    double sum = 0.0;
+    for (final m in matches) {
+      sum += _parseCleanAmount(m.group(1));
     }
-    return 0.0;
+    return double.parse(sum.toStringAsFixed(2));
   }
 
   static String _detectFlow(String text) {
