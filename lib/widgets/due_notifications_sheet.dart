@@ -905,16 +905,18 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                   final amtColor = isDeposit
                                       ? const Color(0xFF10B981)
                                       : const Color(0xFFEF4444);
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 10),
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: isDarkInner ? const Color(0xFF1E2342) : Colors.white,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: const Color(0xFF3B82F6).withValues(alpha: 0.4),
+                                  return GestureDetector(
+                                    onLongPress: () => _showFullSmsDialog(item, isDarkInner),
+                                    child: Container(
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: isDarkInner ? const Color(0xFF1E2342) : Colors.white,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: const Color(0xFF3B82F6).withValues(alpha: 0.4),
+                                        ),
                                       ),
-                                    ),
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
@@ -994,7 +996,8 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                         ),
                                       ],
                                     ),
-                                  );
+                                  ),
+                                );
                                 }),
                               ],
                             ],
@@ -1064,6 +1067,129 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showFullSmsDialog(UnloggedSmsTransaction item, bool isDark) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dCtx) => Dialog(
+        backgroundColor: isDark ? const Color(0xFF151932) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.sms_rounded, color: Color(0xFF6366F1), size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.sms.sender,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          DateFormat('dd MMM yyyy, hh:mm a').format(item.date),
+                          style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    onPressed: () => Navigator.of(dCtx).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxHeight: 240),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E2448) : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.grey.withValues(alpha: 0.18)),
+                ),
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    item.sms.body,
+                    style: const TextStyle(fontSize: 13.5, height: 1.5),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        side: BorderSide(color: const Color(0xFF059669).withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      icon: const Icon(Icons.check_circle_outline_rounded, size: 17, color: Color(0xFF059669)),
+                      label: const Text(
+                        'Mark Logged',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                      ),
+                      onPressed: () async {
+                        await SmsListenerService.instance.setManualStatusOverride(item.sms.uniqueKey, true);
+                        if (dCtx.mounted) Navigator.of(dCtx).pop();
+                        if (mounted) {
+                          setState(() {
+                            _unloggedSms = _unloggedSms.where((x) => x.key != item.key).toList();
+                          });
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF6366F1),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      icon: const Icon(Icons.bolt_rounded, size: 17),
+                      label: const Text('Log Now', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      onPressed: () {
+                        Navigator.of(dCtx).pop();
+                        Navigator.of(context).pop();
+                        QuickNavController.instance.openEntryWithDraft(
+                          EntryDraft(autoFillSms: item.sms.body),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

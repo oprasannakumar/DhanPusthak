@@ -2651,6 +2651,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         ? await _storage.getTransactions()
         : const <FinanceTransaction>[];
     final manualOverrides = await SmsListenerService.instance.getManualStatusOverrides();
+    final dismissedKeys = await SmsListenerService.instance.getDismissedSmsKeys();
+    recentSms = recentSms.where((m) => !dismissedKeys.contains(m.uniqueKey)).toList();
+    String smsFilter = 'All';
 
     if (!mounted) return;
     final sms = await showDialog<String>(
@@ -2703,19 +2706,70 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                         },
                       )
                     else if (recentSms.isNotEmpty) ...[
-                      Text(
-                        'Recent Bank SMS (${recentSms.length})',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey),
+                      Row(
+                        children: [
+                          Text(
+                            'Recent Bank SMS (${recentSms.length})',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey),
+                          ),
+                          const Spacer(),
+                          for (final f in const ['All', 'Not Logged', 'Logged']) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () => setLocal(() => smsFilter = f),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: smsFilter == f
+                                        ? const Color(0xFF6366F1)
+                                        : Colors.grey.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    f,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: smsFilter == f ? Colors.white : Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 6),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 190),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: recentSms.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 6),
-                          itemBuilder: (_, idx) {
-                            final m = recentSms[idx];
+                      Builder(
+                        builder: (_) {
+                          final filteredSms = recentSms.where((m) {
+                            if (smsFilter == 'All') return true;
+                            final st = manualOverrides.containsKey(m.uniqueKey)
+                                ? manualOverrides[m.uniqueKey]!
+                                : SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
+                            return smsFilter == 'Logged' ? st == true : st == false;
+                          }).toList();
+                          if (filteredSms.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: Text(
+                                  'No $smsFilter SMS found.',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                                ),
+                              ),
+                            );
+                          }
+                          return ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 190),
+                            child: ListView.separated(
+                              shrinkWrap: true,
+                              itemCount: filteredSms.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 6),
+                              itemBuilder: (_, idx) {
+                                final m = filteredSms[idx];
                             final loggedStatus = manualOverrides.containsKey(m.uniqueKey)
                                 ? manualOverrides[m.uniqueKey]!
                                 : SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
@@ -2800,6 +2854,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                         ),
                                                       ],
                                                     ),
+                                                  ),
+                                                  IconButton(
+                                                    tooltip: 'Ignore / Hide SMS',
+                                                    visualDensity: VisualDensity.compact,
+                                                    icon: Icon(Icons.visibility_off_outlined, size: 19, color: Colors.grey.shade500),
+                                                    onPressed: () async {
+                                                      await SmsListenerService.instance.dismissSmsKey(m.uniqueKey);
+                                                      recentSms.removeWhere((x) => x.uniqueKey == m.uniqueKey);
+                                                      if (dCtx.mounted) Navigator.of(dCtx).pop();
+                                                      setLocal(() {});
+                                                    },
                                                   ),
                                                   IconButton(
                                                     visualDensity: VisualDensity.compact,
@@ -2975,7 +3040,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                             );
                           },
                         ),
-                      ),
+                      );
+                    },
+                  ),
                     ],
                   ],
                 ],

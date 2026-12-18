@@ -30,6 +30,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
   bool _isFabExpanded = false;
   FinancialHealthSummary? _healthSummary;
   FinancialHealthSummary? _fullHealthSummary;
+  FinancialHealthSummary? _monthlyHealthSummary;
   LiveAccountBalanceSummary? _balanceSummary;
   List<FinanceTransaction> _transactions = [];
   List<FinanceTransaction> _monthlyTransactions = [];
@@ -89,18 +90,19 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
       jars: jars,
       selectedMonth: _selectedMonth,
     );
-    final activeTxs = _useMonthlySheet ? monthlyTxs : txs;
-    final health = FinancialHealthSummary.calculate(
+    final monthlyHealth = FinancialHealthSummary.calculate(
       balanceSummary: balanceSummary,
-      transactions: activeTxs,
+      transactions: monthlyTxs,
       jars: jars,
       selectedMonth: _selectedMonth,
     );
+    final health = _useMonthlySheet ? monthlyHealth : fullHealth;
 
     if (mounted) {
       setState(() {
         _balanceSummary = balanceSummary;
         _fullHealthSummary = fullHealth;
+        _monthlyHealthSummary = monthlyHealth;
         _healthSummary = health;
         _transactions = txs;
         _monthlyTransactions = monthlyTxs;
@@ -114,21 +116,23 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     }
   }
 
-  void _recalculateActiveHealth() {
+  void _recalculateActiveHealth({bool forceRecompute = false}) {
     if (_balanceSummary == null) return;
-    _fullHealthSummary = FinancialHealthSummary.calculate(
-      balanceSummary: _balanceSummary!,
-      transactions: _transactions,
-      jars: _jars,
-      selectedMonth: _selectedMonth,
-    );
-    final activeTxs = _useMonthlySheet ? _monthlyTransactions : _transactions;
-    _healthSummary = FinancialHealthSummary.calculate(
-      balanceSummary: _balanceSummary!,
-      transactions: activeTxs,
-      jars: _jars,
-      selectedMonth: _selectedMonth,
-    );
+    if (forceRecompute || _fullHealthSummary == null || _monthlyHealthSummary == null) {
+      _fullHealthSummary = FinancialHealthSummary.calculate(
+        balanceSummary: _balanceSummary!,
+        transactions: _transactions,
+        jars: _jars,
+        selectedMonth: _selectedMonth,
+      );
+      _monthlyHealthSummary = FinancialHealthSummary.calculate(
+        balanceSummary: _balanceSummary!,
+        transactions: _monthlyTransactions,
+        jars: _jars,
+        selectedMonth: _selectedMonth,
+      );
+    }
+    _healthSummary = _useMonthlySheet ? _monthlyHealthSummary : _fullHealthSummary;
   }
 
   void _changeMonth(DateTime targetMonth) {
@@ -138,7 +142,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
 
     setState(() {
       _selectedMonth = normalized;
-      _recalculateActiveHealth();
+      _recalculateActiveHealth(forceRecompute: true);
     });
   }
 
@@ -1247,18 +1251,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           initialStartDate: monthStart,
           initialEndDate: monthEnd,
         ),
-      ),
-    );
-  }
-
-  void _openCardBillPay(String cardName, double amount) {
-    QuickNavController.instance.openEntryWithDraft(
-      EntryDraft(
-        isSelfTransfer: true,
-        toAccount: cardName,
-        toPaymentType: 'Credit',
-        amount: amount,
-        narration: 'Cleared Card Bill',
       ),
     );
   }

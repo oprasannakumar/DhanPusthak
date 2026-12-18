@@ -217,6 +217,25 @@ class SmsListenerService {
   }
 
   static const String _manualStatusOverridesKey = 'sms_manual_status_overrides_v1';
+  static const String _dismissedSmsPrefKey = 'sms_dismissed_keys_v1';
+
+  Future<Set<String>> getDismissedSmsKeys() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return (prefs.getStringList(_dismissedSmsPrefKey) ?? const []).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> dismissSmsKey(String uniqueKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = List<String>.from(prefs.getStringList(_dismissedSmsPrefKey) ?? const []);
+    if (!list.contains(uniqueKey)) {
+      list.add(uniqueKey);
+      await prefs.setStringList(_dismissedSmsPrefKey, list);
+    }
+  }
 
   Future<Map<String, bool>> getManualStatusOverrides() async {
     try {
