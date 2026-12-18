@@ -126,6 +126,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
               .where((r) => r.isPersonal)
               .fold<double>(0.0, (sum, r) => sum + r.amount) <=
           0.0;
+  bool get _forceExcludeFromPersonalTransactions =>
+      (_isSplitModeEnabled && _selectedSpentFor != 'Split') ||
+      _hasZeroPersonalShareInSplit;
+  bool get _shouldHidePersonalTransactionsToggle =>
+      _isSelfTransferMode || _forceExcludeFromPersonalTransactions;
   String _splitType = 'Value'; // 'Value' or 'Percentage'
   final List<SplitRecipient> _splitRecipients = [];
   Timer? _narrationDebounce;
@@ -350,7 +355,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       customMonths: _customMonths,
       customDays: _customDays,
       isJarSectionEnabled: _isJarSectionEnabled,
-      excludeFromMonthly: _hasZeroPersonalShareInSplit ? true : _excludeFromMonthly,
+      excludeFromMonthly: _forceExcludeFromPersonalTransactions ? true : _excludeFromMonthly,
       breakdowns: _breakdowns
           .map((b) => PaymentBreakdown.fromJson(b.toJson()))
           .toList(),
@@ -3964,7 +3969,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       jarAllocations: validJarAllocations,
       settledReferenceId: _refundMatchedOriginalTx?.referenceId ?? _editingSettledReferenceId,
       settledByReferenceId: _editingSettledByReferenceId,
-      excludeFromMonthly: _hasZeroPersonalShareInSplit ? true : _excludeFromMonthly,
+      excludeFromMonthly: _forceExcludeFromPersonalTransactions ? true : _excludeFromMonthly,
     );
 
     await _storage.saveTransaction(transaction);
@@ -7986,7 +7991,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                               },
                             ),
 
-                            if (!_isSelfTransferMode && !_hasZeroPersonalShareInSplit) ...[
+                            if (!_shouldHidePersonalTransactionsToggle) ...[
                               GlassContainer(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                 borderRadius: BorderRadius.circular(16),
