@@ -163,7 +163,8 @@ class UpiImageExtractorService {
         knownAccounts: knownAccounts,
       );
       if (visionRes.data != null && visionRes.data!.amount > 0) {
-        return _applyPurposeMapping(visionRes.data!, activePurposeMappings, availablePurposes);
+        final enriched = await _enrichChargesFromOcrIfNeeded(visionRes.data!, imagePath);
+        return _applyPurposeMapping(enriched, activePurposeMappings, availablePurposes);
       }
       lastError = visionRes.error ?? lastError;
 
@@ -216,7 +217,8 @@ class UpiImageExtractorService {
         knownAccounts: knownAccounts,
       );
       if (res.data != null && res.data!.amount > 0) {
-        return _applyPurposeMapping(res.data!, activePurposeMappings, availablePurposes);
+        final enriched = await _enrichChargesFromOcrIfNeeded(res.data!, imagePath);
+        return _applyPurposeMapping(enriched, activePurposeMappings, availablePurposes);
       }
       lastError = res.error ?? lastError;
       return null;
@@ -1242,6 +1244,44 @@ $accountHint$ocrSection
       }
     }
     return 0.0;
+  }
+
+  static Future<UpiExtractedData> _enrichChargesFromOcrIfNeeded(
+    UpiExtractedData data,
+    String imagePath,
+  ) async {
+    if (data.charges > 0) return data;
+    try {
+      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      try {
+        final recognized = await recognizer.processImage(InputImage.fromFilePath(imagePath));
+        final ocr = recognized.text;
+        if (ocr.isEmpty) return data;
+        final ocrCharges = _extractCharges(ocr, const []);
+        if (ocrCharges > 0) {
+          return UpiExtractedData(
+            date: data.date,
+            app: data.app,
+            name: data.name,
+            transactionId: data.transactionId,
+            message: data.message,
+            amount: data.amount,
+            charges: ocrCharges,
+            flow: data.flow,
+            paymentType: data.paymentType,
+            account: data.account,
+            purpose: data.purpose,
+            reference: data.reference,
+            sourceEngine: data.sourceEngine,
+            aiError: data.aiError,
+            rawText: ocr,
+          );
+        }
+      } finally {
+        await recognizer.close();
+      }
+    } catch (_) {}
+    return data;
   }
 
   static double _extractCharges(String text, List<String> lines) {
