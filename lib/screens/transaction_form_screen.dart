@@ -2650,6 +2650,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     final historyTxs = recentSms.isNotEmpty
         ? await _storage.getTransactions()
         : const <FinanceTransaction>[];
+    final manualOverrides = await SmsListenerService.instance.getManualStatusOverrides();
 
     if (!mounted) return;
     final sms = await showDialog<String>(
@@ -2715,10 +2716,117 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                           separatorBuilder: (_, _) => const SizedBox(height: 6),
                           itemBuilder: (_, idx) {
                             final m = recentSms[idx];
-                            final loggedStatus = SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
+                            final loggedStatus = manualOverrides.containsKey(m.uniqueKey)
+                                ? manualOverrides[m.uniqueKey]!
+                                : SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
                             return InkWell(
                               borderRadius: BorderRadius.circular(10),
                               onTap: () => Navigator.of(ctx).pop(m.body),
+                              onLongPress: () async {
+                                await showDialog<void>(
+                                  context: ctx,
+                                  builder: (dCtx) => StatefulBuilder(
+                                    builder: (dCtx, setDlg) {
+                                      final currentStatus = manualOverrides.containsKey(m.uniqueKey)
+                                          ? manualOverrides[m.uniqueKey]!
+                                          : SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
+                                      final isLoggedNow = currentStatus == true;
+                                      return AlertDialog(
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                        title: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                m.sender,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                              ),
+                                            ),
+                                            if (currentStatus != null) ...[
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: (isLoggedNow
+                                                          ? const Color(0xFF10B981)
+                                                          : const Color(0xFFEF4444))
+                                                      .withValues(alpha: 0.14),
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  isLoggedNow ? 'Logged ✓' : 'Not Logged',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: isLoggedNow
+                                                        ? const Color(0xFF059669)
+                                                        : const Color(0xFFDC2626),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        content: ConstrainedBox(
+                                          constraints: const BoxConstraints(maxHeight: 280, minWidth: 280),
+                                          child: SingleChildScrollView(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  DateFormat('dd MMM yyyy, hh:mm a').format(m.timestamp),
+                                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                                                ),
+                                                const SizedBox(height: 10),
+                                                SelectableText(
+                                                  m.body,
+                                                  style: const TextStyle(fontSize: 13, height: 1.45),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () async {
+                                              final nextLogged = !isLoggedNow;
+                                              await SmsListenerService.instance.setManualStatusOverride(
+                                                m.uniqueKey,
+                                                nextLogged,
+                                              );
+                                              manualOverrides[m.uniqueKey] = nextLogged;
+                                              setDlg(() {});
+                                              setLocal(() {});
+                                            },
+                                            child: Text(
+                                              isLoggedNow ? 'Mark Not Logged' : 'Mark Logged',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                color: isLoggedNow
+                                                    ? const Color(0xFFDC2626)
+                                                    : const Color(0xFF059669),
+                                              ),
+                                            ),
+                                          ),
+                                          TextButton(
+                                            onPressed: () => Navigator.of(dCtx).pop(),
+                                            child: const Text('Close'),
+                                          ),
+                                          ElevatedButton(
+                                            onPressed: () {
+                                              Navigator.of(dCtx).pop();
+                                              Navigator.of(ctx).pop(m.body);
+                                            },
+                                            child: const Text('Use SMS'),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                );
+                              },
                               child: Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(

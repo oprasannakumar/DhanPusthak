@@ -140,10 +140,12 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
             await SmsListenerService.instance.hasSmsPermission()) {
           final recentSms = await SmsListenerService.instance.getRecentBankSms();
           final dismissed = (prefs.getStringList(_dismissedSmsPrefKey) ?? const []).toSet();
+          final manualOverrides = await SmsListenerService.instance.getManualStatusOverrides();
           final unloggedSms = SmsListenerService.findUnloggedSms(
             smsList: recentSms,
             transactions: txs,
             dismissedKeys: dismissed,
+            manualOverrides: manualOverrides,
           );
           if (mounted) {
             setState(() => _unloggedSms = unloggedSms);

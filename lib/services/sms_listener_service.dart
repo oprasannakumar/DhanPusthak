@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transaction_model.dart';
 import 'clipboard_transaction_parser.dart';
 
@@ -175,13 +177,16 @@ class SmsListenerService {
     required List<BankSmsMessage> smsList,
     required List<FinanceTransaction> transactions,
     Set<String> dismissedKeys = const {},
+    Map<String, bool> manualOverrides = const {},
   }) {
     final List<UnloggedSmsTransaction> unlogged = [];
     for (final sms in smsList) {
       if (dismissedKeys.contains(sms.uniqueKey)) continue;
       final parsed = parseTransactionFromSms(sms);
       if (parsed == null) continue;
-      final logged = isSmsLoggedInHistory(sms, transactions) ?? false;
+      final logged = manualOverrides.containsKey(sms.uniqueKey)
+          ? manualOverrides[sms.uniqueKey]!
+          : (isSmsLoggedInHistory(sms, transactions) ?? false);
       if (!logged) {
         unlogged.add(
           UnloggedSmsTransaction(
@@ -209,5 +214,26 @@ class SmsListenerService {
     } catch (_) {
       return const [];
     }
+  }
+
+  static const String _manualStatusOverridesKey = 'sms_manual_status_overrides_v1';
+
+  Future<Map<String, bool>> getManualStatusOverrides() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_manualStatusOverridesKey);
+      if (raw == null || raw.isEmpty) return {};
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map((k, v) => MapEntry(k, v == true));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> setManualStatusOverride(String uniqueKey, bool isLogged) async {
+    final prefs = await SharedPreferences.getInstance();
+    final current = await getManualStatusOverrides();
+    current[uniqueKey] = isLogged;
+    await prefs.setString(_manualStatusOverridesKey, jsonEncode(current));
   }
 }
