@@ -56,7 +56,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     StorageService.instance.balanceConfigNotifier.addListener(_onExternalDataChanged);
     StorageService.instance.emiPlansNotifier.addListener(_onExternalDataChanged);
     StorageService.instance.recurringNotifier.addListener(_onExternalDataChanged);
-    StorageService.instance.formDraftsNotifier.addListener(_onExternalDataChanged);
     GoogleAuthService.instance.currentUserNotifier.addListener(_onExternalDataChanged);
     _loadHealthData();
   }
@@ -67,7 +66,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     StorageService.instance.balanceConfigNotifier.removeListener(_onExternalDataChanged);
     StorageService.instance.emiPlansNotifier.removeListener(_onExternalDataChanged);
     StorageService.instance.recurringNotifier.removeListener(_onExternalDataChanged);
-    StorageService.instance.formDraftsNotifier.removeListener(_onExternalDataChanged);
     GoogleAuthService.instance.currentUserNotifier.removeListener(_onExternalDataChanged);
     super.dispose();
   }
