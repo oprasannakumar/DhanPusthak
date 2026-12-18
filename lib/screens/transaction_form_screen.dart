@@ -2731,97 +2731,178 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                           ? manualOverrides[m.uniqueKey]!
                                           : SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
                                       final isLoggedNow = currentStatus == true;
-                                      return AlertDialog(
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                                        title: Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                m.sender,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                      final isDarkDlg = Theme.of(dCtx).brightness == Brightness.dark;
+                                      return Dialog(
+                                        backgroundColor: isDarkDlg ? const Color(0xFF151932) : Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                                        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(18),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Container(
+                                                    padding: const EdgeInsets.all(9),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                                                      borderRadius: BorderRadius.circular(12),
+                                                    ),
+                                                    child: const Icon(Icons.sms_rounded, color: Color(0xFF6366F1), size: 20),
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        Row(
+                                                          children: [
+                                                            Flexible(
+                                                              child: Text(
+                                                                m.sender,
+                                                                maxLines: 1,
+                                                                overflow: TextOverflow.ellipsis,
+                                                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                                              ),
+                                                            ),
+                                                            if (currentStatus != null) ...[
+                                                              const SizedBox(width: 6),
+                                                              Container(
+                                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                                decoration: BoxDecoration(
+                                                                  color: (isLoggedNow
+                                                                          ? const Color(0xFF10B981)
+                                                                          : const Color(0xFFEF4444))
+                                                                      .withValues(alpha: 0.14),
+                                                                  borderRadius: BorderRadius.circular(6),
+                                                                ),
+                                                                child: Text(
+                                                                  isLoggedNow ? 'Logged ✓' : 'Not Logged',
+                                                                  style: TextStyle(
+                                                                    fontSize: 10,
+                                                                    fontWeight: FontWeight.w700,
+                                                                    color: isLoggedNow
+                                                                        ? const Color(0xFF059669)
+                                                                        : const Color(0xFFDC2626),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ],
+                                                        ),
+                                                        const SizedBox(height: 2),
+                                                        Text(
+                                                          DateFormat('dd MMM yyyy, hh:mm a').format(m.timestamp),
+                                                          style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  IconButton(
+                                                    visualDensity: VisualDensity.compact,
+                                                    icon: const Icon(Icons.close_rounded, size: 20),
+                                                    onPressed: () => Navigator.of(dCtx).pop(),
+                                                  ),
+                                                ],
                                               ),
-                                            ),
-                                            if (currentStatus != null) ...[
-                                              const SizedBox(width: 8),
+                                              const SizedBox(height: 14),
                                               Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                width: double.infinity,
+                                                constraints: const BoxConstraints(maxHeight: 240),
+                                                padding: const EdgeInsets.all(14),
                                                 decoration: BoxDecoration(
-                                                  color: (isLoggedNow
-                                                          ? const Color(0xFF10B981)
-                                                          : const Color(0xFFEF4444))
-                                                      .withValues(alpha: 0.14),
-                                                  borderRadius: BorderRadius.circular(6),
+                                                  color: isDarkDlg ? const Color(0xFF1E2448) : const Color(0xFFF8FAFC),
+                                                  borderRadius: BorderRadius.circular(14),
+                                                  border: Border.all(color: Colors.grey.withValues(alpha: 0.18)),
                                                 ),
-                                                child: Text(
-                                                  isLoggedNow ? 'Logged ✓' : 'Not Logged',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: isLoggedNow
-                                                        ? const Color(0xFF059669)
-                                                        : const Color(0xFFDC2626),
+                                                child: SingleChildScrollView(
+                                                  child: SelectableText(
+                                                    m.body,
+                                                    style: const TextStyle(fontSize: 13.5, height: 1.5),
                                                   ),
                                                 ),
                                               ),
-                                            ],
-                                          ],
-                                        ),
-                                        content: ConstrainedBox(
-                                          constraints: const BoxConstraints(maxHeight: 280, minWidth: 280),
-                                          child: SingleChildScrollView(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  DateFormat('dd MMM yyyy, hh:mm a').format(m.timestamp),
-                                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-                                                ),
-                                                const SizedBox(height: 10),
-                                                SelectableText(
-                                                  m.body,
-                                                  style: const TextStyle(fontSize: 13, height: 1.45),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () async {
-                                              final nextLogged = !isLoggedNow;
-                                              await SmsListenerService.instance.setManualStatusOverride(
-                                                m.uniqueKey,
-                                                nextLogged,
-                                              );
-                                              manualOverrides[m.uniqueKey] = nextLogged;
-                                              setDlg(() {});
-                                              setLocal(() {});
-                                            },
-                                            child: Text(
-                                              isLoggedNow ? 'Mark Not Logged' : 'Mark Logged',
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                color: isLoggedNow
-                                                    ? const Color(0xFFDC2626)
-                                                    : const Color(0xFF059669),
+                                              const SizedBox(height: 16),
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: OutlinedButton.icon(
+                                                      style: OutlinedButton.styleFrom(
+                                                        padding: const EdgeInsets.symmetric(vertical: 11),
+                                                        side: BorderSide(
+                                                          color: (isLoggedNow
+                                                                  ? const Color(0xFFDC2626)
+                                                                  : const Color(0xFF059669))
+                                                              .withValues(alpha: 0.45),
+                                                        ),
+                                                        shape: RoundedRectangleBorder(
+                                                          borderRadius: BorderRadius.circular(12),
+                                                        ),
+                                                      ),
+                                                      icon: Icon(
+                                                        isLoggedNow
+                                                            ? Icons.unpublished_outlined
+                                                            : Icons.check_circle_outline_rounded,
+                                                        size: 17,
+                                                        color: isLoggedNow
+                                                            ? const Color(0xFFDC2626)
+                                                            : const Color(0xFF059669),
+                                                      ),
+                                                      label: Text(
+                                                        isLoggedNow ? 'Mark Not Logged' : 'Mark Logged',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 12.5,
+                                                          fontWeight: FontWeight.w700,
+                                                          color: isLoggedNow
+                                                              ? const Color(0xFFDC2626)
+                                                              : const Color(0xFF059669),
+                                                        ),
+                                                      ),
+                                                      onPressed: () async {
+                                                        final nextLogged = !isLoggedNow;
+                                                        await SmsListenerService.instance.setManualStatusOverride(
+                                                          m.uniqueKey,
+                                                          nextLogged,
+                                                        );
+                                                        manualOverrides[m.uniqueKey] = nextLogged;
+                                                        setDlg(() {});
+                                                        setLocal(() {});
+                                                      },
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Expanded(
+                                                    child: ElevatedButton.icon(
+                                                      style: ElevatedButton.styleFrom(
+                                                        backgroundColor: const Color(0xFF6366F1),
+                                                        foregroundColor: Colors.white,
+                                                        elevation: 0,
+                                                        padding: const EdgeInsets.symmetric(vertical: 11),
+                                                        shape: RoundedRectangleBorder(
+                                                          borderRadius: BorderRadius.circular(12),
+                                                        ),
+                                                      ),
+                                                      icon: const Icon(Icons.bolt_rounded, size: 17),
+                                                      label: const Text(
+                                                        'Use SMS',
+                                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                                                      ),
+                                                      onPressed: () {
+                                                        Navigator.of(dCtx).pop();
+                                                        Navigator.of(ctx).pop(m.body);
+                                                      },
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
-                                            ),
+                                            ],
                                           ),
-                                          TextButton(
-                                            onPressed: () => Navigator.of(dCtx).pop(),
-                                            child: const Text('Close'),
-                                          ),
-                                          ElevatedButton(
-                                            onPressed: () {
-                                              Navigator.of(dCtx).pop();
-                                              Navigator.of(ctx).pop(m.body);
-                                            },
-                                            child: const Text('Use SMS'),
-                                          ),
-                                        ],
+                                        ),
                                       );
                                     },
                                   ),
