@@ -1257,7 +1257,24 @@ $accountHint$ocrSection
         final recognized = await recognizer.processImage(InputImage.fromFilePath(imagePath));
         final ocr = recognized.text;
         if (ocr.isEmpty) return data;
-        final ocrCharges = _extractCharges(ocr, const []);
+        var ocrCharges = _extractCharges(ocr, const []);
+        if (ocrCharges <= 0 && data.amount > 0) {
+          // Handle 2-column OCR layouts where fee labels & amounts are in separate blocks:
+          // look for a currency total > data.amount (e.g. ₹4,052.18 vs base ₹3,999).
+          final amtMatches = RegExp(
+            r'₹\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
+          ).allMatches(ocr);
+          double bestTotal = 0.0;
+          for (final m in amtMatches) {
+            final v = _parseCleanAmount(m.group(1));
+            if (v > data.amount + 0.05 && v <= data.amount * 1.5 && v > bestTotal) {
+              bestTotal = v;
+            }
+          }
+          if (bestTotal > data.amount + 0.05) {
+            ocrCharges = double.parse((bestTotal - data.amount).toStringAsFixed(2));
+          }
+        }
         if (ocrCharges > 0) {
           return UpiExtractedData(
             date: data.date,
