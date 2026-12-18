@@ -379,7 +379,7 @@ Extract the transaction details into STRICT JSON only (no markdown, no explanati
 
 Rules:
 - "amount": Pure numeric base purchase/bill/recharge amount ONLY (no ₹, \$, commas). If itemized (e.g. Bill Amount ₹5,864 + Convenience fee ₹123.14 = Total ₹5,987.14), set amount = 5864.0 and charges = 123.14. Otherwise set amount = total debited/credited amount and charges = 0.0.
-- "charges": Numeric sum of all extra fees/charges (Service fee + Convenience fee + GST), or 0.0 if none.
+- "charges": Numeric sum of all extra fees/charges (e.g. Service fee ₹6 + Convenience fee ₹47.18 = 53.18), or 0.0 if no extra fees.
 - "mode": "Credit Card" if paid via Credit Card / RuPay Credit Card / CRED; otherwise "UPI".
 - "date": Today is ${DateFormat('dd/MMM/yyyy').format(DateTime.now())}.
 $accountHint$ocrSection
@@ -1259,14 +1259,19 @@ $accountHint$ocrSection
         if (ocr.isEmpty) return data;
         var ocrCharges = _extractCharges(ocr, const []);
         if (ocrCharges <= 0 && data.amount > 0) {
-          // Handle 2-column OCR layouts where fee labels & amounts are in separate blocks:
-          // look for a currency total > data.amount (e.g. ₹4,052.18 vs base ₹3,999).
+          // Handle 2-column OCR layouts where fee labels & amounts are in separate blocks
+          // and dark-mode screenshots where ML Kit drops or misreads '₹' as '7':
+          // look for any decimal total > data.amount (e.g. 4,052.18 vs base 3,999).
           final amtMatches = RegExp(
-            r'₹\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)',
+            r'(?:₹\s*)?([0-9][0-9,]*\.[0-9]{1,2})\b',
           ).allMatches(ocr);
           double bestTotal = 0.0;
           for (final m in amtMatches) {
-            final v = _parseCleanAmount(m.group(1));
+            var v = _parseCleanAmount(m.group(1));
+            if (v > data.amount * 1.5) {
+              final stripped = _stripLeadingSevenIfMatches(v);
+              if (stripped != null) v = stripped;
+            }
             if (v > data.amount + 0.05 && v <= data.amount * 1.5 && v > bestTotal) {
               bestTotal = v;
             }
