@@ -564,7 +564,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  'Full Statement',
+                  'Passbook',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -592,7 +592,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  'Monthly Sheet',
+                  'Personal Transactions',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

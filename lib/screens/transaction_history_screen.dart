@@ -1003,8 +1003,8 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
               labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
               unselectedLabelColor: colors.textSecondary,
               tabs: const [
-                Tab(height: 34, text: 'Full Statement'),
-                Tab(height: 34, text: 'Monthly Transaction'),
+                Tab(height: 34, text: 'Passbook'),
+                Tab(height: 34, text: 'Personal Transactions'),
               ],
             ),
           ),

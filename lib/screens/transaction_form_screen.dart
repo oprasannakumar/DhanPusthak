@@ -6550,7 +6550,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                           Flexible(
                                             child: Text(
                                               _refundMatchedOriginalTx != null
-                                                  ? 'Linked to ${_refundMatchedOriginalTx!.referenceId} (removes from Monthly Sheet)'
+                                                  ? 'Linked to ${_refundMatchedOriginalTx!.referenceId} (removes from Personal Transactions)'
                                                   : 'Tap to match original log of ₹${IndianCurrency.format(_totalAmount)}',
                                               style: TextStyle(
                                                 fontSize: 11.5,
@@ -8007,7 +8007,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'Log to Monthly Sheet',
+                                            'Log to Personal Transactions',
                                             style: TextStyle(
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.w700,
@@ -8016,8 +8016,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                           ),
                                           Text(
                                             _excludeFromMonthly
-                                                ? 'Excluded from Monthly Transaction sheet (Full Statement only)'
-                                                : 'Included in Full Statement & Monthly Transaction',
+                                                ? 'Excluded from Personal Transactions (Passbook only)'
+                                                : 'Included in Passbook & Personal Transactions',
                                             style: TextStyle(
                                               fontSize: 11,
                                               color: colors.textSecondary,
