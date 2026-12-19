@@ -798,6 +798,25 @@ void showProfileAccountSheet(
                           );
                         },
                       ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () {
+                            TopIslandToast.showSnack(
+                              sheetCtx,
+                              const SnackBar(
+                                content: Text(
+                                  'Privacy Policy: github.com/oprasannakumar/daily_finance_app/blob/main/PRIVACY_POLICY.md',
+                                  textAlign: TextAlign.center,
+                                ),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.privacy_tip_outlined, size: 16),
+                          label: const Text('Privacy Policy', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
                     ],
                   );
                 },
