@@ -490,8 +490,8 @@ class StorageService {
   // BALANCES & LIMITS MANAGEMENT
   // =========================================================================
 
-  Future<AccountBalanceConfig> getAccountBalanceConfig() async {
-    if (_cachedBalanceConfig != null) {
+  Future<AccountBalanceConfig> getAccountBalanceConfig({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedBalanceConfig != null) {
       return _cachedBalanceConfig!;
     }
     final prefs = await SharedPreferences.getInstance();

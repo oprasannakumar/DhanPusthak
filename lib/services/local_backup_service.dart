@@ -214,6 +214,7 @@ class LocalBackupService {
 
     // Refresh in-memory caches and notify all listeners
     await StorageService.instance.getTransactions(forceRefresh: true);
+    await StorageService.instance.getAccountBalanceConfig(forceRefresh: true);
     StorageService.instance.transactionsNotifier.value++;
     StorageService.instance.emiPlansNotifier.value++;
     StorageService.instance.recurringNotifier.value++;
