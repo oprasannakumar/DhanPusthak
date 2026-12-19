@@ -15,6 +15,7 @@ class LocalBackupService {
   static final LocalBackupService instance = LocalBackupService._();
 
   static const String _autoBackupDirKey = 'local_auto_backup_dir_v1';
+  static const String _autoSyncEnabledKey = 'local_auto_sync_enabled_v1';
   static const String backupFileName = 'dhanpusthak_backup.json';
 
   Timer? _debounceTimer;
@@ -32,9 +33,22 @@ class LocalBackupService {
     return null;
   }
 
+  Future<bool> isAutoSyncEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_autoSyncEnabledKey) ?? false;
+  }
+
+  Future<void> setAutoSyncEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_autoSyncEnabledKey, enabled);
+    if (enabled) {
+      await writeBackupNow(forceManual: true);
+    }
+  }
+
   /// Lets the user pick a folder in File Manager for automatic backups
   /// (creating a `DhanPusthak` subfolder inside it if needed),
-  /// saves the folder path, and immediately writes `dhanpusthak_backup.json`.
+  /// saves the folder path, enables Auto-Sync, and writes `dhanpusthak_backup.json`.
   Future<String?> enableAutoBackupInFolder() async {
     final dirPath = await FilePicker.getDirectoryPath(
       dialogTitle: 'Select Folder for DhanPusthak Auto-Backup',
@@ -49,13 +63,14 @@ class LocalBackupService {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_autoBackupDirKey, targetDir);
-    await writeBackupNow();
+    await prefs.setBool(_autoSyncEnabledKey, true);
+    await writeBackupNow(forceManual: true);
     return targetDir;
   }
 
   Future<void> disableAutoBackup() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_autoBackupDirKey);
+    await prefs.setBool(_autoSyncEnabledKey, false);
   }
 
   /// Schedules a fast automatic backup write to the configured File Manager folder.
@@ -67,7 +82,11 @@ class LocalBackupService {
   }
 
   /// Writes `dhanpusthak_backup.json` to the configured File Manager folder.
-  Future<bool> writeBackupNow() async {
+  /// Pass [forceManual] = true to write even when Auto-Sync is disabled.
+  Future<bool> writeBackupNow({bool forceManual = false}) async {
+    if (!forceManual && !(await isAutoSyncEnabled())) {
+      return false;
+    }
     if (_isWriting) {
       _pendingWrite = true;
       return false;

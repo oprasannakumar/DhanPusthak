@@ -699,13 +699,15 @@ void showProfileAccountSheet(
                       const SizedBox(height: 16),
                       const Divider(),
                       const SizedBox(height: 10),
-                      FutureBuilder<String?>(
-                        future: LocalBackupService.instance.writeBackupNow().then(
-                              (_) => LocalBackupService.instance.getAutoBackupDirectory(),
-                            ),
+                      FutureBuilder<({String? dir, bool autoSync})>(
+                        future: Future.wait([
+                          LocalBackupService.instance.getAutoBackupDirectory(),
+                          LocalBackupService.instance.isAutoSyncEnabled(),
+                        ]).then((res) => (dir: res[0] as String?, autoSync: res[1] as bool)),
                         builder: (ctx, dirSnap) {
-                          final autoDir = dirSnap.data;
-                          final hasAuto = autoDir != null && autoDir.isNotEmpty;
+                          final autoDir = dirSnap.data?.dir;
+                          final autoSync = dirSnap.data?.autoSync ?? false;
+                          final hasDir = autoDir != null && autoDir.isNotEmpty;
                           return Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(14),
@@ -727,34 +729,84 @@ void showProfileAccountSheet(
                                         style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
                                       ),
                                     ),
-                                    if (hasAuto)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF10B981).withValues(alpha: 0.14),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: const Text(
-                                          'Auto-Sync ON',
-                                          style: TextStyle(
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFF059669),
-                                          ),
-                                        ),
+                                    Text(
+                                      autoSync ? 'Auto-Sync ON' : 'Auto-Sync OFF',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: autoSync ? const Color(0xFF059669) : Colors.grey.shade600,
                                       ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Transform.scale(
+                                      scale: 0.8,
+                                      child: Switch.adaptive(
+                                        value: autoSync,
+                                        activeTrackColor: const Color(0xFF10B981),
+                                        onChanged: (val) async {
+                                          await LocalBackupService.instance.setAutoSyncEnabled(val);
+                                          if (!sheetCtx.mounted) return;
+                                          setSheetState(() {});
+                                          TopIslandToast.showSnack(
+                                            sheetCtx,
+                                            SnackBar(
+                                              content: Text(
+                                                val ? '✅ Local Auto-Sync enabled' : '⏸️ Local Auto-Sync disabled',
+                                                textAlign: TextAlign.center,
+                                              ),
+                                              backgroundColor: val ? const Color(0xFF10B981) : Colors.grey.shade700,
+                                              behavior: SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  hasAuto
-                                      ? 'Auto-updating ${LocalBackupService.backupFileName} in:\n$autoDir'
-                                      : 'Pick a folder in File Manager to automatically keep ${LocalBackupService.backupFileName} updated without a Google account.',
+                                  hasDir
+                                      ? '${autoSync ? "Auto-updating" : "Manual backup folder"} (${LocalBackupService.backupFileName}):\n$autoDir'
+                                      : 'Pick a folder in File Manager to save ${LocalBackupService.backupFileName} locally without a Google account.',
                                   style: TextStyle(fontSize: 11, color: Colors.grey.shade600, height: 1.35),
                                 ),
                                 const SizedBox(height: 10),
                                 Row(
                                   children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: const Color(0xFF6366F1),
+                                          side: const BorderSide(color: Color(0xFF6366F1)),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                          padding: const EdgeInsets.symmetric(vertical: 9),
+                                        ),
+                                        onPressed: () async {
+                                          final ok = await LocalBackupService.instance.writeBackupNow(forceManual: true);
+                                          if (!sheetCtx.mounted) return;
+                                          setSheetState(() {});
+                                          TopIslandToast.showSnack(
+                                            sheetCtx,
+                                            SnackBar(
+                                              content: Text(
+                                                ok
+                                                    ? '✅ Backed up ${LocalBackupService.backupFileName}'
+                                                    : '❌ Backup failed: ${LocalBackupService.instance.lastError ?? "No folder"}',
+                                                textAlign: TextAlign.center,
+                                              ),
+                                              backgroundColor: ok ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                              behavior: SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        },
+                                        icon: const Icon(Icons.save_alt_rounded, size: 17),
+                                        label: const Text(
+                                          'Backup Now',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
                                     Expanded(
                                       child: OutlinedButton.icon(
                                         style: OutlinedButton.styleFrom(
@@ -771,7 +823,7 @@ void showProfileAccountSheet(
                                             TopIslandToast.showSnack(
                                               sheetCtx,
                                               SnackBar(
-                                                content: Text('✅ Auto-backup enabled in $picked', textAlign: TextAlign.center),
+                                                content: Text('✅ Folder set: $picked', textAlign: TextAlign.center),
                                                 backgroundColor: const Color(0xFF10B981),
                                                 behavior: SnackBarBehavior.floating,
                                               ),
@@ -780,7 +832,7 @@ void showProfileAccountSheet(
                                         },
                                         icon: const Icon(Icons.drive_folder_upload_rounded, size: 17),
                                         label: Text(
-                                          hasAuto ? 'Change Folder' : 'Set Auto-Backup',
+                                          hasDir ? 'Folder' : 'Set Folder',
                                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                         ),
                                       ),
