@@ -5946,6 +5946,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     Color? activeColor,
     Color? activeBg,
     required VoidCallback onTap,
+    VoidCallback? onLongPress,
   }) {
     final themeColors = AppThemeColors.of(context);
     final accent = activeColor ?? const Color(0xFFF43F5E);
@@ -6401,53 +6402,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                     // Labeled 5-Mode Quick Strip (Top large Auto-Fill banner removed - Item #2)
                                     Row(
                                       children: [
-                                        Expanded(
-                                          child: InkWell(
-                                            onTap: _openSmsAutoFillDialog,
-                                            onLongPress: _handleAutoFill,
-                                            borderRadius: BorderRadius.circular(14),
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
-                                              decoration: BoxDecoration(
-                                                color: isDark
-                                                    ? const Color(0xFF2B1F4D)
-                                                    : const Color(0xFFF5F3FF),
-                                                borderRadius: BorderRadius.circular(14),
-                                                border: Border.all(
-                                                  color: colors.purpleAccent.withValues(alpha: 0.35),
-                                                  width: 1.1,
-                                                ),
-                                              ),
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    Icons.sms_rounded,
-                                                    size: 19,
-                                                    color: colors.purpleAccent,
-                                                  ),
-                                                  const SizedBox(height: 3),
-                                                  FittedBox(
-                                                    fit: BoxFit.scaleDown,
-                                                    child: Text(
-                                                      'SMS',
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        fontSize: 10.5,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: isDark ? Colors.white : const Color(0xFF4C1D95),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
+                                        _buildModeCard(
+                                          emoji: '💬',
+                                          label: 'SMS',
+                                          isSelected: false,
+                                          isDark: isDark,
+                                          onTap: _openSmsAutoFillDialog,
+                                          onLongPress: _handleAutoFill,
                                         ),
                                         const SizedBox(width: 6),
                                         _buildModeCard(
                                           emoji: '🧾',
-                                          label: 'Scan',
+                                          label: 'Bills',
                                           isSelected: false,
                                           isDark: isDark,
                                           onTap: () {
