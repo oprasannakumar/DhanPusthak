@@ -29,7 +29,7 @@ class LocalBackupService {
     final saved = prefs.getString(_autoBackupDirKey);
     if (saved != null && saved.trim().isNotEmpty) return saved.trim();
     if (Platform.isAndroid) {
-      return '/storage/emulated/0/DhanPusthak';
+      return '/storage/emulated/0/Download/DhanPusthak';
     }
     return null;
   }
@@ -120,26 +120,24 @@ class LocalBackupService {
         lastError = null;
         return true;
       } catch (e) {
-        // Android 11+ Scoped Storage blocks /storage/emulated/0/DhanPusthak;
-        // fall back to /storage/emulated/0/Download/DhanPusthak
-        if (Platform.isAndroid && dirPath == '/storage/emulated/0/DhanPusthak') {
+        if (Platform.isAndroid) {
           const fallbackDir = '/storage/emulated/0/Download/DhanPusthak';
           await Directory(fallbackDir).create(recursive: true);
           final targetFile = File('$fallbackDir/$backupFileName');
-          await targetFile.writeAsString(jsonString, flush: true);
+          try {
+            if (await targetFile.exists()) {
+              await targetFile.delete();
+            }
+            await targetFile.writeAsString(jsonString, flush: true);
+          } catch (_) {
+            // If Android Scoped Storage blocks overwriting/deleting an older
+            // install's dhanpusthak_backup.json, write to dhanpusthak_backup_v2.json
+            final altFile = File('$fallbackDir/dhanpusthak_backup_v2.json');
+            await altFile.writeAsString(jsonString, flush: true);
+          }
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString(_autoBackupDirKey, fallbackDir);
-          lastError = null;
-          return true;
-        }
-        // If an older install owns dhanpusthak_backup.json in Download/DhanPusthak,
-        // try deleting and recreating dhanpusthak_backup.json so only one file exists.
-        if (Platform.isAndroid) {
-          final targetFile = File('$dirPath${Platform.pathSeparator}$backupFileName');
-          if (await targetFile.exists()) {
-            await targetFile.delete();
-          }
-          await targetFile.writeAsString(jsonString, flush: true);
+          await _recordLastBackupTime();
           lastError = null;
           return true;
         }
