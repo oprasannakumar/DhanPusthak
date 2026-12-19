@@ -100,10 +100,13 @@ class LocalBackupService {
           return true;
         }
         // If an older install owns dhanpusthak_backup.json in Download/DhanPusthak,
-        // Android Scoped Storage blocks overwriting it; write to a fresh file.
+        // try deleting and recreating dhanpusthak_backup.json so only one file exists.
         if (Platform.isAndroid) {
-          final altFile = File('$dirPath${Platform.pathSeparator}dhanpusthak_backup_latest.json');
-          await altFile.writeAsString(jsonString, flush: true);
+          final targetFile = File('$dirPath${Platform.pathSeparator}$backupFileName');
+          if (await targetFile.exists()) {
+            await targetFile.delete();
+          }
+          await targetFile.writeAsString(jsonString, flush: true);
           lastError = null;
           return true;
         }
@@ -210,7 +213,7 @@ class LocalBackupService {
     }
 
     // Refresh in-memory caches and notify all listeners
-    await StorageService.instance.getTransactions(forceRefresh: false);
+    await StorageService.instance.getTransactions(forceRefresh: true);
     StorageService.instance.transactionsNotifier.value++;
     StorageService.instance.emiPlansNotifier.value++;
     StorageService.instance.recurringNotifier.value++;
