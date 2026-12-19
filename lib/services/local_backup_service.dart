@@ -19,6 +19,8 @@ class LocalBackupService {
 
   Timer? _debounceTimer;
   bool _isWriting = false;
+  bool _pendingWrite = false;
+  String? lastError;
 
   Future<String?> getAutoBackupDirectory() async {
     final prefs = await SharedPreferences.getInstance();
@@ -66,7 +68,10 @@ class LocalBackupService {
 
   /// Writes `dhanpusthak_backup.json` to the configured File Manager folder.
   Future<bool> writeBackupNow() async {
-    if (_isWriting) return false;
+    if (_isWriting) {
+      _pendingWrite = true;
+      return false;
+    }
     _isWriting = true;
     try {
       final dirPath = await getAutoBackupDirectory();
@@ -79,6 +84,7 @@ class LocalBackupService {
         await Directory(dirPath).create(recursive: true);
         final targetFile = File('$dirPath${Platform.pathSeparator}$backupFileName');
         await targetFile.writeAsString(jsonString, flush: true);
+        lastError = null;
         return true;
       } catch (e) {
         // Android 11+ Scoped Storage blocks /storage/emulated/0/DhanPusthak;
@@ -90,15 +96,29 @@ class LocalBackupService {
           await targetFile.writeAsString(jsonString, flush: true);
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString(_autoBackupDirKey, fallbackDir);
+          lastError = null;
+          return true;
+        }
+        // If an older install owns dhanpusthak_backup.json in Download/DhanPusthak,
+        // Android Scoped Storage blocks overwriting it; write to a fresh file.
+        if (Platform.isAndroid) {
+          final altFile = File('$dirPath${Platform.pathSeparator}dhanpusthak_backup_latest.json');
+          await altFile.writeAsString(jsonString, flush: true);
+          lastError = null;
           return true;
         }
         rethrow;
       }
     } catch (e) {
+      lastError = e.toString();
       debugPrint('LocalBackupService auto-write error: $e');
       return false;
     } finally {
       _isWriting = false;
+      if (_pendingWrite) {
+        _pendingWrite = false;
+        unawaited(writeBackupNow());
+      }
     }
   }
 
