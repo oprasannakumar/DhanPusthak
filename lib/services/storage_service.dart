@@ -1005,8 +1005,8 @@ class StorageService {
     }
   }
 
-  Future<List<InvoiceItemRecord>> getCachedInvoices() async {
-    if (_cachedInvoices != null && _cachedInvoices!.isNotEmpty) {
+  Future<List<InvoiceItemRecord>> getCachedInvoices({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedInvoices != null && _cachedInvoices!.isNotEmpty) {
       return List<InvoiceItemRecord>.from(_cachedInvoices!);
     }
     final prefs = await SharedPreferences.getInstance();
