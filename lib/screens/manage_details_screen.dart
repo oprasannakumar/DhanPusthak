@@ -1135,7 +1135,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                      color: const Color(0xFF0D9488).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -1143,7 +1143,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12.5,
-                        color: Color(0xFF6366F1),
+                        color: Color(0xFF0D9488),
                         fontFamily: 'monospace',
                       ),
                     ),

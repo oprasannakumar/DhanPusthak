@@ -357,7 +357,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                                         style: const TextStyle(
                                                           fontSize: 10,
                                                           fontWeight: FontWeight.bold,
-                                                          color: Color(0xFF6366F1),
+                                                          color: Color(0xFF0D9488),
                                                         ),
                                                       ),
                                                     ),
@@ -1091,10 +1091,10 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                   Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                      color: const Color(0xFF0D9488).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.sms_rounded, color: Color(0xFF6366F1), size: 20),
+                    child: const Icon(Icons.sms_rounded, color: Color(0xFF0D9488), size: 20),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1169,7 +1169,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                   Expanded(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6366F1),
+                        backgroundColor: const Color(0xFF0D9488),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 11),

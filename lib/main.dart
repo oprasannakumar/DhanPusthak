@@ -311,7 +311,7 @@ class _DynamicSnackBarMessengerState extends ScaffoldMessengerState {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: (hasExplicitColor ? baseColor : const Color(0xFF6366F1)).withValues(alpha: 0.30),
+                        color: (hasExplicitColor ? baseColor : const Color(0xFF0D9488)).withValues(alpha: 0.30),
                         blurRadius: 18,
                         offset: const Offset(0, 6),
                       ),
@@ -375,6 +375,7 @@ class _DhanPusthakLaunchOverlayState extends State<_DhanPusthakLaunchOverlay>
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
           setState(() => _done = true);
+          AppLockGate.launchOverlayComplete.value = true;
         }
       });
     _ctrl.forward();

@@ -231,7 +231,7 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: isTransfer
-                      ? const Color(0xFF6366F1).withValues(alpha: 0.15)
+                      ? const Color(0xFF0D9488).withValues(alpha: 0.15)
                       : (isWithdraw ? const Color(0xFFEF4444) : const Color(0xFF10B981)).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -239,7 +239,7 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
                   isTransfer ? 'SELF TRANSFER' : tx.flow.toUpperCase(),
                   style: TextStyle(
                     color: isTransfer
-                        ? const Color(0xFF4F46E5)
+                        ? const Color(0xFF0369A1)
                         : (isWithdraw ? const Color(0xFFDC2626) : const Color(0xFF059669)),
                     fontWeight: FontWeight.bold,
                     fontSize: 11,
@@ -273,7 +273,7 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: isTransfer
-                        ? const Color(0xFF4F46E5)
+                        ? const Color(0xFF0369A1)
                         : (isWithdraw ? const Color(0xFFBE123C) : const Color(0xFF15803D)),
                   ),
                 ),

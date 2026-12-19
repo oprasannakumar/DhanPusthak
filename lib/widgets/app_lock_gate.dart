@@ -6,6 +6,7 @@ import '../theme/app_theme_colors.dart';
 import 'glass_surface.dart';
 
 class AppLockGate extends StatefulWidget {
+  static final ValueNotifier<bool> launchOverlayComplete = ValueNotifier<bool>(false);
   final Widget child;
 
   const AppLockGate({super.key, required this.child});
@@ -57,11 +58,24 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       _checkedInitial = true;
     });
     if (bio && _isLocked) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _isLocked && _biometricEnabled && !_isAuthenticatingBio) {
-          _triggerBiometricAuth();
+      if (AppLockGate.launchOverlayComplete.value) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _isLocked && _biometricEnabled && !_isAuthenticatingBio) {
+            _triggerBiometricAuth();
+          }
+        });
+      } else {
+        void onOverlayDone() {
+          if (!AppLockGate.launchOverlayComplete.value) return;
+          AppLockGate.launchOverlayComplete.removeListener(onOverlayDone);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _isLocked && _biometricEnabled && !_isAuthenticatingBio) {
+              _triggerBiometricAuth();
+            }
+          });
         }
-      });
+        AppLockGate.launchOverlayComplete.addListener(onOverlayDone);
+      }
     }
   }
 
@@ -187,7 +201,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = AppThemeColors.of(context);
-    final accent = isDark ? const Color(0xFFA78BFA) : const Color(0xFF4F46E5);
+    final accent = isDark ? const Color(0xFFA78BFA) : const Color(0xFF0369A1);
     final textPrimary = colors.textPrimary;
     final hasPin = _configuredPin != null && _configuredPin!.length == 4;
 

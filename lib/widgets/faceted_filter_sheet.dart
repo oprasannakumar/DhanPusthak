@@ -1028,7 +1028,7 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
             iconCol = const Color(0xFF10B981);
           } else if (flow == 'Transfer') {
             icon = Icons.swap_horiz_rounded;
-            iconCol = const Color(0xFF6366F1);
+            iconCol = const Color(0xFF0D9488);
           }
 
           return InkWell(

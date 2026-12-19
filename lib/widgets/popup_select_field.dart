@@ -68,7 +68,7 @@ class PopupSelectField extends FormField<String> {
                     color: state.hasError
                         ? const Color(0xFFEF4444)
                         : (hasValue
-                            ? colors.purpleAccent.withValues(alpha: isDark ? 0.55 : 0.38)
+                            ? Colors.tealAccent.withValues(alpha: isDark ? 0.55 : 0.38)
                             : colors.inputBorder),
                     width: 1.2,
                   ),
@@ -91,7 +91,7 @@ class PopupSelectField extends FormField<String> {
                     Icon(
                       Icons.arrow_drop_down_rounded,
                       size: 20,
-                      color: isDark ? colors.purpleAccent : const Color(0xFF64748B),
+                      color: isDark ? Colors.tealAccent : const Color(0xFF64748B),
                     ),
                   ],
                 ),
@@ -186,7 +186,7 @@ class _SelectPopupDialogState extends State<_SelectPopupDialog> {
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: (isDark ? Colors.black : const Color(0xFF6366F1)).withValues(alpha: isDark ? 0.5 : 0.16),
+              color: (isDark ? Colors.black : const Color(0xFF0D9488)).withValues(alpha: isDark ? 0.5 : 0.16),
               blurRadius: 28,
               offset: const Offset(0, 10),
             ),

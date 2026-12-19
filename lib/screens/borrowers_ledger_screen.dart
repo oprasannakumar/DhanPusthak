@@ -639,7 +639,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
                                     color: isEventSelected ? Colors.white : textSecondary,
                                   ),
                                   selected: isEventSelected,
-                                  selectedColor: const Color(0xFF8B5CF6),
+                                  selectedColor: const Color(0xFF0284C7),
                                   backgroundColor: cardBg,
                                   visualDensity: VisualDensity.compact,
                                   onSelected: (val) {
@@ -957,10 +957,10 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.14),
+                      color: const Color(0xFF0284C7).withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.event_available_rounded, size: 18, color: Color(0xFF8B5CF6)),
+                    child: const Icon(Icons.event_available_rounded, size: 18, color: Color(0xFF0284C7)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1079,7 +1079,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
             children: [
               Row(
                 children: [
-                  const Icon(Icons.event_available_rounded, color: Color(0xFF8B5CF6)),
+                  const Icon(Icons.event_available_rounded, color: Color(0xFF0284C7)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1097,7 +1097,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.10),
+                  color: const Color(0xFF0284C7).withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -1279,14 +1279,14 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
             gradient: LinearGradient(
               colors: isDark
                   ? [const Color(0xFF1E1B4B), const Color(0xFF312E81)]
-                  : [const Color(0xFF4F46E5), const Color(0xFF6366F1)],
+                  : [const Color(0xFF0369A1), const Color(0xFF0D9488)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF4F46E5).withValues(alpha: isDark ? 0.35 : 0.25),
+                color: const Color(0xFF0369A1).withValues(alpha: isDark ? 0.35 : 0.25),
                 blurRadius: 14,
                 offset: const Offset(0, 6),
               ),

@@ -101,7 +101,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
             'Command Hub',
             gradient: LinearGradient(
               colors: isDark
-                  ? [colors.purpleAccent, colors.secondaryGradStart]
+                  ? [Colors.tealAccent, colors.secondaryGradStart]
                   : [colors.heroGradStart, colors.primaryGradEnd],
             ),
             style: const TextStyle(
@@ -142,7 +142,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                     title: 'Financial Health',
                     subtitle: 'Liquidity, trends & gauges',
                     icon: Icons.analytics_rounded,
-                    gradientColors: const [Color(0xFF6366F1), Color(0xFF3B82F6)],
+                    gradientColors: const [Color(0xFF0D9488), Color(0xFF3B82F6)],
                     onTap: () => _open('Dashboard'),
                   ),
                   _BentoToolCard(
@@ -177,7 +177,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                     title: 'EMIs & Recurring',
                     subtitle: '$_activeEmiCount EMIs · $_recurringCount recurring',
                     icon: Icons.credit_score_rounded,
-                    gradientColors: const [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+                    gradientColors: const [Color(0xFF0284C7), Color(0xFFEC4899)],
                     onTap: () => _open('EMIs'),
                   ),
                   _BentoToolCard(
@@ -258,14 +258,14 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4F46E5).withValues(alpha: 0.10),
+                      color: const Color(0xFF0369A1).withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF4F46E5).withValues(alpha: 0.30)),
+                      border: Border.all(color: const Color(0xFF0369A1).withValues(alpha: 0.30)),
                     ),
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.receipt_long_rounded, size: 17, color: Color(0xFF4F46E5)),
+                        Icon(Icons.receipt_long_rounded, size: 17, color: Color(0xFF0369A1)),
                         SizedBox(width: 7),
                         Flexible(
                           child: Text(
@@ -275,7 +275,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF4F46E5),
+                              color: Color(0xFF0369A1),
                             ),
                           ),
                         ),

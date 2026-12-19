@@ -883,7 +883,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
         actions: [
           if (_isSelectionActive) ...[
             IconButton(
-              icon: const Icon(Icons.picture_as_pdf_outlined, color: Color(0xFF4F46E5), size: 21),
+              icon: const Icon(Icons.picture_as_pdf_outlined, color: Color(0xFF0369A1), size: 21),
               tooltip: 'Export Selected',
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -910,7 +910,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
               },
             ),
             IconButton(
-              icon: const Icon(Icons.tune_rounded, color: Color(0xFF6366F1), size: 21),
+              icon: const Icon(Icons.tune_rounded, color: Color(0xFF0D9488), size: 21),
               tooltip: 'Bulk Edit Fields',
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1249,7 +1249,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                 if (totalTransfer > 0)
                                   Expanded(
                                     flex: (totalTransfer * 100).round().clamp(1, 1000000),
-                                    child: Container(color: const Color(0xFF8B5CF6)),
+                                    child: Container(color: const Color(0xFF0284C7)),
                                   ),
                               ],
                             ),
@@ -1291,12 +1291,12 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                             Expanded(
                               child: Column(
                                 children: [
-                                  const Text('Transfer', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF8B5CF6))),
+                                  const Text('Transfer', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF0284C7))),
                                   Text(
                                     '₹${IndianCurrency.formatSmart(totalTransfer)}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF8B5CF6)),
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF0284C7)),
                                   ),
                                 ],
                               ),
@@ -1393,7 +1393,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                 final Color iconBg = isSelected
                                     ? const Color(0xFF2563EB)
                                     : (isTxTransfer
-                                        ? const Color(0xFF6366F1).withValues(alpha: 0.12)
+                                        ? const Color(0xFF0D9488).withValues(alpha: 0.12)
                                         : (isWithdraw ? const Color(0xFFEF4444) : const Color(0xFF10B981)).withValues(alpha: 0.12));
 
                                 final IconData txIcon = isSelected
@@ -1405,11 +1405,11 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                 final Color iconColor = isSelected
                                     ? Colors.white
                                     : (isTxTransfer
-                                        ? const Color(0xFF4F46E5)
+                                        ? const Color(0xFF0369A1)
                                         : (isWithdraw ? const Color(0xFFDC2626) : const Color(0xFF059669)));
 
                                 final Color amountColor = isTxTransfer
-                                    ? const Color(0xFF4F46E5)
+                                    ? const Color(0xFF0369A1)
                                     : (isWithdraw ? const Color(0xFFBE123C) : const Color(0xFF15803D));
 
                                 String? runningBalStr;
@@ -1573,21 +1573,21 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                                                color: const Color(0xFF0D9488).withValues(alpha: 0.12),
                                                 borderRadius: BorderRadius.circular(6),
-                                                border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.4), width: 0.8),
+                                                border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.4), width: 0.8),
                                               ),
                                               child: const Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  Icon(Icons.calendar_month_rounded, size: 10, color: Color(0xFF4F46E5)),
+                                                  Icon(Icons.calendar_month_rounded, size: 10, color: Color(0xFF0369A1)),
                                                   SizedBox(width: 3),
                                                   Text(
                                                     'EMI Due',
                                                     style: TextStyle(
                                                       fontSize: 9.5,
                                                       fontWeight: FontWeight.bold,
-                                                      color: Color(0xFF4F46E5),
+                                                      color: Color(0xFF0369A1),
                                                     ),
                                                   ),
                                                 ],
@@ -1657,7 +1657,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                                     style: TextStyle(
                                                       fontSize: 11,
                                                       fontWeight: isTxTransfer ? FontWeight.w500 : FontWeight.normal,
-                                                      color: isTxTransfer ? const Color(0xFF4F46E5) : Colors.grey.shade600,
+                                                      color: isTxTransfer ? const Color(0xFF0369A1) : Colors.grey.shade600,
                                                     ),
                                                   ),
                                                 ),

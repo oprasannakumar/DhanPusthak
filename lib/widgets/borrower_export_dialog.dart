@@ -169,7 +169,7 @@ class _BorrowerExportDialogState extends State<BorrowerExportDialog> {
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-    final primaryColor = isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5);
+    final primaryColor = isDark ? const Color(0xFF818CF8) : const Color(0xFF0369A1);
 
     final filtered = _filteredEntries;
     final summary = BorrowerStatementSummary.calculate(filtered);

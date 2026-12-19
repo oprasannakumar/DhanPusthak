@@ -223,7 +223,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     TopIslandToast.show(
       context,
       message: 'New Bank SMS (${sms.sender}) — Tap Auto-Fill to parse',
-      backgroundColor: const Color(0xFF6366F1),
+      backgroundColor: const Color(0xFF0D9488),
       icon: Icons.sms_rounded,
     );
   }
@@ -299,7 +299,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         TopIslandToast.show(
           context,
           message: '📥 Shared entry saved to Drafts (${drafts.length})$noteSuffix',
-          backgroundColor: isWarn ? const Color(0xFFF59E0B) : const Color(0xFF6366F1),
+          backgroundColor: isWarn ? const Color(0xFFF59E0B) : const Color(0xFF0D9488),
           icon: Icons.drafts_rounded,
         );
       }
@@ -481,7 +481,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       message: imagePaths.length > 1
           ? 'Extracting ${imagePaths.length} UPI screenshots...'
           : 'Extracting UPI screenshot...',
-      backgroundColor: const Color(0xFF4F46E5),
+      backgroundColor: const Color(0xFF0369A1),
       icon: Icons.document_scanner_rounded,
     );
 
@@ -781,7 +781,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
 
   Future<bool> _showGoogleConnectPrompt() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5);
+    final primaryColor = isDark ? const Color(0xFF818CF8) : const Color(0xFF0369A1);
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
@@ -1803,7 +1803,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.event_note_rounded, color: Color(0xFF8B5CF6)),
+                      const Icon(Icons.event_note_rounded, color: Color(0xFF0284C7)),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
@@ -1849,13 +1849,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                   ListTile(
                     dense: true,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    tileColor: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
-                    leading: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF8B5CF6)),
+                    tileColor: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                    leading: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF0284C7)),
                     title: Text(
                       searchCtrl.text.trim().isNotEmpty
                           ? 'Create "${searchCtrl.text.trim()}"'
                           : '+ Create New Event',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
                     ),
                     onTap: () async {
                       if (searchCtrl.text.trim().isNotEmpty) {
@@ -1890,7 +1890,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                             dense: true,
                             leading: Icon(
                               isSel ? Icons.check_circle_rounded : Icons.label_outline_rounded,
-                              color: isSel ? const Color(0xFF8B5CF6) : Colors.grey,
+                              color: isSel ? const Color(0xFF0284C7) : Colors.grey,
                               size: 19,
                             ),
                             title: Text(tag, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -2214,7 +2214,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     TopIslandToast.showSnack(context, 
       SnackBar(
         content: Text('Removed ${removed.isPersonal ? "My Share" : removed.name} from split', textAlign: TextAlign.center),
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: const Color(0xFF0D9488),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(milliseconds: 1200),
       ),
@@ -2663,7 +2663,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Row(
             children: [
-              Icon(Icons.sms_rounded, color: Color(0xFF6366F1), size: 22),
+              Icon(Icons.sms_rounded, color: Color(0xFF0D9488), size: 22),
               SizedBox(width: 8),
               Text('SMS / Text Auto-Fill', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ],
@@ -2723,7 +2723,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: smsFilter == f
-                                        ? const Color(0xFF6366F1)
+                                        ? const Color(0xFF0D9488)
                                         : Colors.grey.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
@@ -2802,10 +2802,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                   Container(
                                                     padding: const EdgeInsets.all(9),
                                                     decoration: BoxDecoration(
-                                                      color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                                                      color: const Color(0xFF0D9488).withValues(alpha: 0.12),
                                                       borderRadius: BorderRadius.circular(12),
                                                     ),
-                                                    child: const Icon(Icons.sms_rounded, color: Color(0xFF6366F1), size: 20),
+                                                    child: const Icon(Icons.sms_rounded, color: Color(0xFF0D9488), size: 20),
                                                   ),
                                                   const SizedBox(width: 10),
                                                   Expanded(
@@ -2944,7 +2944,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                   Expanded(
                                                     child: ElevatedButton.icon(
                                                       style: ElevatedButton.styleFrom(
-                                                        backgroundColor: const Color(0xFF6366F1),
+                                                        backgroundColor: const Color(0xFF0D9488),
                                                         foregroundColor: Colors.white,
                                                         elevation: 0,
                                                         padding: const EdgeInsets.symmetric(vertical: 11),
@@ -4043,7 +4043,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         TopIslandToast.showSnack(context, 
           SnackBar(
             content: Text(isUpdate ? 'Updated Transfer [$effectiveRefId]' : 'Saved Transfer [$effectiveRefId]', textAlign: TextAlign.center),
-            backgroundColor: const Color(0xFF6366F1),
+            backgroundColor: const Color(0xFF0D9488),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -5007,7 +5007,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                         style: const TextStyle(
                                                           fontSize: 10,
                                                           fontWeight: FontWeight.bold,
-                                                          color: Color(0xFF6366F1),
+                                                          color: Color(0xFF0D9488),
                                                         ),
                                                       ),
                                                     ),
@@ -5600,7 +5600,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           TopIslandToast.showSnack(context, 
             const SnackBar(
               content: Text('🎙️ Listening... Speak your transaction', textAlign: TextAlign.center),
-              backgroundColor: Color(0xFF6366F1),
+              backgroundColor: Color(0xFF0D9488),
               duration: Duration(seconds: 3),
               behavior: SnackBarBehavior.floating,
             ),
@@ -5996,7 +5996,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                     BoxShadow(
                       color: isDark
                           ? Colors.black.withValues(alpha: 0.16)
-                          : const Color(0xFF6366F1).withValues(alpha: 0.04),
+                          : const Color(0xFF0D9488).withValues(alpha: 0.04),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -6144,7 +6144,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     final inputBorder = colors.inputBorder;
     final textPrimary = colors.textPrimary;
     final textSecondary = colors.textSecondary;
-    final purpleAccent = colors.purpleAccent;
+    final purpleAccent = Colors.tealAccent;
     const coralAccent = Color(0xFFFF5C38);
     const cyanAccent = Color(0xFF00D2B4);
 
@@ -6258,8 +6258,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
                                   colors: isDark
-                                      ? [colors.purpleAccent, colors.secondaryGradStart]
-                                      : [colors.purpleAccent, colors.primaryGradEnd],
+                                      ? [Colors.tealAccent, colors.secondaryGradStart]
+                                      : [Colors.tealAccent, colors.primaryGradEnd],
                                 ),
                                 style: const TextStyle(
                                   fontSize: 19,
@@ -6349,7 +6349,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                               context,
                               message:
                                   'Drafts (${drafts.length}) shown • Swipe down again to clear form',
-                              backgroundColor: const Color(0xFF6366F1),
+                              backgroundColor: const Color(0xFF0D9488),
                               icon: Icons.drafts_rounded,
                             );
                             return;
@@ -6944,12 +6944,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                     Container(
                                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                       decoration: BoxDecoration(
-                                                        color: const Color(0xFF6366F1).withValues(alpha: 0.14),
+                                                        color: const Color(0xFF0D9488).withValues(alpha: 0.14),
                                                         borderRadius: BorderRadius.circular(6),
                                                       ),
                                                       child: const Text(
                                                         'RECURRING',
-                                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF6366F1)),
+                                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF0D9488)),
                                                       ),
                                                     ),
                                                     const SizedBox(width: 8),
@@ -6979,7 +6979,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                     if (r.totalAmount > 0)
                                                       Text(
                                                         '₹${IndianCurrency.formatSmart(r.totalAmount)}',
-                                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF6366F1)),
+                                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0D9488)),
                                                       ),
                                                   ],
                                                 ),
@@ -7725,14 +7725,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
                                         color: _eventTagController.text.trim().isNotEmpty
-                                            ? const Color(0xFF8B5CF6)
+                                            ? const Color(0xFF0284C7)
                                             : inputBorder,
                                         width: 1.1,
                                       ),
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.event_note_rounded, size: 17, color: Color(0xFF8B5CF6)),
+                                        const Icon(Icons.event_note_rounded, size: 17, color: Color(0xFF0284C7)),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
@@ -7780,7 +7780,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   padding: const EdgeInsets.all(14),
                                   borderRadius: BorderRadius.circular(22),
                                   blurSigma: 18,
-                                  borderColor: const Color(0xFF8B5CF6).withValues(alpha: 0.30),
+                                  borderColor: const Color(0xFF0284C7).withValues(alpha: 0.30),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
@@ -7797,14 +7797,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                             borderRadius: BorderRadius.circular(10),
                                             border: Border.all(
                                               color: _eventTagController.text.trim().isNotEmpty
-                                                  ? const Color(0xFF8B5CF6)
+                                                  ? const Color(0xFF0284C7)
                                                   : inputBorder,
                                               width: 1.1,
                                             ),
                                           ),
                                           child: Row(
                                             children: [
-                                              const Icon(Icons.event_note_rounded, size: 17, color: Color(0xFF8B5CF6)),
+                                              const Icon(Icons.event_note_rounded, size: 17, color: Color(0xFF0284C7)),
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: Text(
@@ -7844,7 +7844,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   borderRadius: BorderRadius.circular(14),
                                   borderColor: (_selectedSpentFor == 'Split' && splitDiff > 0.01)
                                       ? const Color(0xFFEF4444)
-                                      : colors.purpleAccent.withValues(alpha: isDark ? 0.35 : 0.28),
+                                      : Colors.tealAccent.withValues(alpha: isDark ? 0.35 : 0.28),
                                   borderWidth: (_selectedSpentFor == 'Split' && splitDiff > 0.01) ? 1.5 : 1.2,
                                   gradientColors: isDark
                                       ? [
@@ -8370,10 +8370,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                 decoration: glassTileDecoration(
                                   context,
                                   borderRadius: BorderRadius.circular(12),
-                                  borderColor: colors.purpleAccent.withValues(alpha: 0.35),
+                                  borderColor: Colors.tealAccent.withValues(alpha: 0.35),
                                   gradientColors: isDark
                                       ? [
-                                          colors.purpleAccent.withValues(alpha: 0.18),
+                                          Colors.tealAccent.withValues(alpha: 0.18),
                                           colors.primaryGradEnd.withValues(alpha: 0.10),
                                         ]
                                       : [
@@ -8398,7 +8398,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.bold,
-                                            color: colors.purpleAccent,
+                                            color: Colors.tealAccent,
                                           ),
                                         ),
                                       ],
@@ -8454,14 +8454,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [
-                            colors.purpleAccent.withValues(alpha: 0.25),
+                            Colors.tealAccent.withValues(alpha: 0.25),
                             const Color(0xFF10B981).withValues(alpha: 0.20),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         border: Border.all(
-                          color: colors.purpleAccent.withValues(alpha: 0.5),
+                          color: Colors.tealAccent.withValues(alpha: 0.5),
                           width: 1.5,
                         ),
                       ),
@@ -8473,13 +8473,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                             height: 56,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation<Color>(colors.purpleAccent),
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.tealAccent),
                             ),
                           ),
                           Icon(
                             Icons.document_scanner_rounded,
                             size: 28,
-                            color: colors.purpleAccent,
+                            color: Colors.tealAccent,
                           ),
                         ],
                       ),
@@ -8500,10 +8500,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: colors.purpleAccent.withValues(alpha: 0.14),
+                        color: Colors.tealAccent.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: colors.purpleAccent.withValues(alpha: 0.35),
+                          color: Colors.tealAccent.withValues(alpha: 0.35),
                         ),
                       ),
                       child: Row(
@@ -8512,7 +8512,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                           Icon(
                             Icons.auto_awesome,
                             size: 13,
-                            color: colors.purpleAccent,
+                            color: Colors.tealAccent,
                           ),
                           const SizedBox(width: 5),
                           Flexible(
@@ -8523,7 +8523,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: colors.purpleAccent,
+                                color: Colors.tealAccent,
                               ),
                             ),
                           ),
@@ -8546,8 +8546,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                     borderRadius: BorderRadius.circular(8),
                     child: LinearProgressIndicator(
                       minHeight: 5,
-                      backgroundColor: colors.purpleAccent.withValues(alpha: 0.15),
-                      valueColor: AlwaysStoppedAnimation<Color>(colors.purpleAccent),
+                      backgroundColor: Colors.tealAccent.withValues(alpha: 0.15),
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.tealAccent),
                     ),
                   ),
                 ],
@@ -8626,7 +8626,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                     children: [
                       ...details.saves.map((tx) => ListTile(
                             dense: true,
-                            leading: const Icon(Icons.upload_rounded, color: Color(0xFF6366F1)),
+                            leading: const Icon(Icons.upload_rounded, color: Color(0xFF0D9488)),
                             title: Text(
                               tx.narration.isNotEmpty ? tx.narration : tx.purpose,
                               maxLines: 1,
@@ -9116,10 +9116,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF4F46E5).withValues(alpha: isDark ? 0.25 : 0.10),
+                color: const Color(0xFF0369A1).withValues(alpha: isDark ? 0.25 : 0.10),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: const Color(0xFF6366F1).withValues(alpha: 0.35),
+                  color: const Color(0xFF0D9488).withValues(alpha: 0.35),
                 ),
               ),
               child: Row(
@@ -9173,7 +9173,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF6366F1).withValues(alpha: 0.14),
+                        color: const Color(0xFF0D9488).withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
@@ -9182,7 +9182,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                           const Icon(
                             Icons.drafts_rounded,
                             size: 15,
-                            color: Color(0xFF6366F1),
+                            color: Color(0xFF0D9488),
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -9190,7 +9190,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF6366F1),
+                              color: Color(0xFF0D9488),
                             ),
                           ),
                         ],
@@ -9258,7 +9258,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                       padding: const EdgeInsets.fromLTRB(18, 14, 12, 8),
                       child: Row(
                         children: [
-                          const Icon(Icons.drafts_rounded, size: 20, color: Color(0xFF6366F1)),
+                          const Icon(Icons.drafts_rounded, size: 20, color: Color(0xFF0D9488)),
                           const SizedBox(width: 8),
                           Text(
                             'Saved & Shared Drafts (${items.length})',
@@ -9299,7 +9299,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                 File(d.sharedImagePath!).existsSync();
                             return Material(
                               color: isActive
-                                  ? const Color(0xFF6366F1).withValues(alpha: 0.10)
+                                  ? const Color(0xFF0D9488).withValues(alpha: 0.10)
                                   : inputBg,
                               borderRadius: BorderRadius.circular(14),
                               child: InkWell(
@@ -9315,7 +9315,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
                                       color: isActive
-                                          ? const Color(0xFF6366F1)
+                                          ? const Color(0xFF0D9488)
                                           : inputBorder,
                                     ),
                                   ),
@@ -9333,7 +9333,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                             : Container(
                                                 width: 42,
                                                 height: 42,
-                                                color: const Color(0xFF6366F1)
+                                                color: const Color(0xFF0D9488)
                                                     .withValues(alpha: 0.14),
                                                 child: Icon(
                                                   d.source == 'shared_image' ||
@@ -9341,7 +9341,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                       ? Icons.share_rounded
                                                       : Icons.edit_note_rounded,
                                                   size: 20,
-                                                  color: const Color(0xFF6366F1),
+                                                  color: const Color(0xFF0D9488),
                                                 ),
                                               ),
                                       ),
@@ -9372,7 +9372,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                       vertical: 2,
                                                     ),
                                                     decoration: BoxDecoration(
-                                                      color: const Color(0xFF6366F1),
+                                                      color: const Color(0xFF0D9488),
                                                       borderRadius: BorderRadius.circular(6),
                                                     ),
                                                     child: const Text(

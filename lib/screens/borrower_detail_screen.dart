@@ -368,12 +368,12 @@ class _BorrowerDetailScreenState extends State<BorrowerDetailScreen> {
               ListTile(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(color: const Color(0xFF8B5CF6).withValues(alpha: 0.45)),
+                  side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.45)),
                 ),
-                tileColor: const Color(0xFF8B5CF6).withValues(alpha: 0.06),
+                tileColor: const Color(0xFF0284C7).withValues(alpha: 0.06),
                 leading: CircleAvatar(
-                  backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: 0.16),
-                  child: const Icon(Icons.done_all_rounded, color: Color(0xFF8B5CF6)),
+                  backgroundColor: const Color(0xFF0284C7).withValues(alpha: 0.16),
+                  child: const Icon(Icons.done_all_rounded, color: Color(0xFF0284C7)),
                 ),
                 title: const Text("I'm Settling It (No Payment)", style: TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text(
@@ -445,7 +445,7 @@ class _BorrowerDetailScreenState extends State<BorrowerDetailScreen> {
                     message: sourceEntry != null
                         ? 'Settled & tagged ${sourceEntry.referenceId} ↔ $newRef'
                         : 'Settled ₹${IndianCurrency.formatSmart(settleAmt)} without payment',
-                    backgroundColor: const Color(0xFF8B5CF6),
+                    backgroundColor: const Color(0xFF0284C7),
                     icon: Icons.done_all_rounded,
                   );
                 },
@@ -534,7 +534,7 @@ class _BorrowerDetailScreenState extends State<BorrowerDetailScreen> {
     final borderColor = colors.inputBorder;
     final textPrimary = colors.textPrimary;
     final textSecondary = colors.textSecondary;
-    const accent = Color(0xFF6366F1);
+    const accent = Color(0xFF0D9488);
 
     double totalGiven = 0.0;
     double totalReceived = 0.0;
@@ -619,7 +619,7 @@ class _BorrowerDetailScreenState extends State<BorrowerDetailScreen> {
                     },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.tune_rounded, color: Color(0xFF6366F1), size: 21),
+                    icon: const Icon(Icons.tune_rounded, color: Color(0xFF0D9488), size: 21),
                     tooltip: 'Bulk Edit Fields',
                     onPressed: _bulkEditSelectedEntries,
                   ),
@@ -671,7 +671,7 @@ class _BorrowerDetailScreenState extends State<BorrowerDetailScreen> {
               gradient: LinearGradient(
                 colors: isDark
                     ? [const Color(0xFF1E1B4B), const Color(0xFF312E81)]
-                    : [const Color(0xFF4F46E5), const Color(0xFF6366F1)],
+                    : [const Color(0xFF0369A1), const Color(0xFF0D9488)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -929,9 +929,9 @@ class _BorrowerDetailScreenState extends State<BorrowerDetailScreen> {
                   context,
                   borderRadius: BorderRadius.circular(14),
                   borderColor: isSelected
-                      ? const Color(0xFF6366F1)
+                      ? const Color(0xFF0D9488)
                       : (linkedRef != null
-                          ? const Color(0xFF8B5CF6).withValues(alpha: 0.4)
+                          ? const Color(0xFF0284C7).withValues(alpha: 0.4)
                           : borderColor),
                 ),
                 child: Column(
@@ -1024,23 +1024,23 @@ class _BorrowerDetailScreenState extends State<BorrowerDetailScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.14),
+                                    color: const Color(0xFF0284C7).withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
+                                      color: const Color(0xFF0284C7).withValues(alpha: 0.35),
                                     ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.link_rounded, size: 12, color: Color(0xFF8B5CF6)),
+                                      const Icon(Icons.link_rounded, size: 12, color: Color(0xFF0284C7)),
                                       const SizedBox(width: 4),
                                       Text(
                                         'Settled · $linkedRef',
                                         style: const TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF8B5CF6),
+                                          color: Color(0xFF0284C7),
                                         ),
                                       ),
                                     ],

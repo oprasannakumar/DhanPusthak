@@ -177,7 +177,7 @@ class _JarDetailScreenState extends State<JarDetailScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6366F1),
+                      backgroundColor: const Color(0xFF0D9488),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -660,7 +660,7 @@ class _JarDetailScreenState extends State<JarDetailScreen> {
                               value: _summary.progress!,
                               minHeight: 7,
                               backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF6366F1)),
+                              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0D9488)),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -685,9 +685,9 @@ class _JarDetailScreenState extends State<JarDetailScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF6366F1).withValues(alpha: 0.10),
+                              color: const Color(0xFF0D9488).withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.28)),
+                              border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.28)),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -697,7 +697,7 @@ class _JarDetailScreenState extends State<JarDetailScreen> {
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF6366F1),
+                                    color: Color(0xFF0D9488),
                                   ),
                                 ),
                                 Text(

@@ -455,7 +455,7 @@ class _CalculatorKeyboardSheetState extends State<CalculatorKeyboardSheet> {
                     ),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isDark ? colors.purpleAccent.withValues(alpha: 0.4) : colors.inputBorder,
+                      color: isDark ? Colors.tealAccent.withValues(alpha: 0.4) : colors.inputBorder,
                       width: 1.2,
                     ),
                   ),

@@ -672,7 +672,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = AppThemeColors.of(context);
-    final primaryColor = isDark ? colors.purpleAccent : colors.heroGradStart;
+    final primaryColor = isDark ? Colors.tealAccent : colors.heroGradStart;
     final cardBg = colors.cardBg;
     final textPrimary = colors.textPrimary;
     final textSecondary = colors.textSecondary;
@@ -1332,7 +1332,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
           child: GlassContainer(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             borderRadius: BorderRadius.circular(16),
-            borderColor: isDark ? const Color(0xFF4F46E5).withValues(alpha: 0.45) : const Color(0xFFC7D2FE),
+            borderColor: isDark ? const Color(0xFF0369A1).withValues(alpha: 0.45) : const Color(0xFFC7D2FE),
             gradientColors: isDark
                 ? [const Color(0xFF312E81).withValues(alpha: 0.55), const Color(0xFF1E1B4B).withValues(alpha: 0.4)]
                 : [const Color(0xFFEEF2FF), const Color(0xFFE0E7FF).withValues(alpha: 0.7)],
@@ -1344,10 +1344,10 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF6366F1).withValues(alpha: 0.2),
+                        color: const Color(0xFF0D9488).withValues(alpha: 0.2),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.credit_card_rounded, color: Color(0xFF4F46E5), size: 16),
+                      child: const Icon(Icons.credit_card_rounded, color: Color(0xFF0369A1), size: 16),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -1381,7 +1381,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                       decoration: BoxDecoration(
                         color: (totalCreditLimit > 0 && (totalUsedLimit / totalCreditLimit) > 0.5
                                 ? const Color(0xFFEF4444)
-                                : const Color(0xFF4F46E5))
+                                : const Color(0xFF0369A1))
                             .withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -1394,7 +1394,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                           fontWeight: FontWeight.w800,
                           color: totalCreditLimit > 0 && (totalUsedLimit / totalCreditLimit) > 0.5
                               ? const Color(0xFFEF4444)
-                              : (isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5)),
+                              : (isDark ? const Color(0xFFA5B4FC) : const Color(0xFF0369A1)),
                         ),
                       ),
                     ),
@@ -1408,7 +1408,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                     value: totalCreditLimit > 0
                         ? (totalUsedLimit / totalCreditLimit).clamp(0.0, 1.0)
                         : 0.0,
-                    backgroundColor: (isDark ? Colors.white : const Color(0xFF4F46E5)).withValues(alpha: 0.12),
+                    backgroundColor: (isDark ? Colors.white : const Color(0xFF0369A1)).withValues(alpha: 0.12),
                     valueColor: AlwaysStoppedAnimation<Color>(
                       totalCreditLimit > 0 && (totalUsedLimit / totalCreditLimit) > 0.5
                           ? const Color(0xFFEF4444)
@@ -1520,12 +1520,12 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                   ),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: const Color(0xFF6366F1).withValues(alpha: 0.35),
+                    color: const Color(0xFF0D9488).withValues(alpha: 0.35),
                   ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.auto_awesome_rounded, color: Color(0xFF6366F1), size: 15),
+                    const Icon(Icons.auto_awesome_rounded, color: Color(0xFF0D9488), size: 15),
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
@@ -1621,7 +1621,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                         BrandLogoAvatar(
                           name: card,
                           fallbackIcon: Icons.credit_card_rounded,
-                          fallbackColor: const Color(0xFF4F46E5),
+                          fallbackColor: const Color(0xFF0369A1),
                           size: 28,
                           borderRadius: 14,
                           iconSize: 15,
@@ -1740,7 +1740,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                           if (liveSummary != null && liveSummary.blockedEmiPrincipal > 0.01)
                             _buildCardSplitPill(
                               'EMI: ₹${IndianCurrency.format(liveSummary.blockedEmiPrincipal)}',
-                              const Color(0xFF6366F1),
+                              const Color(0xFF0D9488),
                             ),
                           if (liveSummary?.interestFreeDays != null)
                             _buildCardSplitPill(
@@ -2118,7 +2118,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                     BrandLogoAvatar(
                       name: card,
                       fallbackIcon: Icons.credit_card_rounded,
-                      fallbackColor: const Color(0xFF4F46E5),
+                      fallbackColor: const Color(0xFF0369A1),
                       size: 36,
                       borderRadius: 18,
                       iconSize: 18,
@@ -2183,7 +2183,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: !isShared ? const Color(0xFF6366F1) : Colors.transparent,
+                                color: !isShared ? const Color(0xFF0D9488) : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -2211,7 +2211,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: isShared ? const Color(0xFF6366F1) : Colors.transparent,
+                                color: isShared ? const Color(0xFF0D9488) : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -2392,7 +2392,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
     Color textSecondary,
   ) {
     final achieved = summary.isMilestoneAchieved;
-    final accent = achieved ? const Color(0xFF10B981) : const Color(0xFF6366F1);
+    final accent = achieved ? const Color(0xFF10B981) : const Color(0xFF0D9488);
     final title = (summary.milestoneTitle != null && summary.milestoneTitle!.trim().isNotEmpty)
         ? summary.milestoneTitle!.trim()
         : (summary.milestonePeriod == 'quarterly' ? 'Quarterly Milestone' : 'Annual Fee Waiver');
@@ -2513,7 +2513,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
         children: [
           Row(
             children: [
-              const Icon(Icons.emoji_events_rounded, size: 16, color: Color(0xFF6366F1)),
+              const Icon(Icons.emoji_events_rounded, size: 16, color: Color(0xFF0D9488)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -2545,7 +2545,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                         padding: const EdgeInsets.symmetric(vertical: 5),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: period == opt.$1 ? const Color(0xFF6366F1) : Colors.transparent,
+                          color: period == opt.$1 ? const Color(0xFF0D9488) : Colors.transparent,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(

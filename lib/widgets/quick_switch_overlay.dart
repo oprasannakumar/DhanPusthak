@@ -39,13 +39,13 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
   static const double _dockWidth = 72.0;
 
   static const List<Map<String, dynamic>> _dockItems = [
-    {'emoji': '✍️', 'label': 'Entry', 'color': Color(0xFF6366F1)},
+    {'emoji': '✍️', 'label': 'Entry', 'color': Color(0xFF0D9488)},
     {'emoji': '📜', 'label': 'History', 'color': Color(0xFF0EA5E9)},
     {'emoji': '💰', 'label': 'Balances', 'color': Color(0xFF10B981)},
-    {'emoji': '📊', 'label': 'Dashboard', 'color': Color(0xFF8B5CF6)},
+    {'emoji': '📊', 'label': 'Dashboard', 'color': Color(0xFF0284C7)},
     {'emoji': '💳', 'label': 'EMIs', 'color': Color(0xFFF59E0B)},
     {'emoji': '🏺', 'label': 'Jars', 'color': Color(0xFF10B981)},
-    {'emoji': '🔐', 'label': 'Vault', 'color': Color(0xFF7C3AED)},
+    {'emoji': '🔐', 'label': 'Vault', 'color': Color(0xFF0F766E)},
     {'emoji': '🤝', 'label': 'Borrowers', 'color': Color(0xFFEC4899)},
     {'emoji': '🧾', 'label': 'Invoices', 'color': Color(0xFF14B8A6)},
     {'emoji': '⚙️', 'label': 'Masters', 'color': Color(0xFF64748B)},
@@ -295,7 +295,7 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
     final sheetBg = colors.glassSurfaceTop;
     final tileBg = colors.inputBg;
     final tileBorder = colors.inputBorder;
-    final accent = isDark ? colors.purpleAccent : colors.primaryGradStart;
+    final accent = isDark ? Colors.tealAccent : colors.primaryGradStart;
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
