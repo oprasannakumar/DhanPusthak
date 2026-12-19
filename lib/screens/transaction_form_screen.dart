@@ -5966,6 +5966,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     return Expanded(
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(16),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
