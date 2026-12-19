@@ -2688,6 +2688,30 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                         icon: const Icon(Icons.mark_chat_read_outlined, size: 17),
                         label: const Text('Enable Background SMS Listener'),
                         onPressed: () async {
+                          final agreed = await showDialog<bool>(
+                            context: ctx,
+                            builder: (dCtx) => AlertDialog(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                              title: const Text('SMS Permission Disclosure', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                              content: const Text(
+                                'DhanPusthak reads incoming bank and UPI transaction SMS messages to automatically detect amounts, merchants, and accounts for quick entry.\n\n'
+                                '• Data stays on your device (only sent to Gemini/Groq AI if you explicitly use AI parsing with your own API key).\n'
+                                '• You can disable this anytime in App Info → Permissions.',
+                                style: TextStyle(fontSize: 13, height: 1.4),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(dCtx).pop(false),
+                                  child: const Text('Not Now'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.of(dCtx).pop(true),
+                                  child: const Text('Continue'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (agreed != true) return;
                           final granted = await SmsListenerService.instance.requestSmsPermission();
                           if (granted) {
                             final fetched = await SmsListenerService.instance.getRecentBankSms();
