@@ -156,7 +156,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     }
   }
 
-  void _onDigit(String digit) {
+  Future<void> _onDigit(String digit) async {
     if (_configuredPin == null || _enteredPin.length >= 4) return;
     HapticFeedback.selectionClick();
     setState(() {
@@ -164,7 +164,10 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       _enteredPin += digit;
     });
     if (_enteredPin.length == 4) {
-      if (_enteredPin == _configuredPin) {
+      final candidate = _enteredPin;
+      final ok = await StorageService.instance.verifyAppLockPin(candidate);
+      if (!mounted) return;
+      if (ok) {
         HapticFeedback.lightImpact();
         setState(() {
           _isLocked = false;

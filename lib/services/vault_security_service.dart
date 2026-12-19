@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'secure_storage_service.dart';
 
 class VaultSecurityConfig {
   final bool isSecurityEnabled;
@@ -73,7 +74,7 @@ class VaultSecurityService extends ChangeNotifier {
   static const String _prefConfigKey = 'vault_security_config_v1';
   static const String _prefBioKeyWrap = 'vault_bio_key_wrap_v1';
   static const String _encPrefix = 'ENC:v1:';
-  static const int _pbkdf2Iterations = 10000;
+  static const int _pbkdf2Iterations = 100000;
 
   final LocalAuthentication _localAuth = LocalAuthentication();
 
@@ -119,6 +120,7 @@ class VaultSecurityService extends ChangeNotifier {
     await prefs.setString(_prefConfigKey, jsonEncode(next.toJson()));
     if (clearBioWrapIfDisabled && (!next.isSecurityEnabled || !next.useBiometric)) {
       await prefs.remove(_prefBioKeyWrap);
+      await SecureStorageService.instance.delete(_prefBioKeyWrap);
     }
     notifyListeners();
   }
@@ -189,7 +191,14 @@ class VaultSecurityService extends ChangeNotifier {
     await ensureLoaded();
     if (!_config.useBiometric || !isSecurityEnabled) return false;
     final prefs = await SharedPreferences.getInstance();
-    final wrapped = prefs.getString(_prefBioKeyWrap);
+    var wrapped = await SecureStorageService.instance.read(_prefBioKeyWrap);
+    if (wrapped == null || wrapped.isEmpty) {
+      wrapped = prefs.getString(_prefBioKeyWrap);
+      if (wrapped != null && wrapped.isNotEmpty) {
+        await SecureStorageService.instance.write(_prefBioKeyWrap, wrapped);
+        await prefs.remove(_prefBioKeyWrap);
+      }
+    }
     if (wrapped == null || wrapped.isEmpty) return false;
 
     bool authenticated = false;
@@ -222,7 +231,14 @@ class VaultSecurityService extends ChangeNotifier {
   Future<bool> hasSavedBiometricUnlock() async {
     if (!_config.useBiometric) return false;
     final prefs = await SharedPreferences.getInstance();
-    final wrapped = prefs.getString(_prefBioKeyWrap);
+    var wrapped = await SecureStorageService.instance.read(_prefBioKeyWrap);
+    if (wrapped == null || wrapped.isEmpty) {
+      wrapped = prefs.getString(_prefBioKeyWrap);
+      if (wrapped != null && wrapped.isNotEmpty) {
+        await SecureStorageService.instance.write(_prefBioKeyWrap, wrapped);
+        await prefs.remove(_prefBioKeyWrap);
+      }
+    }
     return wrapped != null && wrapped.isNotEmpty;
   }
 
@@ -231,7 +247,8 @@ class VaultSecurityService extends ChangeNotifier {
     final combined = Uint8List(64)
       ..setRange(0, 32, aesKey)
       ..setRange(32, 64, hmacKey);
-    await prefs.setString(_prefBioKeyWrap, base64Encode(combined));
+    await SecureStorageService.instance.write(_prefBioKeyWrap, base64Encode(combined));
+    await prefs.remove(_prefBioKeyWrap);
   }
 
   /// Disables Vault security (call only after verifying/unlocking if locked).

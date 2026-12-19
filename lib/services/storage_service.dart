@@ -1,8 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'secure_storage_service.dart';
 import '../database/app_database.dart';
 import '../models/account_balance_model.dart';
 import '../models/account_mapping_model.dart';
@@ -1707,19 +1711,78 @@ class StorageService {
     await prefs.setString(_keyMonthlyBudgets, jsonEncode(cleaned));
   }
 
-  // App PIN Lock
-  Future<String?> getAppLockPin() async {
+  // App PIN Lock (salted PBKDF2-HMAC-SHA256 stored in hardware-backed Keystore)
+  static const String _keyAppLockPinHash = 'app_lock_pin_hash_v2';
+
+  Uint8List _derivePinHash(String pin, Uint8List salt) {
+    final hmac = Hmac(sha256, utf8.encode(pin));
+    final block = Uint8List(salt.length + 4)..setAll(0, salt);
+    block[salt.length + 3] = 1;
+    var u = Uint8List.fromList(hmac.convert(block).bytes);
+    final result = Uint8List.fromList(u);
+    for (var i = 1; i < 100000; i++) {
+      u = Uint8List.fromList(hmac.convert(u).bytes);
+      for (var j = 0; j < result.length; j++) {
+        result[j] ^= u[j];
+      }
+    }
+    return result;
+  }
+
+  bool _constantTimeEquals(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
+    return diff == 0;
+  }
+
+  Future<bool> hasAppLockPin() async {
+    final stored = await SecureStorageService.instance.read(_keyAppLockPinHash);
+    if (stored != null && stored.startsWith('pbkdf2_100k:')) return true;
     final prefs = await SharedPreferences.getInstance();
-    final pin = prefs.getString(_keyAppLockPin);
-    return (pin != null && pin.length == 4) ? pin : null;
+    final legacy = prefs.getString(_keyAppLockPin);
+    if (legacy != null && legacy.length == 4) {
+      await setAppLockPin(legacy);
+      await prefs.remove(_keyAppLockPin);
+      return true;
+    }
+    return false;
+  }
+
+  Future<bool> verifyAppLockPin(String candidate) async {
+    if (candidate.length != 4) return false;
+    var stored = await SecureStorageService.instance.read(_keyAppLockPinHash);
+    if (stored == null) {
+      await hasAppLockPin();
+      stored = await SecureStorageService.instance.read(_keyAppLockPinHash);
+    }
+    if (stored == null || !stored.startsWith('pbkdf2_100k:')) return false;
+    final parts = stored.split(':');
+    if (parts.length != 3) return false;
+    final salt = base64Decode(parts[1]);
+    final expected = base64Decode(parts[2]);
+    final actual = _derivePinHash(candidate, salt);
+    return _constantTimeEquals(actual, expected);
+  }
+
+  Future<String?> getAppLockPin() async {
+    final hasPin = await hasAppLockPin();
+    return hasPin ? '****' : null;
   }
 
   Future<void> setAppLockPin(String? pin) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyAppLockPin);
     if (pin == null || pin.isEmpty) {
-      await prefs.remove(_keyAppLockPin);
+      await SecureStorageService.instance.delete(_keyAppLockPinHash);
     } else {
-      await prefs.setString(_keyAppLockPin, pin);
+      final rng = Random.secure();
+      final salt = Uint8List.fromList(List<int>.generate(16, (_) => rng.nextInt(256)));
+      final hash = _derivePinHash(pin, salt);
+      final encoded = 'pbkdf2_100k:${base64Encode(salt)}:${base64Encode(hash)}';
+      await SecureStorageService.instance.write(_keyAppLockPinHash, encoded);
     }
   }
 
@@ -1897,28 +1960,48 @@ class StorageService {
 
   Future<String?> getGrokApiKey() async {
     if (_cachedGrokKey != null) return _cachedGrokKey;
-    final prefs = await SharedPreferences.getInstance();
-    _cachedGrokKey = prefs.getString(_keyGrokApiKey);
+    var val = await SecureStorageService.instance.read(_keyGrokApiKey);
+    if (val == null) {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getString(_keyGrokApiKey);
+      if (legacy != null && legacy.trim().isNotEmpty) {
+        val = legacy.trim();
+        await SecureStorageService.instance.write(_keyGrokApiKey, val);
+        await prefs.remove(_keyGrokApiKey);
+      }
+    }
+    _cachedGrokKey = val;
     return _cachedGrokKey;
   }
 
   Future<void> setGrokApiKey(String key) async {
     _cachedGrokKey = key.trim();
+    await SecureStorageService.instance.write(_keyGrokApiKey, _cachedGrokKey!);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyGrokApiKey, _cachedGrokKey!);
+    await prefs.remove(_keyGrokApiKey);
   }
 
   Future<String?> getGeminiApiKey() async {
     if (_cachedGeminiKey != null) return _cachedGeminiKey;
-    final prefs = await SharedPreferences.getInstance();
-    _cachedGeminiKey = prefs.getString(_keyGeminiApiKey);
+    var val = await SecureStorageService.instance.read(_keyGeminiApiKey);
+    if (val == null) {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getString(_keyGeminiApiKey);
+      if (legacy != null && legacy.trim().isNotEmpty) {
+        val = legacy.trim();
+        await SecureStorageService.instance.write(_keyGeminiApiKey, val);
+        await prefs.remove(_keyGeminiApiKey);
+      }
+    }
+    _cachedGeminiKey = val;
     return _cachedGeminiKey;
   }
 
   Future<void> setGeminiApiKey(String key) async {
     _cachedGeminiKey = key.trim();
+    await SecureStorageService.instance.write(_keyGeminiApiKey, _cachedGeminiKey!);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyGeminiApiKey, _cachedGeminiKey!);
+    await prefs.remove(_keyGeminiApiKey);
   }
 
   Future<String?> getSelectedGrokModel() async {
