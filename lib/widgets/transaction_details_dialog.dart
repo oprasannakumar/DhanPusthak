@@ -139,12 +139,19 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
             children: [
               Expanded(
                 child: Text(
-                  [
-                    if ((b.paymentType ?? '').trim().isNotEmpty) b.paymentType!.trim(),
-                    if ((b.upiApp ?? '').trim().isNotEmpty)
-                      b.upiApp!.trim(),
-                    if (b.effectiveAccount.trim().isNotEmpty) b.effectiveAccount.trim(),
-                  ].join(' • '),
+                  () {
+                    final rawType = (b.paymentType ?? '').trim();
+                    final match = RegExp(r'^(.+?)\s*\(([^)]+)\)$').firstMatch(rawType);
+                    final baseType = match != null ? match.group(1)!.trim() : rawType;
+                    final appName = (b.upiApp ?? '').trim().isNotEmpty
+                        ? b.upiApp!.trim()
+                        : (match != null ? match.group(2)!.trim() : '');
+                    return [
+                      if (baseType.isNotEmpty) baseType,
+                      if (appName.isNotEmpty) appName,
+                      if (b.effectiveAccount.trim().isNotEmpty) b.effectiveAccount.trim(),
+                    ].join(' • ');
+                  }(),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ),

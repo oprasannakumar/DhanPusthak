@@ -184,7 +184,7 @@ class FinancialHealthSummary {
           monthPurposes[p] = (monthPurposes[p] ?? 0.0) + tx.totalAmount;
 
           for (final b in tx.breakdowns) {
-            final rawPt = (b.paymentType ?? '').trim();
+            final rawPt = (b.paymentType ?? '').replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim();
             final pt = rawPt.isEmpty ? 'Other' : rawPt;
             paymentModes[pt] = (paymentModes[pt] ?? 0.0) + b.amount;
           }
