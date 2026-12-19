@@ -58,11 +58,9 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     });
     if (bio && _isLocked) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Future.delayed(const Duration(milliseconds: 2800), () {
-          if (mounted && _isLocked && _biometricEnabled && !_isAuthenticatingBio) {
-            _triggerBiometricAuth();
-          }
-        });
+        if (mounted && _isLocked && _biometricEnabled && !_isAuthenticatingBio) {
+          _triggerBiometricAuth();
+        }
       });
     }
   }
