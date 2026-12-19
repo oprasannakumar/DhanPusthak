@@ -711,7 +711,7 @@ void main() {
     await tester.pump();
 
     await tester.ensureVisible(find.text('SMS Parser'));
-    await tester.tap(find.text('SMS Parser'));
+    await tester.longPress(find.text('SMS Parser'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Paid to Amazon India'), findsOneWidget);

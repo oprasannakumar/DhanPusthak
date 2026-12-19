@@ -355,11 +355,20 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                             widget.breakdown.upiApp != null &&
                             widget.breakdown.upiApp!.trim().isNotEmpty)
                           'UPI (${widget.breakdown.upiApp!.trim()})',
+                        if ((type?.toUpperCase() == 'CREDIT' ||
+                                type == 'Credit Card' ||
+                                type?.toUpperCase() == 'CC') &&
+                            widget.breakdown.upiApp != null &&
+                            widget.breakdown.upiApp!.trim().isNotEmpty)
+                          'Credit Card (${widget.breakdown.upiApp!.trim()})',
                       }.toList(),
                       selectedValue: (type?.toUpperCase() == 'CREDIT' ||
                               type == 'Credit Card' ||
                               type?.toUpperCase() == 'CC')
-                          ? 'Credit Card'
+                          ? ((widget.breakdown.upiApp != null &&
+                                  widget.breakdown.upiApp!.trim().isNotEmpty)
+                              ? 'Credit Card (${widget.breakdown.upiApp!.trim()})'
+                              : 'Credit Card')
                           : ((type?.toUpperCase() == 'REWARDS')
                               ? 'Rewards'
                               : ((type == 'Debit' || type == 'DEBIT')
@@ -374,6 +383,8 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                         if (newType.startsWith('UPI (')) {
                           // Already a UPI(App) label; re-open picker
                           newType = 'UPI';
+                        } else if (newType.startsWith('Credit Card (')) {
+                          newType = 'Credit Card';
                         }
                         if (newType.toUpperCase() == 'UPI') {
                           final picked = await _showUpiAppPickerDialog();
@@ -526,59 +537,7 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
               ),
             ),
 
-            if (type != null &&
-                type.toUpperCase().contains('CREDIT') &&
-                widget.breakdown.upiApp != null) ...[
-              const SizedBox(height: 6),
-              SizedBox(
-                height: 46,
-                child: PopupSelectField(
-                  key: ValueKey('upi_app_${widget.breakdown.id}_${widget.breakdown.upiApp}'),
-                  label: 'UPI App',
-                  placeholder: 'Select App',
-                  items: {
-                    ..._upiApps,
-                    if (widget.breakdown.upiApp != null &&
-                        widget.breakdown.upiApp!.trim().isNotEmpty &&
-                        !_upiApps.contains(widget.breakdown.upiApp!.trim()))
-                      widget.breakdown.upiApp!.trim(),
-                  }.toList(),
-                  selectedValue: widget.breakdown.upiApp?.trim().isNotEmpty == true
-                      ? widget.breakdown.upiApp!.trim()
-                      : null,
-                  onSelected: (app) async {
-                    if (app == 'Other') {
-                      final custom = await showOtherInputDialog(
-                        context,
-                        title: 'Enter UPI App',
-                        hint: 'e.g., Slice, WhatsApp Pay, Jupiter...',
-                        initialValue: widget.breakdown.upiApp ?? '',
-                        suggestions: _upiApps.where((e) => e != 'Other').toList(),
-                      );
-                      if (custom != null && custom.trim().isNotEmpty) {
-                        await StorageService.instance.addUpiApp(custom.trim());
-                        await _loadUpiApps();
-                        setState(() {
-                          widget.breakdown.upiApp = custom.trim();
-                        });
-                        widget.onChanged();
-                      }
-                    } else {
-                      setState(() {
-                        widget.breakdown.upiApp = app;
-                      });
-                      widget.onChanged();
-                    }
-                  },
-                  onCleared: () {
-                    setState(() {
-                      widget.breakdown.upiApp = type.toUpperCase().contains('CREDIT') ? '' : null;
-                    });
-                    widget.onChanged();
-                  },
-                ),
-              ),
-            ],
+            // UPI App is now shown inline in the Payment Mode dropdown (e.g. "UPI (PhonePe)", "Credit Card (PhonePe)").
 
             // Cash: EXACT 3x3 Grid design matching reference image
             if (isCash) ...[
