@@ -21,4 +21,4 @@ DhanPusthak is an offline-first personal finance application. Your financial dat
 - Any Google Sheet previously synced to your personal Google Drive remains in your Drive until you delete it from Google Drive.
 
 ## 4. Contact
-For privacy questions, open an issue in the DhanPusthak repository.
+For privacy questions or data deletion inquiries, contact **oprasannak@gmail.com** or open an issue in the DhanPusthak repository.
