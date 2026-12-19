@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../database/app_database.dart';
 import '../models/account_balance_model.dart';
 import '../models/account_mapping_model.dart';
 import '../models/purpose_mapping_model.dart';
@@ -734,22 +735,19 @@ class StorageService {
 
   /// Loads transactions immediately from in-memory cache (< 1ms) or local SharedPreferences (< 5ms).
   /// If forceRefresh is requested or if local storage is completely empty, it fetches from Google Sheets.
-  List<FinanceTransaction>? _loadTransactionsFromPrefs(SharedPreferences prefs) {
-    final raw = prefs.getStringList(_keyTransactions);
-    if (raw == null || raw.isEmpty) return null;
+  Future<List<FinanceTransaction>?> _loadTransactionsFromDb() async {
     try {
-      final list = raw
-          .map((item) => FinanceTransaction.fromJson(jsonDecode(item)))
-          .toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
+      final list = await AppDatabase.instance.getAllTransactions();
+      if (list.isEmpty) return null;
+      list.sort((a, b) => b.date.compareTo(a.date));
       // Clean up any legacy EMI reversal transactions to restore card balances
       if (list.any((t) => t.purpose == 'Credit Card EMI Reversal' || t.referenceId.startsWith('EMI-REV-'))) {
         list.removeWhere((t) => t.purpose == 'Credit Card EMI Reversal' || t.referenceId.startsWith('EMI-REV-'));
-        unawaited(_persistTransactions(prefs, list));
+        unawaited(AppDatabase.instance.replaceAllTransactions(list));
       }
       return list;
     } catch (e) {
-      debugPrint('Error parsing cached transactions: $e');
+      debugPrint('Error loading cached transactions from Drift: $e');
       return null;
     }
   }
@@ -790,7 +788,7 @@ class StorageService {
 
     // 2. Local mobile storage (SharedPreferences) hit: instantaneous
     if (!forceRefresh && _cachedTransactions == null) {
-      final cached = _loadTransactionsFromPrefs(prefs);
+      final cached = await _loadTransactionsFromDb();
       if (cached != null && cached.isNotEmpty) {
         _cachedTransactions = cached;
         GoogleSheetsService.instance.cachedTransactions =
@@ -807,7 +805,7 @@ class StorageService {
     final isOnline = await hasNetworkConnection();
     if (!isOnline) {
       if (_cachedTransactions == null || _cachedTransactions!.isEmpty) {
-        _cachedTransactions = _loadTransactionsFromPrefs(prefs) ?? [];
+        _cachedTransactions = await _loadTransactionsFromDb() ?? [];
         GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
       }
@@ -832,7 +830,7 @@ class StorageService {
       } else {
         // Empty remote response: preserve or restore from local cache
         if (_cachedTransactions == null || _cachedTransactions!.isEmpty) {
-          _cachedTransactions = _loadTransactionsFromPrefs(prefs) ?? [];
+          _cachedTransactions = await _loadTransactionsFromDb() ?? [];
           GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
         }
@@ -840,7 +838,7 @@ class StorageService {
     } catch (e) {
       debugPrint('Error fetching transactions from remote: $e');
       if (_cachedTransactions == null || _cachedTransactions!.isEmpty) {
-        _cachedTransactions = _loadTransactionsFromPrefs(prefs) ?? [];
+        _cachedTransactions = await _loadTransactionsFromDb() ?? [];
         GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
       }
@@ -895,6 +893,7 @@ class StorageService {
 
   Future<void> clearCachedTransactions() async {
     _cachedTransactions = null;
+    await AppDatabase.instance.replaceAllTransactions(const []);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyTransactions);
     transactionsNotifier.value++;
@@ -1311,7 +1310,7 @@ class StorageService {
     final prefs = await SharedPreferences.getInstance();
 
     // Hydrate from SharedPreferences first if memory cache is cold so existing offline history is never wiped
-    _cachedTransactions ??= _loadTransactionsFromPrefs(prefs) ?? [];
+    _cachedTransactions ??= await _loadTransactionsFromDb() ?? [];
     _cachedTransactions!.removeWhere((t) =>
         (transaction.id.isNotEmpty && t.id == transaction.id) ||
         (transaction.referenceId.isNotEmpty && t.referenceId == transaction.referenceId));
@@ -1353,7 +1352,7 @@ class StorageService {
   /// returns so the UI updates without any delay, and syncs deletion in the background.
   Future<void> deleteTransaction(String idOrReference, {String? referenceId}) async {
     final prefs = await SharedPreferences.getInstance();
-    _cachedTransactions ??= _loadTransactionsFromPrefs(prefs) ?? [];
+    _cachedTransactions ??= await _loadTransactionsFromDb() ?? [];
     // 0. Resolve both id and referenceId from current cached transactions
     String ref = referenceId ?? '';
     String tid = idOrReference;
@@ -1412,8 +1411,7 @@ class StorageService {
   // --- Internal Helpers for Local Persistence & Background Queue ---
 
   Future<void> _persistTransactions(SharedPreferences prefs, List<FinanceTransaction> list) async {
-    final encoded = list.map((t) => jsonEncode(t.toJson())).toList();
-    await prefs.setStringList(_keyTransactions, encoded);
+    await AppDatabase.instance.replaceAllTransactions(list);
   }
 
   Future<List<FinanceTransaction>> _getPendingSaves(SharedPreferences prefs) async {
