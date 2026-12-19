@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../models/transaction_draft_model.dart';
 import '../models/transaction_model.dart';
 import '../models/account_balance_model.dart';
@@ -162,9 +161,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   bool _suppressTemplateSuggestions = false;
 
   // AI and Speech Recognition State
-  late stt.SpeechToText _speech;
-  bool _speechAvailable = false;
-  bool _isListening = false;
   bool _isAiProcessing = false;
   String _aiExtractionModelName = '';
 
@@ -172,8 +168,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _speech = stt.SpeechToText();
-    _initSpeech();
     _referenceId = FinanceTransaction.generateReferenceId(_selectedDate);
     _referenceIdController = TextEditingController(text: _referenceId);
     _breakdowns.add(PaymentBreakdown());
@@ -1098,8 +1092,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     unawaited(_saveCurrentFormAsDraftNow());
     WidgetsBinding.instance.removeObserver(this);
     try {
-      _speech.stop();
-    } catch (_) {}
+      } catch (_) {}
     _narrationDebounce?.cancel();
     _aiAutoFillDebounce?.cancel();
     widget.templateToLoadNotifier?.removeListener(_onTemplateToLoadChanged);
@@ -5545,89 +5538,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
             duration: const Duration(seconds: 1),
           ),
         );
-    }
-  }
-
-  Future<void> _initSpeech() async {
-    try {
-      _speechAvailable = await _speech.initialize(
-        onError: (val) {
-          if (mounted) setState(() => _isListening = false);
-        },
-        onStatus: (val) {
-          if (val == 'done' || val == 'notListening') {
-            if (mounted) {
-              setState(() => _isListening = false);
-            }
-          }
-        },
-      );
-    } catch (e) {
-      debugPrint('Speech init error: $e');
-    }
-  }
-
-  Future<void> _toggleVoiceInput() async {
-    if (_isListening) {
-      await _speech.stop();
-      setState(() => _isListening = false);
-      return;
-    }
-
-    try {
-      if (!_speechAvailable) {
-        _speechAvailable = await _speech.initialize();
-      }
-
-      if (_speechAvailable) {
-        setState(() => _isListening = true);
-        _speech.listen(
-          onResult: (result) {
-            if (mounted) {
-              setState(() {
-                _narrationController.text = result.recognizedWords;
-                _narrationController.selection = TextSelection.fromPosition(
-                  TextPosition(offset: _narrationController.text.length),
-                );
-              });
-              if (result.finalResult) {
-                setState(() => _isListening = false);
-              }
-            }
-          },
-        );
-        if (mounted) {
-          TopIslandToast.showSnack(context, 
-            const SnackBar(
-              content: Text('🎙️ Listening... Speak your transaction', textAlign: TextAlign.center),
-              backgroundColor: Color(0xFF4F46E5),
-              duration: Duration(seconds: 3),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      } else {
-        if (mounted) {
-          TopIslandToast.showSnack(context, 
-            const SnackBar(
-              content: Text('Speech recognition unavailable or microphone permission denied.', textAlign: TextAlign.center),
-              backgroundColor: Colors.red,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isListening = false);
-        TopIslandToast.showSnack(context, 
-          SnackBar(
-            content: Text('Microphone error: $e', textAlign: TextAlign.center),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
     }
   }
 
