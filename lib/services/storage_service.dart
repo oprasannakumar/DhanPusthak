@@ -1748,6 +1748,22 @@ class StorageService {
     return details.saves.isEmpty && details.deletes.isEmpty;
   }
 
+  void invalidateAllCaches() {
+    _cachedTransactions = null;
+    _cachedPurposes = null;
+    _cachedSpentFors = null;
+    _cachedCategoryAccounts = null;
+    _cachedTemplates = null;
+    _cachedRecurring = null;
+    _cachedLoanEntries = null;
+    _cachedBalanceConfig = null;
+    _cachedEmiPlans = null;
+    _cachedInvoices = null;
+    _cachedDealerPrices = null;
+    _cachedGrokKey = null;
+    _cachedGeminiKey = null;
+  }
+
   Future<void> clearAllLocalData() async {
     _offlineRetryTimer?.cancel();
     _syncQueue.clear();

@@ -422,78 +422,6 @@ void showProfileAccountSheet(
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF10B981),
-                                  side: const BorderSide(color: Color(0xFF10B981)),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
-                                ),
-                                onPressed: () async {
-                                                                    TopIslandToast.showSnack(sheetCtx, 
-                                    const SnackBar(
-                                      content: Text('Backing up Masters, Templates, Balances & Recurring...', textAlign: TextAlign.center),
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                  final ok = await GoogleSheetsService.instance.backupAllConfigAndMasters();
-                                  TopIslandToast.showSnack(sheetCtx, 
-                                    SnackBar(
-                                      content: Text(
-                                        ok ? '✅ Backup completed successfully to Google Drive!' : '❌ Backup failed. Check connection.',
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      backgroundColor: ok ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-                                label: const Text('Backup to Drive', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF6366F1),
-                                  side: const BorderSide(color: Color(0xFF6366F1)),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
-                                ),
-                                onPressed: () async {
-                                                                    final token = await GoogleAuthService.instance.getAccessToken();
-                                  final sheetId = await GoogleSheetsService.instance.getSpreadsheetId();
-                                  if (token != null && sheetId != null) {
-                                    TopIslandToast.showSnack(sheetCtx, 
-                                      const SnackBar(
-                                        content: Text('Restoring Masters, Templates & Balances from Google Drive...', textAlign: TextAlign.center),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                    await GoogleSheetsService.instance.restoreAllFromSheet(token, sheetId);
-                                    if (onAfterSyncOrRestore != null) {
-                                      await onAfterSyncOrRestore();
-                                    }
-                                    TopIslandToast.showSnack(sheetCtx, 
-                                      const SnackBar(
-                                        content: Text('✅ Restored all configurations from Google Drive!', textAlign: TextAlign.center),
-                                        backgroundColor: Color(0xFF10B981),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                  }
-                                },
-                                icon: const Icon(Icons.cloud_download_rounded, size: 18),
-                                label: const Text('Restore Data', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                              ),
-                            ),
-                          ],
-                        ),
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
@@ -803,37 +731,6 @@ void showProfileAccountSheet(
                                         label: const Text(
                                           'Backup Now',
                                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: const Color(0xFF6366F1),
-                                          side: const BorderSide(color: Color(0xFF6366F1)),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                          padding: const EdgeInsets.symmetric(vertical: 9),
-                                        ),
-                                        onPressed: () async {
-                                          final picked = await LocalBackupService.instance.enableAutoBackupInFolder();
-                                          if (!sheetCtx.mounted) return;
-                                          if (picked != null) {
-                                            setSheetState(() {});
-                                            TopIslandToast.showSnack(
-                                              sheetCtx,
-                                              SnackBar(
-                                                content: Text('✅ Folder set: $picked', textAlign: TextAlign.center),
-                                                backgroundColor: const Color(0xFF10B981),
-                                                behavior: SnackBarBehavior.floating,
-                                              ),
-                                            );
-                                          }
-                                        },
-                                        icon: const Icon(Icons.drive_folder_upload_rounded, size: 17),
-                                        label: Text(
-                                          hasDir ? 'Folder' : 'Set Folder',
-                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                         ),
                                       ),
                                     ),

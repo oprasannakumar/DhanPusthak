@@ -231,7 +231,8 @@ class LocalBackupService {
       await prefs.setStringList('local_transactions_v2', encoded);
     }
 
-    // Refresh in-memory caches and notify all listeners
+    // Refresh all in-memory caches and notify all listeners
+    StorageService.instance.invalidateAllCaches();
     await StorageService.instance.getTransactions(forceRefresh: true);
     await StorageService.instance.getAccountBalanceConfig(forceRefresh: true);
     await StorageService.instance.getCachedInvoices(forceRefresh: true);
