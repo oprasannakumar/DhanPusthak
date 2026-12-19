@@ -72,12 +72,28 @@ class LocalBackupService {
       final dirPath = await getAutoBackupDirectory();
       if (dirPath == null || dirPath.isEmpty) return false;
 
-      await Directory(dirPath).create(recursive: true);
       final payload = await _buildBackupPayload();
       final jsonString = jsonEncode(payload);
-      final targetFile = File('$dirPath${Platform.pathSeparator}$backupFileName');
-      await targetFile.writeAsString(jsonString, flush: true);
-      return true;
+
+      try {
+        await Directory(dirPath).create(recursive: true);
+        final targetFile = File('$dirPath${Platform.pathSeparator}$backupFileName');
+        await targetFile.writeAsString(jsonString, flush: true);
+        return true;
+      } catch (e) {
+        // Android 11+ Scoped Storage blocks /storage/emulated/0/DhanPusthak;
+        // fall back to /storage/emulated/0/Download/DhanPusthak
+        if (Platform.isAndroid && dirPath == '/storage/emulated/0/DhanPusthak') {
+          const fallbackDir = '/storage/emulated/0/Download/DhanPusthak';
+          await Directory(fallbackDir).create(recursive: true);
+          final targetFile = File('$fallbackDir/$backupFileName');
+          await targetFile.writeAsString(jsonString, flush: true);
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_autoBackupDirKey, fallbackDir);
+          return true;
+        }
+        rethrow;
+      }
     } catch (e) {
       debugPrint('LocalBackupService auto-write error: $e');
       return false;

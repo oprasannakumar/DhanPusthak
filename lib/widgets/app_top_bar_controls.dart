@@ -700,7 +700,9 @@ void showProfileAccountSheet(
                       const Divider(),
                       const SizedBox(height: 10),
                       FutureBuilder<String?>(
-                        future: LocalBackupService.instance.getAutoBackupDirectory(),
+                        future: LocalBackupService.instance.writeBackupNow().then(
+                              (_) => LocalBackupService.instance.getAutoBackupDirectory(),
+                            ),
                         builder: (ctx, dirSnap) {
                           final autoDir = dirSnap.data;
                           final hasAuto = autoDir != null && autoDir.isNotEmpty;
