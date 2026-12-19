@@ -898,6 +898,7 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
   final existingBio = await storage.getBiometricLockEnabled();
   if (!sheetCtx.mounted) return;
   final ctrl = TextEditingController(text: existing ?? '');
+  final pinFocus = FocusNode();
   bool showPin = false;
   bool bioEnabled = existingBio;
 
@@ -961,67 +962,61 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  // 4-box visual PIN indicator
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(4, (i) {
-                      final filled = i < pinText.length;
-                      return Container(
-                        width: 48,
-                        height: 54,
-                        margin: const EdgeInsets.symmetric(horizontal: 6),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1E2448) : const Color(0xFFF3F4F6),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: filled ? const Color(0xFF6366F1) : Colors.grey.withValues(alpha: 0.25),
-                            width: filled ? 2 : 1,
+                  // 4-box visual PIN indicator (single PIN input)
+                  GestureDetector(
+                    onTap: () => pinFocus.requestFocus(),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ...List.generate(4, (i) {
+                          final filled = i < pinText.length;
+                          return Container(
+                            width: 48,
+                            height: 54,
+                            margin: const EdgeInsets.symmetric(horizontal: 5),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF1E2448) : const Color(0xFFF3F4F6),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: filled ? const Color(0xFF6366F1) : Colors.grey.withValues(alpha: 0.25),
+                                width: filled ? 2 : 1,
+                              ),
+                            ),
+                            child: Text(
+                              filled ? (showPin ? pinText[i] : '●') : '',
+                              style: TextStyle(
+                                fontSize: showPin ? 20 : 18,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF6366F1),
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: Icon(
+                            showPin ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            size: 20,
+                            color: Colors.grey.shade600,
                           ),
+                          onPressed: () => setDlgState(() => showPin = !showPin),
                         ),
-                        child: Text(
-                          filled ? (showPin ? pinText[i] : '●') : '',
-                          style: TextStyle(
-                            fontSize: showPin ? 20 : 18,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF6366F1),
-                          ),
-                        ),
-                      );
-                    }),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: ctrl,
-                    maxLength: 4,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    obscureText: !showPin,
-                    onChanged: (_) => setDlgState(() {}),
-                    decoration: InputDecoration(
-                      hintText: 'Enter 4-digit PIN',
-                      counterText: '',
-                      filled: true,
-                      fillColor: isDark ? const Color(0xFF1E2448) : const Color(0xFFF8FAFC),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.25)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.25)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.8),
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          showPin ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                          size: 20,
-                        ),
-                        onPressed: () => setDlgState(() => showPin = !showPin),
+                  SizedBox(
+                    width: 1,
+                    height: 1,
+                    child: Opacity(
+                      opacity: 0,
+                      child: TextField(
+                        controller: ctrl,
+                        focusNode: pinFocus,
+                        maxLength: 4,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setDlgState(() {}),
                       ),
                     ),
                   ),
@@ -1102,4 +1097,5 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
     },
   );
   ctrl.dispose();
+  pinFocus.dispose();
 }
