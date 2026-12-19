@@ -901,82 +901,201 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
   bool showPin = false;
   bool bioEnabled = existingBio;
 
-  await showDialog<void>(
+  await showModalBottomSheet<void>(
     context: sheetCtx,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
     builder: (dlgCtx) {
+      final isDark = Theme.of(dlgCtx).brightness == Brightness.dark;
       return StatefulBuilder(
         builder: (ctx, setDlgState) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            title: Text(existing != null ? 'App Lock Settings' : 'Set 4-Digit App PIN'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: ctrl,
-                  maxLength: 4,
-                  keyboardType: TextInputType.number,
-                  obscureText: !showPin,
-                  textAlignVertical: TextAlignVertical.center,
-                  decoration: InputDecoration(
-                    hintText: 'Enter 4-digit PIN',
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    border: const OutlineInputBorder(),
-                    suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                    suffixIcon: IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: Icon(
-                        showPin ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                        size: 20,
-                      ),
-                      onPressed: () => setDlgState(() => showPin = !showPin),
+          final pinText = ctrl.text;
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF151933) : Colors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Biometric Unlock', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                  subtitle: const Text('Fingerprint / Face only (no password fallback)', style: TextStyle(fontSize: 11)),
-                  value: bioEnabled,
-                  onChanged: (v) => setDlgState(() => bioEnabled = v),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.lock_rounded, color: Colors.white, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              existing != null ? 'App Lock Settings' : 'Set 4-Digit App PIN',
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              'Protect your financial data with PIN or Biometrics',
+                              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  // 4-box visual PIN indicator
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(4, (i) {
+                      final filled = i < pinText.length;
+                      return Container(
+                        width: 48,
+                        height: 54,
+                        margin: const EdgeInsets.symmetric(horizontal: 6),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E2448) : const Color(0xFFF3F4F6),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: filled ? const Color(0xFF6366F1) : Colors.grey.withValues(alpha: 0.25),
+                            width: filled ? 2 : 1,
+                          ),
+                        ),
+                        child: Text(
+                          filled ? (showPin ? pinText[i] : '●') : '',
+                          style: TextStyle(
+                            fontSize: showPin ? 20 : 18,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF6366F1),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: ctrl,
+                    maxLength: 4,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    obscureText: !showPin,
+                    onChanged: (_) => setDlgState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'Enter 4-digit PIN',
+                      counterText: '',
+                      filled: true,
+                      fillColor: isDark ? const Color(0xFF1E2448) : const Color(0xFFF8FAFC),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.25)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.25)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.8),
+                      ),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          showPin ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          size: 20,
+                        ),
+                        onPressed: () => setDlgState(() => showPin = !showPin),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E2448) : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+                    ),
+                    child: SwitchListTile.adaptive(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                      secondary: const Icon(Icons.fingerprint_rounded, color: Color(0xFF6366F1)),
+                      title: const Text('Biometric Unlock', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                      subtitle: const Text('Fingerprint / Face only (no password fallback)', style: TextStyle(fontSize: 11)),
+                      value: bioEnabled,
+                      onChanged: (v) => setDlgState(() => bioEnabled = v),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      if (existing != null || existingBio) ...[
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFEF4444),
+                              side: const BorderSide(color: Color(0xFFEF4444)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                            ),
+                            onPressed: () async {
+                              await storage.setAppLockPin(null);
+                              await storage.setBiometricLockEnabled(false);
+                              if (!dlgCtx.mounted) return;
+                              Navigator.of(dlgCtx).pop();
+                              TopIslandToast.showSnack(
+                                sheetCtx,
+                                const SnackBar(content: Text('App Lock disabled.')),
+                              );
+                            },
+                            child: const Text('Disable Lock', style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF6366F1),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          ),
+                          onPressed: () async {
+                            final pin = ctrl.text.trim();
+                            if (pin.isNotEmpty && (pin.length != 4 || int.tryParse(pin) == null)) return;
+                            if (pin.isEmpty && !bioEnabled) return;
+                            await storage.setAppLockPin(pin.isEmpty ? null : pin);
+                            await storage.setBiometricLockEnabled(bioEnabled);
+                            if (!dlgCtx.mounted) return;
+                            Navigator.of(dlgCtx).pop();
+                            TopIslandToast.showSnack(
+                              sheetCtx,
+                              const SnackBar(content: Text('App Lock settings saved.')),
+                            );
+                          },
+                          child: const Text('Save Settings', style: TextStyle(fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            actions: [
-              if (existing != null || existingBio)
-                TextButton(
-                  onPressed: () async {
-                    await storage.setAppLockPin(null);
-                    await storage.setBiometricLockEnabled(false);
-                    if (!dlgCtx.mounted) return;
-                    Navigator.of(dlgCtx).pop();
-                    TopIslandToast.showSnack(sheetCtx, 
-                      const SnackBar(content: Text('App Lock disabled.')),
-                    );
-                  },
-                  child: const Text('Disable Lock', style: TextStyle(color: Color(0xFFEF4444))),
-                ),
-              TextButton(
-                onPressed: () => Navigator.of(dlgCtx).pop(),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  final pin = ctrl.text.trim();
-                  if (pin.isNotEmpty && (pin.length != 4 || int.tryParse(pin) == null)) return;
-                  if (pin.isEmpty && !bioEnabled) return;
-                  await storage.setAppLockPin(pin.isEmpty ? null : pin);
-                  await storage.setBiometricLockEnabled(bioEnabled);
-                  if (!dlgCtx.mounted) return;
-                  Navigator.of(dlgCtx).pop();
-                  TopIslandToast.showSnack(sheetCtx, 
-                    const SnackBar(content: Text('App Lock settings saved.')),
-                  );
-                },
-                child: const Text('Save'),
-              ),
-            ],
           );
         },
       );
