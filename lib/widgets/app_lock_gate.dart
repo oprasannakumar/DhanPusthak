@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
@@ -27,6 +28,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   bool _isAuthenticatingBio = false;
   int _failedAttempts = 0;
   DateTime? _lockoutUntil;
+  int _lockoutRemainingSeconds = 0;
+  Timer? _lockoutTimer;
   DateTime? _pausedAt;
   static const Duration _relockGracePeriod = Duration(seconds: 60);
 
@@ -39,6 +42,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _lockoutTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -191,7 +195,26 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
           _failedAttempts++;
           if (_failedAttempts >= 5) {
             _lockoutUntil = DateTime.now().add(const Duration(seconds: 30));
+            _lockoutRemainingSeconds = 30;
             _failedAttempts = 0;
+            _lockoutTimer?.cancel();
+            _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+              if (!mounted) {
+                t.cancel();
+                return;
+              }
+              final rem = _lockoutUntil?.difference(DateTime.now()).inSeconds ?? 0;
+              if (rem <= 0) {
+                t.cancel();
+                setState(() {
+                  _lockoutRemainingSeconds = 0;
+                  _lockoutUntil = null;
+                  _hasError = false;
+                });
+              } else {
+                setState(() => _lockoutRemainingSeconds = rem);
+              }
+            });
           }
         });
       }
@@ -244,9 +267,11 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                 ),
               const SizedBox(height: 6),
               Text(
-                _hasError
-                    ? 'Incorrect PIN, try again'
-                    : (hasPin ? 'Enter your 4-digit PIN' : 'Use biometrics to unlock'),
+                _lockoutRemainingSeconds > 0
+                    ? 'Too many wrong attempts. Try again in ${_lockoutRemainingSeconds}s'
+                    : (_hasError
+                        ? 'Incorrect PIN (${5 - _failedAttempts} attempts remaining)'
+                        : (hasPin ? 'Enter your 4-digit PIN' : 'Use biometrics to unlock')),
                 style: TextStyle(
                   fontSize: 13,
                   color: _hasError ? const Color(0xFFEF4444) : Colors.grey,
