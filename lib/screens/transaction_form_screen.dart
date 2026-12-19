@@ -6427,14 +6427,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                     color: colors.purpleAccent,
                                                   ),
                                                   const SizedBox(height: 3),
-                                                  Text(
-                                                    'SMS Parser',
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight: FontWeight.w700,
-                                                      color: isDark ? Colors.white : const Color(0xFF4C1D95),
+                                                  FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Text(
+                                                      'SMS',
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: isDark ? Colors.white : const Color(0xFF4C1D95),
+                                                      ),
                                                     ),
                                                   ),
                                                 ],
