@@ -6403,8 +6403,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                       children: [
                                         Expanded(
                                           child: InkWell(
-                                            onTap: _handleAutoFill,
-                                            onLongPress: _openSmsAutoFillDialog,
+                                            onTap: _openSmsAutoFillDialog,
+                                            onLongPress: _handleAutoFill,
                                             borderRadius: BorderRadius.circular(14),
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
@@ -6422,13 +6422,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Icon(
-                                                    Icons.assignment_returned_outlined,
+                                                    Icons.sms_rounded,
                                                     size: 19,
                                                     color: colors.purpleAccent,
                                                   ),
                                                   const SizedBox(height: 3),
                                                   Text(
-                                                    'Auto-Fill',
+                                                    'SMS Parser',
                                                     maxLines: 1,
                                                     overflow: TextOverflow.ellipsis,
                                                     style: TextStyle(

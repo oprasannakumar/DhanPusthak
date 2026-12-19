@@ -206,11 +206,22 @@ class SmsListenerService {
     try {
       final raw = await _channel.invokeMethod<List<dynamic>>('getRecentBankSms');
       if (raw == null) return const [];
-      return raw
+      final mapped = raw
           .whereType<Map>()
           .map(BankSmsMessage.fromMap)
           .where((m) => m.body.trim().isNotEmpty)
           .toList();
+      final deduped = <BankSmsMessage>[];
+      for (final m in mapped) {
+        final normSender = m.sender.trim().toLowerCase();
+        final normBody = m.body.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+        final isDup = deduped.any((existing) =>
+            existing.sender.trim().toLowerCase() == normSender &&
+            existing.body.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase() == normBody &&
+            existing.timestamp.difference(m.timestamp).abs().inMinutes <= 10);
+        if (!isDup) deduped.add(m);
+      }
+      return deduped;
     } catch (_) {
       return const [];
     }
