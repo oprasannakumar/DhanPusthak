@@ -56,10 +56,10 @@ class LocalBackupService {
     await prefs.remove(_autoBackupDirKey);
   }
 
-  /// Schedules a debounced automatic backup write to the configured File Manager folder.
+  /// Schedules a fast automatic backup write to the configured File Manager folder.
   void triggerAutoBackup() {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(seconds: 2), () {
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
       unawaited(writeBackupNow());
     });
   }
