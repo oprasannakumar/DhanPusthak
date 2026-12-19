@@ -16,6 +16,7 @@ class LocalBackupService {
 
   static const String _autoBackupDirKey = 'local_auto_backup_dir_v1';
   static const String _autoSyncEnabledKey = 'local_auto_sync_enabled_v1';
+  static const String _lastBackupAtKey = 'local_last_backup_at_v1';
   static const String backupFileName = 'dhanpusthak_backup.json';
 
   Timer? _debounceTimer;
@@ -36,6 +37,18 @@ class LocalBackupService {
   Future<bool> isAutoSyncEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_autoSyncEnabledKey) ?? false;
+  }
+
+  Future<DateTime?> getLastBackupTime() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_lastBackupAtKey);
+    if (raw == null || raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  Future<void> _recordLastBackupTime() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastBackupAtKey, DateTime.now().toIso8601String());
   }
 
   Future<void> setAutoSyncEnabled(bool enabled) async {
@@ -103,6 +116,7 @@ class LocalBackupService {
         await Directory(dirPath).create(recursive: true);
         final targetFile = File('$dirPath${Platform.pathSeparator}$backupFileName');
         await targetFile.writeAsString(jsonString, flush: true);
+        await _recordLastBackupTime();
         lastError = null;
         return true;
       } catch (e) {

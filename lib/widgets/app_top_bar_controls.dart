@@ -627,14 +627,16 @@ void showProfileAccountSheet(
                       const SizedBox(height: 16),
                       const Divider(),
                       const SizedBox(height: 10),
-                      FutureBuilder<({String? dir, bool autoSync})>(
+                      FutureBuilder<({String? dir, bool autoSync, DateTime? lastAt})>(
                         future: Future.wait([
                           LocalBackupService.instance.getAutoBackupDirectory(),
                           LocalBackupService.instance.isAutoSyncEnabled(),
-                        ]).then((res) => (dir: res[0] as String?, autoSync: res[1] as bool)),
+                          LocalBackupService.instance.getLastBackupTime(),
+                        ]).then((res) => (dir: res[0] as String?, autoSync: res[1] as bool, lastAt: res[2] as DateTime?)),
                         builder: (ctx, dirSnap) {
                           final autoDir = dirSnap.data?.dir;
                           final autoSync = dirSnap.data?.autoSync ?? false;
+                          final lastAt = dirSnap.data?.lastAt;
                           final hasDir = autoDir != null && autoDir.isNotEmpty;
                           return Container(
                             width: double.infinity,
@@ -698,6 +700,13 @@ void showProfileAccountSheet(
                                       : 'Pick a folder in File Manager to save ${LocalBackupService.backupFileName} locally without a Google account.',
                                   style: TextStyle(fontSize: 11, color: Colors.grey.shade600, height: 1.35),
                                 ),
+                                if (lastAt != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Last backed up: ${lastAt.day.toString().padLeft(2, '0')}/${lastAt.month.toString().padLeft(2, '0')}/${lastAt.year} ${lastAt.hour.toString().padLeft(2, '0')}:${lastAt.minute.toString().padLeft(2, '0')}',
+                                    style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
+                                  ),
+                                ],
                                 const SizedBox(height: 10),
                                 Row(
                                   children: [
