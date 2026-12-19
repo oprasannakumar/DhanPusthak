@@ -649,7 +649,7 @@ void showProfileAccountSheet(
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(Icons.folder_copy_rounded, color: Color(0xFF0D9488), size: 19),
+                                    const Icon(Icons.folder_copy_rounded, color: Color(0xFF0F766E), size: 19),
                                     const SizedBox(width: 8),
                                     const Expanded(
                                       child: Text(
@@ -704,8 +704,8 @@ void showProfileAccountSheet(
                                     Expanded(
                                       child: OutlinedButton.icon(
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor: const Color(0xFF0D9488),
-                                          side: const BorderSide(color: Color(0xFF0D9488)),
+                                          foregroundColor: const Color(0xFF0F766E),
+                                          side: const BorderSide(color: Color(0xFF0F766E)),
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           padding: const EdgeInsets.symmetric(vertical: 9),
                                         ),
@@ -869,7 +869,7 @@ Future<void> openPendingSyncSheet(BuildContext sheetCtx) async {
                   children: [
                     ...details.saves.map((tx) => ListTile(
                           dense: true,
-                          leading: const Icon(Icons.upload_rounded, color: Color(0xFF0D9488)),
+                          leading: const Icon(Icons.upload_rounded, color: Color(0xFF0F766E)),
                           title: Text(
                             tx.narration.isNotEmpty ? tx.narration : tx.purpose,
                             maxLines: 1,
@@ -937,7 +937,7 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF0D9488), Color(0xFF0284C7)],
+                            colors: [Color(0xFF0F766E), Color(0xFF0369A1)],
                           ),
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -979,7 +979,7 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
                               color: isDark ? const Color(0xFF1E2448) : const Color(0xFFF3F4F6),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: filled ? const Color(0xFF0D9488) : Colors.grey.withValues(alpha: 0.25),
+                                color: filled ? const Color(0xFF0F766E) : Colors.grey.withValues(alpha: 0.25),
                                 width: filled ? 2 : 1,
                               ),
                             ),
@@ -988,7 +988,7 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
                               style: TextStyle(
                                 fontSize: showPin ? 20 : 18,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFF0D9488),
+                                color: const Color(0xFF0F766E),
                               ),
                             ),
                           );
@@ -1029,7 +1029,7 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
                     ),
                     child: SwitchListTile.adaptive(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                      secondary: const Icon(Icons.fingerprint_rounded, color: Color(0xFF0D9488)),
+                      secondary: const Icon(Icons.fingerprint_rounded, color: Color(0xFF0F766E)),
                       title: const Text('Biometric Unlock', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                       subtitle: const Text('Fingerprint / Face only (no password fallback)', style: TextStyle(fontSize: 11)),
                       value: bioEnabled,
@@ -1066,7 +1066,7 @@ Future<void> openAppLockSetupDialog(BuildContext sheetCtx) async {
                       Expanded(
                         child: FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF0D9488),
+                            backgroundColor: const Color(0xFF0F766E),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             padding: const EdgeInsets.symmetric(vertical: 13),
                           ),

@@ -357,7 +357,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                                         style: const TextStyle(
                                                           fontSize: 10,
                                                           fontWeight: FontWeight.bold,
-                                                          color: Color(0xFF0D9488),
+                                                          color: Color(0xFF0F766E),
                                                         ),
                                                       ),
                                                     ),
@@ -516,7 +516,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                             const SizedBox(width: 8),
                                             ElevatedButton.icon(
                                               style: ElevatedButton.styleFrom(
-                                                backgroundColor: const Color(0xFF0F766E),
+                                                backgroundColor: const Color(0xFF115E59),
                                                 foregroundColor: Colors.white,
                                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                                 visualDensity: VisualDensity.compact,
@@ -547,7 +547,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                                     TopIslandToast.show(
                                                       context,
                                                       message: 'Suggested: $bestAccount (₹${IndianCurrency.format(bestBalance)}) for ${bill.cardName}',
-                                                      backgroundColor: const Color(0xFF0F766E),
+                                                      backgroundColor: const Color(0xFF115E59),
                                                       icon: Icons.auto_awesome_rounded,
                                                     );
                                                   }
@@ -585,7 +585,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,
-                                        color: isDarkInner ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+                                        color: isDarkInner ? const Color(0xFF38BDF8) : const Color(0xFF0369A1),
                                       ),
                                     ),
                                   ],
@@ -1091,10 +1091,10 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                   Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0D9488).withValues(alpha: 0.12),
+                      color: const Color(0xFF0F766E).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.sms_rounded, color: Color(0xFF0D9488), size: 20),
+                    child: const Icon(Icons.sms_rounded, color: Color(0xFF0F766E), size: 20),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1169,7 +1169,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                   Expanded(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0D9488),
+                        backgroundColor: const Color(0xFF0F766E),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 11),

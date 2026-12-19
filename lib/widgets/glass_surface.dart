@@ -35,7 +35,7 @@ class GlassBackdrop extends StatelessWidget {
             child: _AmbientGlowOrb(
               size: 320,
               color: isDark
-                  ? const Color(0xFF0284C7).withValues(alpha: 0.25)
+                  ? const Color(0xFF0369A1).withValues(alpha: 0.25)
                   : const Color(0xFFFF6B4A).withValues(alpha: 0.20),
             ),
           ),
@@ -48,7 +48,7 @@ class GlassBackdrop extends StatelessWidget {
               size: 290,
               color: isDark
                   ? const Color(0xFF06B6D4).withValues(alpha: 0.20)
-                  : const Color(0xFF0284C7).withValues(alpha: 0.18),
+                  : const Color(0xFF0369A1).withValues(alpha: 0.18),
             ),
           ),
         ),
@@ -136,7 +136,7 @@ class GlassContainer extends StatelessWidget {
           BoxShadow(
             color: isDark
                 ? Colors.black.withValues(alpha: 0.42)
-                : const Color(0xFF0D9488).withValues(alpha: 0.09),
+                : const Color(0xFF0F766E).withValues(alpha: 0.09),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -197,7 +197,7 @@ BoxDecoration glassTileDecoration(
       BoxShadow(
         color: isDark
             ? Colors.black.withValues(alpha: 0.28)
-            : const Color(0xFF0D9488).withValues(alpha: 0.06),
+            : const Color(0xFF0F766E).withValues(alpha: 0.06),
         blurRadius: 14,
         offset: const Offset(0, 4),
       ),

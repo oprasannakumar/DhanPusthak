@@ -124,9 +124,6 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         _enteredPin = '';
       }
     });
-    if (_isLocked && bio && !_isAuthenticatingBio) {
-      _triggerBiometricAuth();
-    }
   }
 
   Future<void> _triggerBiometricAuth() async {

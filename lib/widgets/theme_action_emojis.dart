@@ -193,7 +193,7 @@ class RepeatThemeEmoji extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = color ?? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF0F766E));
+    final primaryColor = color ?? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF115E59));
 
     return SizedBox(
       width: size,

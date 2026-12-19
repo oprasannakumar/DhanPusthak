@@ -432,7 +432,7 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final primaryColor = const Color(0xFF0F766E);
+    final primaryColor = const Color(0xFF115E59);
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final sidebarBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
     final textPrimary = isDark ? Colors.white : const Color(0xFF1E293B);

@@ -166,7 +166,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
           ),
           actions: [
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF115E59)),
               onPressed: () => Navigator.of(ctx).pop(),
               child: const Text('Got it'),
             ),
@@ -208,7 +208,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF0F766E), width: 1.8),
+                    borderSide: const BorderSide(color: Color(0xFF115E59), width: 1.8),
                   ),
                 ),
                 validator: (val) {
@@ -227,7 +227,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF115E59)),
             onPressed: () {
               if (formKey.currentState!.validate()) {
                 Navigator.of(ctx).pop(controller.text.trim());
@@ -270,7 +270,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
               textAlign: TextAlign.center,
             ),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: const Color(0xFF0F766E),
+            backgroundColor: const Color(0xFF115E59),
           ),
         );
       }
@@ -353,7 +353,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF115E59)),
               onPressed: () {
                 if (formKey.currentState!.validate()) {
                   Navigator.of(ctx).pop(true);
@@ -403,7 +403,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
               ),
               actions: [
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF115E59)),
                   onPressed: () => Navigator.of(ctx).pop(),
                   child: const Text('OK'),
                 ),
@@ -544,7 +544,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       TopIslandToast.showSnack(context, 
         SnackBar(
           content: Text('Sorted $currentCat ${direction == "asc" ? "A to Z" : "Z to A"}', textAlign: TextAlign.center),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: const Color(0xFF115E59),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 1),
         ),
@@ -647,8 +647,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                 },
                 leading: CircleAvatar(
                   radius: 14,
-                  backgroundColor: const Color(0xFF0F766E).withValues(alpha: 0.12),
-                  child: const Icon(Icons.auto_awesome, size: 16, color: Color(0xFF0F766E)),
+                  backgroundColor: const Color(0xFF115E59).withValues(alpha: 0.12),
+                  child: const Icon(Icons.auto_awesome, size: 16, color: Color(0xFF115E59)),
                 ),
                 title: Text(
                   t.name,
@@ -663,7 +663,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF0F766E)),
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF115E59)),
                     const SizedBox(width: 8),
                     ReorderableDragStartListener(
                       index: index,
@@ -794,7 +794,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                         ? const Color(0xFF94A3B8).withValues(alpha: 0.15)
                         : (isDue
                             ? const Color(0xFFF59E0B).withValues(alpha: 0.18)
-                            : const Color(0xFF0F766E).withValues(alpha: 0.12)),
+                            : const Color(0xFF115E59).withValues(alpha: 0.12)),
                     child: Text(
                       r.isPaused ? '⏸️' : (isDue ? '⏰' : '⏳'),
                       style: const TextStyle(fontSize: 14),
@@ -822,7 +822,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                               ? const Color(0xFF64748B).withValues(alpha: 0.15)
                               : (isDue
                                   ? const Color(0xFFF59E0B).withValues(alpha: 0.18)
-                                  : const Color(0xFF0F766E).withValues(alpha: 0.15)),
+                                  : const Color(0xFF115E59).withValues(alpha: 0.15)),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -832,7 +832,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                             fontWeight: FontWeight.bold,
                             color: r.isPaused
                                 ? const Color(0xFF64748B)
-                                : (isDue ? const Color(0xFFB45309) : const Color(0xFF0F766E)),
+                                : (isDue ? const Color(0xFFB45309) : const Color(0xFF115E59)),
                           ),
                         ),
                       ),
@@ -851,7 +851,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                       IconButton(
                         icon: Icon(
                           r.isPaused ? Icons.play_circle_fill_rounded : Icons.pause_circle_filled_rounded,
-                          color: r.isPaused ? const Color(0xFF0F766E) : const Color(0xFFF59E0B),
+                          color: r.isPaused ? const Color(0xFF115E59) : const Color(0xFFF59E0B),
                           size: 26,
                         ),
                         tooltip: r.isPaused ? 'Resume recurrence' : 'Pause recurrence',
@@ -1135,7 +1135,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0D9488).withValues(alpha: 0.12),
+                      color: const Color(0xFF0F766E).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -1143,7 +1143,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12.5,
-                        color: Color(0xFF0D9488),
+                        color: Color(0xFF0F766E),
                         fontFamily: 'monospace',
                       ),
                     ),
@@ -1544,13 +1544,13 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
               onTap: _isEditMode ? () => _showEditItemDialog(category, item) : null,
               leading: CircleAvatar(
                 radius: 12,
-                backgroundColor: const Color(0xFF0F766E).withValues(alpha: 0.12),
+                backgroundColor: const Color(0xFF115E59).withValues(alpha: 0.12),
                 child: Text(
                   '${index + 1}',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F766E),
+                    color: Color(0xFF115E59),
                   ),
                 ),
               ),
@@ -1560,7 +1560,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                 children: [
                   if (_isEditMode) ...[
                     IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF0F766E)),
+                      icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF115E59)),
                       tooltip: 'Edit $item',
                       onPressed: () => _showEditItemDialog(category, item),
                     ),
@@ -1612,7 +1612,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0F766E)),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF115E59)),
             onPressed: () {
               if (formKey.currentState!.validate()) {
                 Navigator.of(dlgCtx).pop(controller.text.trim());
@@ -1759,7 +1759,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? colors.secondaryGradStart : const Color(0xFF0F766E),
+                          color: isDark ? colors.secondaryGradStart : const Color(0xFF115E59),
                         ),
                       ),
                     ),

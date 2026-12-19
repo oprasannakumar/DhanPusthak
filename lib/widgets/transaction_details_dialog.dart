@@ -231,7 +231,7 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: isTransfer
-                      ? const Color(0xFF0D9488).withValues(alpha: 0.15)
+                      ? const Color(0xFF0F766E).withValues(alpha: 0.15)
                       : (isWithdraw ? const Color(0xFFEF4444) : const Color(0xFF10B981)).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -331,9 +331,9 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
             const SizedBox(height: 12),
             const Row(
               children: [
-                Icon(Icons.arrow_circle_down_rounded, size: 16, color: Color(0xFF0F766E)),
+                Icon(Icons.arrow_circle_down_rounded, size: 16, color: Color(0xFF115E59)),
                 SizedBox(width: 6),
-                Text('To (Destination)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F766E))),
+                Text('To (Destination)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF115E59))),
               ],
             ),
             const SizedBox(height: 6),
@@ -352,24 +352,24 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        const Icon(Icons.call_split_rounded, size: 18, color: Color(0xFF0F766E)),
+                        const Icon(Icons.call_split_rounded, size: 18, color: Color(0xFF115E59)),
                         const SizedBox(width: 6),
                         const Text(
                           'Split Allocations',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F766E)),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF115E59)),
                         ),
                         const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0F766E).withValues(alpha: 0.1),
+                            color: const Color(0xFF115E59).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             visibleRecipients.length <= 1 && tx.spentFor != 'Split'
                                 ? '100% Single Person'
                                 : '${visibleRecipients.length} Members',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF115E59)),
                           ),
                         ),
                       ],
@@ -394,7 +394,7 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
                                 Icon(
                                   r.isPersonal ? Icons.person : Icons.group_outlined,
                                   size: 16,
-                                  color: r.isPersonal ? const Color(0xFF0F766E) : const Color(0xFF64748B),
+                                  color: r.isPersonal ? const Color(0xFF115E59) : const Color(0xFF64748B),
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
@@ -416,7 +416,7 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
-                                color: Color(0xFF0F766E),
+                                color: Color(0xFF115E59),
                               ),
                             ),
                           ],
@@ -597,7 +597,7 @@ class _TransactionDetailsDialogState extends State<TransactionDetailsDialog> {
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F766E),
+                    backgroundColor: const Color(0xFF115E59),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),

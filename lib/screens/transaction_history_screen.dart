@@ -786,9 +786,9 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
         margin: const EdgeInsets.only(right: 6),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F766E).withValues(alpha: 0.12),
+          color: const Color(0xFF115E59).withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.3)),
+          border: Border.all(color: const Color(0xFF115E59).withValues(alpha: 0.3)),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 180),
@@ -803,12 +803,12 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF0F766E),
+                    color: Color(0xFF115E59),
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.close, size: 13, color: Color(0xFF0F766E)),
+              const Icon(Icons.close, size: 13, color: Color(0xFF115E59)),
             ],
           ),
         ),
@@ -910,7 +910,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
               },
             ),
             IconButton(
-              icon: const Icon(Icons.tune_rounded, color: Color(0xFF0D9488), size: 21),
+              icon: const Icon(Icons.tune_rounded, color: Color(0xFF0F766E), size: 21),
               tooltip: 'Bulk Edit Fields',
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -922,7 +922,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
               },
             ),
             IconButton(
-              icon: const Icon(Icons.edit_note_rounded, color: Color(0xFF0F766E), size: 22),
+              icon: const Icon(Icons.edit_note_rounded, color: Color(0xFF115E59), size: 22),
               tooltip: 'Edit Selected',
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1075,12 +1075,12 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
                                     color: _activeFilterCount > 0
-                                        ? const Color(0xFF0F766E).withValues(alpha: 0.15)
+                                        ? const Color(0xFF115E59).withValues(alpha: 0.15)
                                         : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: _activeFilterCount > 0
-                                          ? const Color(0xFF0F766E)
+                                          ? const Color(0xFF115E59)
                                           : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
                                     ),
                                   ),
@@ -1090,7 +1090,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                       Icon(
                                         Icons.tune_rounded,
                                         size: 15,
-                                        color: _activeFilterCount > 0 ? const Color(0xFF0F766E) : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                                        color: _activeFilterCount > 0 ? const Color(0xFF115E59) : (isDark ? Colors.white70 : const Color(0xFF475569)),
                                       ),
                                       const SizedBox(width: 5),
                                       Text(
@@ -1098,7 +1098,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,
-                                          color: _activeFilterCount > 0 ? const Color(0xFF0F766E) : (isDark ? Colors.white : const Color(0xFF1E293B)),
+                                          color: _activeFilterCount > 0 ? const Color(0xFF115E59) : (isDark ? Colors.white : const Color(0xFF1E293B)),
                                         ),
                                       ),
                                     ],
@@ -1249,7 +1249,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                 if (totalTransfer > 0)
                                   Expanded(
                                     flex: (totalTransfer * 100).round().clamp(1, 1000000),
-                                    child: Container(color: const Color(0xFF0284C7)),
+                                    child: Container(color: const Color(0xFF0369A1)),
                                   ),
                               ],
                             ),
@@ -1291,12 +1291,12 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                             Expanded(
                               child: Column(
                                 children: [
-                                  const Text('Transfer', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF0284C7))),
+                                  const Text('Transfer', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF0369A1))),
                                   Text(
                                     '₹${IndianCurrency.formatSmart(totalTransfer)}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF0284C7)),
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF0369A1)),
                                   ),
                                 ],
                               ),
@@ -1393,7 +1393,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                 final Color iconBg = isSelected
                                     ? const Color(0xFF2563EB)
                                     : (isTxTransfer
-                                        ? const Color(0xFF0D9488).withValues(alpha: 0.12)
+                                        ? const Color(0xFF0F766E).withValues(alpha: 0.12)
                                         : (isWithdraw ? const Color(0xFFEF4444) : const Color(0xFF10B981)).withValues(alpha: 0.12));
 
                                 final IconData txIcon = isSelected
@@ -1573,9 +1573,9 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFF0D9488).withValues(alpha: 0.12),
+                                                color: const Color(0xFF0F766E).withValues(alpha: 0.12),
                                                 borderRadius: BorderRadius.circular(6),
-                                                border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.4), width: 0.8),
+                                                border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.4), width: 0.8),
                                               ),
                                               child: const Row(
                                                 mainAxisSize: MainAxisSize.min,
@@ -1724,12 +1724,12 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                                         decoration: BoxDecoration(
                                                           color: r.isPersonal
                                                               ? const Color(0xFFF1F5F9)
-                                                              : const Color(0xFF0F766E).withValues(alpha: 0.08),
+                                                              : const Color(0xFF115E59).withValues(alpha: 0.08),
                                                           borderRadius: BorderRadius.circular(4),
                                                           border: Border.all(
                                                             color: r.isPersonal
                                                                 ? const Color(0xFFCBD5E1)
-                                                                : const Color(0xFF0F766E).withValues(alpha: 0.3),
+                                                                : const Color(0xFF115E59).withValues(alpha: 0.3),
                                                             width: 0.8,
                                                           ),
                                                         ),
@@ -1738,7 +1738,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
                                                           style: TextStyle(
                                                             fontSize: 9.5,
                                                             fontWeight: FontWeight.w600,
-                                                            color: r.isPersonal ? const Color(0xFF475569) : const Color(0xFF0F766E),
+                                                            color: r.isPersonal ? const Color(0xFF475569) : const Color(0xFF115E59),
                                                           ),
                                                         ),
                                                       );

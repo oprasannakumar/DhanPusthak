@@ -311,7 +311,7 @@ class _DynamicSnackBarMessengerState extends ScaffoldMessengerState {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: (hasExplicitColor ? baseColor : const Color(0xFF0D9488)).withValues(alpha: 0.30),
+                        color: (hasExplicitColor ? baseColor : const Color(0xFF0F766E)).withValues(alpha: 0.30),
                         blurRadius: 18,
                         offset: const Offset(0, 6),
                       ),

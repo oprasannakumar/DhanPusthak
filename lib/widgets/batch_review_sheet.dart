@@ -448,7 +448,7 @@ class _BatchReviewSheetState extends State<BatchReviewSheet> {
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w500,
-                                          color: isDark ? purpleAccent : const Color(0xFF0D9488),
+                                          color: isDark ? purpleAccent : const Color(0xFF0F766E),
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,

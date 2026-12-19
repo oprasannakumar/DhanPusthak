@@ -124,7 +124,7 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                     dense: true,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     selected: isSelected,
-                    selectedTileColor: const Color(0xFF0F766E).withValues(alpha: 0.12),
+                    selectedTileColor: const Color(0xFF115E59).withValues(alpha: 0.12),
                     title: Text(
                       app,
                       style: TextStyle(
@@ -133,7 +133,7 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                       ),
                     ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_rounded, color: Color(0xFF0F766E), size: 18)
+                        ? const Icon(Icons.check_rounded, color: Color(0xFF115E59), size: 18)
                         : null,
                     onTap: () => Navigator.of(ctx).pop(app),
                   );
@@ -319,7 +319,7 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
     final Color amtBorderColor = themeColors.inputBorder;
     final Color amtTextColor = isDark
         ? (isCash ? const Color(0xFF00E5BE) : const Color(0xFFF1F5F9))
-        : (isCash ? const Color(0xFF0F766E) : const Color(0xFF1E293B));
+        : (isCash ? const Color(0xFF115E59) : const Color(0xFF1E293B));
 
     return SwipeToDeleteWrapper(
       key: ValueKey(widget.breakdown.id),

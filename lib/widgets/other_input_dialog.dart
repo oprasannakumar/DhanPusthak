@@ -95,7 +95,7 @@ class _OtherInputDialogState extends State<_OtherInputDialog> {
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                           visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.contacts_rounded, size: 18, color: Color(0xFF0D9488)),
+                          icon: const Icon(Icons.contacts_rounded, size: 18, color: Color(0xFF0F766E)),
                           tooltip: 'Pick from Contacts',
                         onPressed: () async {
                           try {
@@ -145,7 +145,7 @@ class _OtherInputDialogState extends State<_OtherInputDialog> {
                       return ListTile(
                         dense: true,
                         visualDensity: VisualDensity.compact,
-                        leading: const Icon(Icons.history_rounded, size: 16, color: Color(0xFF0D9488)),
+                        leading: const Icon(Icons.history_rounded, size: 16, color: Color(0xFF0F766E)),
                         title: Text(item, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                         onTap: () => Navigator.of(context).pop(item),
                       );

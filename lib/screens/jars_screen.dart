@@ -76,7 +76,7 @@ class _JarsScreenState extends State<JarsScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.savings_rounded, color: Color(0xFF0D9488)),
+                    const Icon(Icons.savings_rounded, color: Color(0xFF0F766E)),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text('New Jar', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -191,7 +191,7 @@ class _JarsScreenState extends State<JarsScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0D9488),
+                      backgroundColor: const Color(0xFF0F766E),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -279,17 +279,17 @@ class _JarsScreenState extends State<JarsScreen> {
                               : [const Color(0xFFEEF2FF), const Color(0xFFE0E7FF)],
                         ),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.35)),
+                        border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.35)),
                       ),
                       child: Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(11),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0D9488).withValues(alpha: 0.18),
+                              color: const Color(0xFF0F766E).withValues(alpha: 0.18),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.savings_rounded, color: Color(0xFF0D9488), size: 24),
+                            child: const Icon(Icons.savings_rounded, color: Color(0xFF0F766E), size: 24),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -322,7 +322,7 @@ class _JarsScreenState extends State<JarsScreen> {
                             icon: const Icon(Icons.add_rounded, size: 17),
                             label: const Text('New Jar'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0D9488),
+                              backgroundColor: const Color(0xFF0F766E),
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
@@ -341,7 +341,7 @@ class _JarsScreenState extends State<JarsScreen> {
                         ),
                         child: Column(
                           children: [
-                            const Icon(Icons.savings_outlined, size: 42, color: Color(0xFF0D9488)),
+                            const Icon(Icons.savings_outlined, size: 42, color: Color(0xFF0F766E)),
                             const SizedBox(height: 10),
                             const Text('No Jars Yet', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 4),
@@ -380,7 +380,7 @@ class _JarsScreenState extends State<JarsScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(Icons.savings_rounded, color: Color(0xFF0D9488), size: 20),
+                                    const Icon(Icons.savings_rounded, color: Color(0xFF0F766E), size: 20),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -410,7 +410,7 @@ class _JarsScreenState extends State<JarsScreen> {
                                       value: s.progress!,
                                       minHeight: 6,
                                       backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0D9488)),
+                                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0F766E)),
                                     ),
                                   ),
                                 ],
@@ -472,7 +472,7 @@ class _JarsScreenState extends State<JarsScreen> {
                                     ),
                                     Text(
                                       '${s.entries.length} logs ›',
-                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0D9488)),
+                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0F766E)),
                                     ),
                                   ],
                                 ),

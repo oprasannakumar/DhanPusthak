@@ -186,7 +186,7 @@ class _SelectPopupDialogState extends State<_SelectPopupDialog> {
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: (isDark ? Colors.black : const Color(0xFF0D9488)).withValues(alpha: isDark ? 0.5 : 0.16),
+              color: (isDark ? Colors.black : const Color(0xFF0F766E)).withValues(alpha: isDark ? 0.5 : 0.16),
               blurRadius: 28,
               offset: const Offset(0, 10),
             ),

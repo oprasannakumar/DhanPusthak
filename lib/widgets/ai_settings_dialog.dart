@@ -180,9 +180,9 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0D9488)),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F766E)),
                   )
-                : const Icon(Icons.sync_rounded, color: Color(0xFF0D9488)),
+                : const Icon(Icons.sync_rounded, color: Color(0xFF0F766E)),
           ),
         ],
       ),
@@ -199,9 +199,9 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF0D9488).withValues(alpha: 0.08),
+                color: const Color(0xFF0F766E).withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF0D9488).withValues(alpha: 0.22)),
+                border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.22)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,11 +267,11 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0D9488).withValues(alpha: 0.15),
+                    color: const Color(0xFF0F766E).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Text('PRIMARY',
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0D9488))),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0F766E))),
                 ),
               ],
             ),
@@ -379,7 +379,7 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFF0D9488)),
+                      side: const BorderSide(color: Color(0xFF0F766E)),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     ),
@@ -412,12 +412,12 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
                         ? const SizedBox(
                             width: 14,
                             height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0D9488)),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F766E)),
                           )
-                        : const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF0D9488)),
+                        : const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF0F766E)),
                     label: Text(
                       _isTesting ? 'Testing...' : 'Test Connection',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF0D9488), fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF0F766E), fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -456,7 +456,7 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
                           ),
                         ),
                         selected: _selectedEngineMode == opt.$1,
-                        selectedColor: const Color(0xFF0D9488),
+                        selectedColor: const Color(0xFF0F766E),
                         showCheckmark: false,
                         onSelected: (_) => setState(() => _selectedEngineMode = opt.$1),
                       ),
@@ -475,7 +475,7 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
                   border: Border.all(
                     color: _testResult!.contains('Connected') || _testResult!.contains('Loaded')
                         ? const Color(0xFF10B981)
-                        : const Color(0xFF0D9488),
+                        : const Color(0xFF0F766E),
                     width: 1.2,
                   ),
                 ),
@@ -503,7 +503,7 @@ class _AiSettingsDialogContentState extends State<_AiSettingsDialogContent> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF0D9488),
+            backgroundColor: const Color(0xFF0F766E),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           onPressed: () async {

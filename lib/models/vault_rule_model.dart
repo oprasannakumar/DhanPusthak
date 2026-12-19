@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Supported rule categories for Vault forms.
 enum VaultRuleCategory {
   validation('Validation', Icons.verified_user_rounded, Color(0xFF0EA5E9)),
-  visibility('Visibility & State', Icons.visibility_rounded, Color(0xFF0284C7)),
+  visibility('Visibility & State', Icons.visibility_rounded, Color(0xFF0369A1)),
   autofill('Auto-Fill & Calc', Icons.auto_fix_high_rounded, Color(0xFF10B981)),
   reminder('Reminder & Badge', Icons.notifications_active_rounded, Color(0xFFF59E0B)),
   security('Security & Privacy', Icons.lock_rounded, Color(0xFFEF4444));

@@ -261,19 +261,19 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFF0F766E).withValues(alpha: 0.12),
+            color: const Color(0xFF115E59).withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.3)),
+            border: Border.all(color: const Color(0xFF115E59).withValues(alpha: 0.3)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0F766E)),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF115E59)),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.close, size: 13, color: Color(0xFF0F766E)),
+              const Icon(Icons.close, size: 13, color: Color(0xFF115E59)),
             ],
           ),
         ),
@@ -286,7 +286,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final colors = AppThemeColors.of(context);
-    final primaryColor = isDark ? colors.secondaryGradStart : const Color(0xFF0F766E);
+    final primaryColor = isDark ? colors.secondaryGradStart : const Color(0xFF115E59);
     final gradStart = colors.primaryGradStart;
     final gradEnd = colors.secondaryGradStart;
     final cardBg = colors.cardBg;
@@ -639,7 +639,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
                                     color: isEventSelected ? Colors.white : textSecondary,
                                   ),
                                   selected: isEventSelected,
-                                  selectedColor: const Color(0xFF0284C7),
+                                  selectedColor: const Color(0xFF0369A1),
                                   backgroundColor: cardBg,
                                   visualDensity: VisualDensity.compact,
                                   onSelected: (val) {
@@ -957,10 +957,10 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0284C7).withValues(alpha: 0.14),
+                      color: const Color(0xFF0369A1).withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.event_available_rounded, size: 18, color: Color(0xFF0284C7)),
+                    child: const Icon(Icons.event_available_rounded, size: 18, color: Color(0xFF0369A1)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1079,7 +1079,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
             children: [
               Row(
                 children: [
-                  const Icon(Icons.event_available_rounded, color: Color(0xFF0284C7)),
+                  const Icon(Icons.event_available_rounded, color: Color(0xFF0369A1)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1097,7 +1097,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0284C7).withValues(alpha: 0.10),
+                  color: const Color(0xFF0369A1).withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -1279,7 +1279,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
             gradient: LinearGradient(
               colors: isDark
                   ? [const Color(0xFF1E1B4B), const Color(0xFF312E81)]
-                  : [const Color(0xFF0369A1), const Color(0xFF0D9488)],
+                  : [const Color(0xFF0369A1), const Color(0xFF0F766E)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -1622,7 +1622,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
                           Icon(
                             netDue > 0 ? Icons.pending_actions_rounded : Icons.check_circle_outline,
                             size: 13,
-                            color: netDue > 0 ? const Color(0xFFE11D48) : const Color(0xFF0F766E),
+                            color: netDue > 0 ? const Color(0xFFE11D48) : const Color(0xFF115E59),
                           ),
                           const SizedBox(width: 3),
                           Text(
@@ -1637,7 +1637,7 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: netDue > 0 ? const Color(0xFFE11D48) : const Color(0xFF0F766E),
+                          color: netDue > 0 ? const Color(0xFFE11D48) : const Color(0xFF115E59),
                         ),
                       ),
                     ],
@@ -1884,9 +1884,9 @@ class _BorrowersLedgerScreenState extends State<BorrowersLedgerScreen>
                     children: [
                       Text(
                         'Details',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0F766E)),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF115E59)),
                       ),
-                      Icon(Icons.chevron_right, size: 16, color: Color(0xFF0F766E)),
+                      Icon(Icons.chevron_right, size: 16, color: Color(0xFF115E59)),
                     ],
                   ),
                 ],

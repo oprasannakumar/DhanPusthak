@@ -39,15 +39,15 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
   static const double _dockWidth = 72.0;
 
   static const List<Map<String, dynamic>> _dockItems = [
-    {'emoji': '✍️', 'label': 'Entry', 'color': Color(0xFF0D9488)},
+    {'emoji': '✍️', 'label': 'Entry', 'color': Color(0xFF0F766E)},
     {'emoji': '📜', 'label': 'History', 'color': Color(0xFF0EA5E9)},
     {'emoji': '💰', 'label': 'Balances', 'color': Color(0xFF10B981)},
-    {'emoji': '📊', 'label': 'Dashboard', 'color': Color(0xFF0284C7)},
+    {'emoji': '📊', 'label': 'Dashboard', 'color': Color(0xFF0369A1)},
     {'emoji': '💳', 'label': 'EMIs', 'color': Color(0xFFF59E0B)},
     {'emoji': '🏺', 'label': 'Jars', 'color': Color(0xFF10B981)},
-    {'emoji': '🔐', 'label': 'Vault', 'color': Color(0xFF0F766E)},
+    {'emoji': '🔐', 'label': 'Vault', 'color': Color(0xFF115E59)},
     {'emoji': '🤝', 'label': 'Borrowers', 'color': Color(0xFFEC4899)},
-    {'emoji': '🧾', 'label': 'Invoices', 'color': Color(0xFF14B8A6)},
+    {'emoji': '🧾', 'label': 'Invoices', 'color': Color(0xFF0D9488)},
     {'emoji': '⚙️', 'label': 'Masters', 'color': Color(0xFF64748B)},
     {'emoji': '🔑', 'label': 'API Keys', 'color': Color(0xFFEF4444)},
   ];
@@ -1203,7 +1203,7 @@ class _GlassMoneyJarPainter extends CustomPainter {
 
     // 4. Glass jar outline & specular highlight streak
     final glassStroke = Paint()
-      ..color = isHighlighted ? Colors.white : const Color(0xFF0284C7)
+      ..color = isHighlighted ? Colors.white : const Color(0xFF0369A1)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     canvas.drawRRect(jarRect, glassStroke);
