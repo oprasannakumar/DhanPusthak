@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_sheets_service.dart';
+import '../services/local_backup_service.dart';
 import '../services/quick_nav_controller.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
@@ -695,6 +696,148 @@ void showProfileAccountSheet(
                           ),
                         ),
                       ],
+                      const SizedBox(height: 16),
+                      const Divider(),
+                      const SizedBox(height: 10),
+                      FutureBuilder<String?>(
+                        future: LocalBackupService.instance.getAutoBackupDirectory(),
+                        builder: (ctx, dirSnap) {
+                          final autoDir = dirSnap.data;
+                          final hasAuto = autoDir != null && autoDir.isNotEmpty;
+                          return Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF1E2448) : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.folder_copy_rounded, color: Color(0xFF6366F1), size: 19),
+                                    const SizedBox(width: 8),
+                                    const Expanded(
+                                      child: Text(
+                                        'Local File Manager Backup',
+                                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                    if (hasAuto)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Text(
+                                          'Auto-Sync ON',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF059669),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  hasAuto
+                                      ? 'Auto-updating ${LocalBackupService.backupFileName} in:\n$autoDir'
+                                      : 'Pick a folder in File Manager to automatically keep ${LocalBackupService.backupFileName} updated without a Google account.',
+                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600, height: 1.35),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: const Color(0xFF6366F1),
+                                          side: const BorderSide(color: Color(0xFF6366F1)),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                          padding: const EdgeInsets.symmetric(vertical: 9),
+                                        ),
+                                        onPressed: () async {
+                                          final picked = await LocalBackupService.instance.enableAutoBackupInFolder();
+                                          if (!sheetCtx.mounted) return;
+                                          if (picked != null) {
+                                            setSheetState(() {});
+                                            TopIslandToast.showSnack(
+                                              sheetCtx,
+                                              SnackBar(
+                                                content: Text('✅ Auto-backup enabled in $picked', textAlign: TextAlign.center),
+                                                backgroundColor: const Color(0xFF10B981),
+                                                behavior: SnackBarBehavior.floating,
+                                              ),
+                                            );
+                                          }
+                                        },
+                                        icon: const Icon(Icons.drive_folder_upload_rounded, size: 17),
+                                        label: Text(
+                                          hasAuto ? 'Change Folder' : 'Set Auto-Backup',
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: ElevatedButton.icon(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFF10B981),
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                          padding: const EdgeInsets.symmetric(vertical: 9),
+                                        ),
+                                        onPressed: () async {
+                                          try {
+                                            final count = await LocalBackupService.instance.restoreBackupFromFile();
+                                            if (!sheetCtx.mounted) return;
+                                            if (count != null) {
+                                              if (onAfterSyncOrRestore != null) {
+                                                await onAfterSyncOrRestore();
+                                              }
+                                              if (!sheetCtx.mounted) return;
+                                              Navigator.of(sheetCtx).pop();
+                                              TopIslandToast.showSnack(
+                                                sheetCtx,
+                                                SnackBar(
+                                                  content: Text('✅ Restored $count transactions from backup file!', textAlign: TextAlign.center),
+                                                  backgroundColor: const Color(0xFF10B981),
+                                                  behavior: SnackBarBehavior.floating,
+                                                ),
+                                              );
+                                            }
+                                          } catch (e) {
+                                            if (!sheetCtx.mounted) return;
+                                            TopIslandToast.showSnack(
+                                              sheetCtx,
+                                              SnackBar(
+                                                content: Text('❌ Restore failed: $e', textAlign: TextAlign.center),
+                                                backgroundColor: const Color(0xFFEF4444),
+                                                behavior: SnackBarBehavior.floating,
+                                              ),
+                                            );
+                                          }
+                                        },
+                                        icon: const Icon(Icons.restore_page_rounded, size: 17),
+                                        label: const Text(
+                                          'Restore File',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   );
                 },

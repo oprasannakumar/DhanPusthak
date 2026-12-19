@@ -15,6 +15,7 @@ import '../models/transaction_model.dart';
 import '../utils/currency_formatter.dart';
 import 'google_auth_service.dart';
 import 'google_sheets_service.dart';
+import 'local_backup_service.dart';
 
 class StorageService {
   static const String _keyPurposes = 'master_purposes_v2';
@@ -663,6 +664,8 @@ class StorageService {
     final isTesting = WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (isTesting) return;
 
+    LocalBackupService.instance.triggerAutoBackup();
+
     _backupDebounceTimer?.cancel();
     _backupDebounceTimer = Timer(const Duration(seconds: 4), () async {
       try {
@@ -735,7 +738,7 @@ class StorageService {
 
   /// Loads transactions immediately from in-memory cache (< 1ms) or local SharedPreferences (< 5ms).
   /// If forceRefresh is requested or if local storage is completely empty, it fetches from Google Sheets.
-  Future<List<FinanceTransaction>?> _loadTransactionsFromDb() async {
+  Future<List<FinanceTransaction>?> _loadTransactionsFromDb(SharedPreferences prefs) async {
     try {
       final list = await AppDatabase.instance.getAllTransactions();
       if (list.isEmpty) return null;
@@ -746,9 +749,17 @@ class StorageService {
         unawaited(AppDatabase.instance.replaceAllTransactions(list));
       }
       return list;
-    } catch (e) {
-      debugPrint('Error loading cached transactions from Drift: $e');
-      return null;
+    } catch (_) {
+      final raw = prefs.getStringList(_keyTransactions);
+      if (raw == null || raw.isEmpty) return null;
+      try {
+        return raw
+            .map((item) => FinanceTransaction.fromJson(jsonDecode(item)))
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+      } catch (_) {
+        return null;
+      }
     }
   }
 
@@ -788,7 +799,7 @@ class StorageService {
 
     // 2. Local mobile storage (SharedPreferences) hit: instantaneous
     if (!forceRefresh && _cachedTransactions == null) {
-      final cached = await _loadTransactionsFromDb();
+      final cached = await _loadTransactionsFromDb(prefs);
       if (cached != null && cached.isNotEmpty) {
         _cachedTransactions = cached;
         GoogleSheetsService.instance.cachedTransactions =
@@ -805,7 +816,7 @@ class StorageService {
     final isOnline = await hasNetworkConnection();
     if (!isOnline) {
       if (_cachedTransactions == null || _cachedTransactions!.isEmpty) {
-        _cachedTransactions = await _loadTransactionsFromDb() ?? [];
+        _cachedTransactions = await _loadTransactionsFromDb(prefs) ?? [];
         GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
       }
@@ -830,7 +841,7 @@ class StorageService {
       } else {
         // Empty remote response: preserve or restore from local cache
         if (_cachedTransactions == null || _cachedTransactions!.isEmpty) {
-          _cachedTransactions = await _loadTransactionsFromDb() ?? [];
+          _cachedTransactions = await _loadTransactionsFromDb(prefs) ?? [];
           GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
         }
@@ -838,7 +849,7 @@ class StorageService {
     } catch (e) {
       debugPrint('Error fetching transactions from remote: $e');
       if (_cachedTransactions == null || _cachedTransactions!.isEmpty) {
-        _cachedTransactions = await _loadTransactionsFromDb() ?? [];
+        _cachedTransactions = await _loadTransactionsFromDb(prefs) ?? [];
         GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
       }
@@ -893,7 +904,9 @@ class StorageService {
 
   Future<void> clearCachedTransactions() async {
     _cachedTransactions = null;
-    await AppDatabase.instance.replaceAllTransactions(const []);
+    try {
+      await AppDatabase.instance.replaceAllTransactions(const []);
+    } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyTransactions);
     transactionsNotifier.value++;
@@ -1310,7 +1323,7 @@ class StorageService {
     final prefs = await SharedPreferences.getInstance();
 
     // Hydrate from SharedPreferences first if memory cache is cold so existing offline history is never wiped
-    _cachedTransactions ??= await _loadTransactionsFromDb() ?? [];
+    _cachedTransactions ??= await _loadTransactionsFromDb(prefs) ?? [];
     _cachedTransactions!.removeWhere((t) =>
         (transaction.id.isNotEmpty && t.id == transaction.id) ||
         (transaction.referenceId.isNotEmpty && t.referenceId == transaction.referenceId));
@@ -1352,7 +1365,7 @@ class StorageService {
   /// returns so the UI updates without any delay, and syncs deletion in the background.
   Future<void> deleteTransaction(String idOrReference, {String? referenceId}) async {
     final prefs = await SharedPreferences.getInstance();
-    _cachedTransactions ??= await _loadTransactionsFromDb() ?? [];
+    _cachedTransactions ??= await _loadTransactionsFromDb(prefs) ?? [];
     // 0. Resolve both id and referenceId from current cached transactions
     String ref = referenceId ?? '';
     String tid = idOrReference;
@@ -1411,7 +1424,15 @@ class StorageService {
   // --- Internal Helpers for Local Persistence & Background Queue ---
 
   Future<void> _persistTransactions(SharedPreferences prefs, List<FinanceTransaction> list) async {
-    await AppDatabase.instance.replaceAllTransactions(list);
+    try {
+      await AppDatabase.instance.replaceAllTransactions(list);
+    } catch (_) {
+      final encoded = list.map((t) => jsonEncode(t.toJson())).toList();
+      await prefs.setStringList(_keyTransactions, encoded);
+    }
+    if (!WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+      LocalBackupService.instance.triggerAutoBackup();
+    }
   }
 
   Future<List<FinanceTransaction>> _getPendingSaves(SharedPreferences prefs) async {
