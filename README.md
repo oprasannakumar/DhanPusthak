@@ -1,23 +1,40 @@
-# 🧾 Smart Ledger & Daily Finance App
+# 🧾 DhanPusthak — Smart Ledger & Daily Finance App
 
-[![Download APK](https://img.shields.io/badge/Download-Latest%20Release%20APK-FF5C38?style=for-the-badge&logo=android)](https://github.com/oprasannakumar/daily_finance_app/releases/latest/download/SmartLedger-Release.apk)
+[![Download APK](https://img.shields.io/badge/Download-Latest%20Release%20APKs-4F46E5?style=for-the-badge&logo=android)](https://github.com/oprasannakumar/daily_finance_app/releases/latest)
 [![Latest Release](https://img.shields.io/github/v/release/oprasannakumar/daily_finance_app?style=for-the-badge&color=00D2B4)](https://github.com/oprasannakumar/daily_finance_app/releases/latest)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47.7-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
 [![Google Sheets API](https://img.shields.io/badge/Google%20Sheets-API%20v4-34A853?style=for-the-badge&logo=googlesheets)](https://developers.google.com/sheets/api)
 [![Gemini & Groq AI](https://img.shields.io/badge/AI-Gemini%20%26%20Groq-4285F4?style=for-the-badge&logo=google)](https://ai.google.dev/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
-An intelligent, offline-first personal finance tracker, debt ledger, encrypted vault, EMI manager, and itemized invoice studio built with Flutter. Synchronizes directly with **Google Sheets** (dual-spreadsheet architecture), supports **AI Voice / SMS / UPI Auto-Fill** (Gemini & Groq), and features **AES-256 Encrypted Vault** storage and a **4-Edge Quick-Switch Floating Pill**.
+An intelligent, offline-first personal finance tracker, debt ledger, encrypted vault, EMI manager, and itemized invoice studio built with Flutter. It uses **Drift SQLite** for fast local transaction storage, optional JSON backups in the Android File Manager, and **Google Sheets** synchronization (dual-spreadsheet architecture). It also supports **AI Voice / SMS / UPI Auto-Fill** (Gemini & Groq), **AES-256 encrypted vault** storage, app-level 4-digit PIN/biometric lock, and a **4-edge quick-switch floating pill**.
+
+---
+
+## 🆕 Latest Updates
+
+### Version 2.1.192
+
+- **Drift SQLite local database**: Synced transactions are stored locally in `dhanpusthak.sqlite` for faster startup and reliable offline access.
+- **DhanPusthak File Manager backup**: Saves `dhanpusthak_backup.json` locally under `DhanPusthak` (with an Android 11+ scoped-storage fallback under `Download/DhanPusthak`).
+- **Optional automatic backup sync**: Auto-backup can be enabled from the app controls, or any backup can be written immediately with **Backup Now**.
+- **Full local restore**: Restore transactions, balances, vault data, and preferences from a JSON backup file.
+- **Redesign and app security**: Updated the app accent palette to Royal Indigo, improved PIN setup, waited for the launch overlay before biometric prompts, and prevented repeated prompts after a biometric dismissal.
+- **UPI app selection**: The Payment Mode picker now exposes the selected UPI app inline for UPI and credit-card transactions.
+- **Better SMS review**: Added SMS filter chips, ignore/log status controls, full SMS previews, duplicate-bank-SMS filtering, and direct SMS parsing.
+- **Bill receipt extraction**: Improved OCR and AI charge/fee extraction, including decimal totals and multi-column PhonePe receipts.
+- **Rebranded experience**: The app now uses the DhanPusthak name, Navy + Royal Indigo visual language, and an animated stitched-book splash.
 
 ---
 
 ## 📥 Direct Download & Installation
 
-Download and install the pre-compiled Android release APK directly:
+Download the split-ABI Android release APK for your device:
 
-👉 **[Download SmartLedger-Release.apk (Latest)](https://github.com/oprasannakumar/daily_finance_app/releases/latest/download/SmartLedger-Release.apk)**
+- **[ARM64 (64-bit)](https://github.com/oprasannakumar/daily_finance_app/releases/latest/download/DhanPusthak-arm64-v8a-Release.apk)** — recommended for modern phones
+- **[ARMv7 (32-bit)](https://github.com/oprasannakumar/daily_finance_app/releases/latest/download/DhanPusthak-armeabi-v7a-Release.apk)** — for compatible older devices
 
-*(All versions are also available under [GitHub Releases](https://github.com/oprasannakumar/daily_finance_app/releases)).*
+*All versions are available under [GitHub Releases](https://github.com/oprasannakumar/daily_finance_app/releases).*
 
 ---
 
@@ -26,7 +43,8 @@ Download and install the pre-compiled Android release APK directly:
 ### 1. ⚡ Smart Entry Form
 - **Natural Language Voice Input**: Dictate transactions hands-free using `speech_to_text`.
 - **Dual AI Narration & SMS/UPI Parsing**: Powered by **Gemini** and **Groq** APIs with a zero-latency local rule & mapping fallback (`AccountNumberMapping` & `PurposeMapping`) to auto-fill Amount, Flow, Purpose, Spent For, and Account.
-- **Tap-to-Auto-Fill & Share-to-Auto-Fill**: Automatically parse copied banking SMS / UPI notifications or text shared from other apps.
+- **SMS, Bill & Share Auto-Fill**: Parse copied banking SMS/UPI notifications, scanned bills, or text shared from other apps; duplicate bank SMS alerts are filtered and SMS review supports logged/ignored status.
+- **UPI App-aware Payment Modes**: Select UPI apps inline for UPI and credit-card transactions, with payment-type-filtered account selectors.
 - **Dual-Flow & Self Transfer Accounting**: Log **Withdraw** (Expense), **Deposit** (Income), or **Self Transfer** (account-to-account transfers such as Bank → Cash ATM withdrawal or Bank → Wallet) as balanced double-entry rows.
 - **Multi-Account Split Payments & Charges**: Split a single payment across multiple modes (`UPI`, `Credit`, `Debit Card`, `Net`, `Cash` with 3×3 denomination grid, `Wallets`, `Rewards`, `Charges`), with payment-type-filtered Account selectors and inline `Other` custom account entry.
 - **Jars Tagging, Templates & Recurring Logs**: Allocate transactions to pooled Jars, save reusable Templates, or schedule Recurring logs (with due-bell notifications).
@@ -74,7 +92,7 @@ Download and install the pre-compiled Android release APK directly:
 
 ### 7. 🔐 Encrypted Custom Vault
 - **AES-256-CTR + HMAC-SHA256 Encryption**: Optional user-controlled security that encrypts sensitive form records on **both the device (`SharedPreferences`) and Google Sheets (`Config` sheet)**.
-- **Biometric + Master PIN / Passphrase**: Unlock with Fingerprint/Face (`local_auth`) or Master PIN/Passphrase, with **Auto-Lock** on inactivity (`30s` / `1m` / `5m`) and app backgrounding, plus seamless re-encryption when toggling security.
+- **App Lock & Vault Unlock**: Use a 4-digit PIN or Fingerprint/Face (`local_auth`) with redesigned setup, Auto-Lock on inactivity (`30s` / `1m` / `5m`) and app backgrounding, and delayed biometric prompting after launch.
 - **Per-Form or Vault-Wide Locking**: Lock only specific sensitive forms (e.g. *Bank Logins*) while keeping non-sensitive forms immediately accessible without authentication.
 - **Configurable Form Rules**: Add conditional validation, show/hide rules, lock fields after save, default values, live formulas and date offsets, due/expiry alerts, value masking, and authentication prompts.
 - **Vault Alerts & Payment Logging**: See due or expired Vault records in **Alerts & Reminders**, open the relevant form, and log a payment from a Vault record into finance.
@@ -152,10 +170,21 @@ Download and install the pre-compiled Android release APK directly:
 
 ---
 
+## 💾 Local Database & Backup
+
+- **Drift SQLite**: The app caches synced transactions in `dhanpusthak.sqlite` for fast, offline-first reads and reliable restore/import behavior.
+- **One JSON backup file**: `dhanpusthak_backup.json` contains transactions, preferences, balances, vault settings, and app data.
+- **File Manager storage**: Backups are written to `DhanPusthak` and fall back to `Download/DhanPusthak` on Android versions with Scoped Storage restrictions.
+- **Automatic or manual sync**: Enable optional auto-backup updates after data changes, or use **Backup Now** at any time.
+- **Restore by file**: Select a DhanPusthak JSON backup from the File Manager to restore the complete local app state.
+
+---
+
 ## 🏗️ Technical Stack
 
 - **Framework**: Flutter / Dart (`>=3.7.0 <4.0.0`)
-- **Local Persistence**: `shared_preferences` with `ValueNotifier` reactive state & offline sync queues
+- **Local Persistence**: Drift SQLite (`dhanpusthak.sqlite`) + `shared_preferences`, `ValueNotifier` reactive state & offline sync queues
+- **Local Backup**: Optional File Manager JSON auto-backup/restore via `dhanpusthak_backup.json`
 - **Security & Auth**: `local_auth` (Biometric) + pure-Dart FIPS-197 **AES-256-CTR** & **HMAC-SHA256** (`crypto`) with PBKDF2-HMAC-SHA256 key derivation
 - **AI & Cloud**: Gemini & Groq REST APIs, Google Sign-In (`google_sign_in`), Google Sheets API v4 (`http`)
 - **Utilities & Hardware**: `speech_to_text`, `google_mlkit_text_recognition`, `image_picker`, `file_picker`, `flutter_contacts`, `url_launcher`, `pdf`, `printing`, `share_plus`, `quick_actions`
@@ -178,11 +207,13 @@ flutter analyze --no-fatal-infos
 # 4. Run tests
 flutter test
 
-# 5. Build Release APK (ARM64)
-flutter build apk --release --target-platform android-arm64
+# 5. Build split-ABI Release APKs
+flutter build apk --release --split-per-abi --android-skip-build-dependency-validation
 ```
 
-Output APK: `build/app/outputs/flutter-apk/app-release.apk`
+Output APKs:
+- `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`
+- `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk`
 
 ---
 
