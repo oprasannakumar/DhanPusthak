@@ -349,35 +349,16 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                       key: ValueKey('type_${widget.breakdown.id}_$type'),
                       label: 'Type',
                       placeholder: 'Select',
-                      items: {
-                        ...paymentTypes,
-                        if (type?.toUpperCase() == 'UPI' &&
-                            widget.breakdown.upiApp != null &&
-                            widget.breakdown.upiApp!.trim().isNotEmpty)
-                          'UPI (${widget.breakdown.upiApp!.trim()})',
-                        if ((type?.toUpperCase() == 'CREDIT' ||
-                                type == 'Credit Card' ||
-                                type?.toUpperCase() == 'CC') &&
-                            widget.breakdown.upiApp != null &&
-                            widget.breakdown.upiApp!.trim().isNotEmpty)
-                          'Credit Card (${widget.breakdown.upiApp!.trim()})',
-                      }.toList(),
+                      items: paymentTypes,
                       selectedValue: (type?.toUpperCase() == 'CREDIT' ||
                               type == 'Credit Card' ||
                               type?.toUpperCase() == 'CC')
-                          ? ((widget.breakdown.upiApp != null &&
-                                  widget.breakdown.upiApp!.trim().isNotEmpty)
-                              ? 'Credit Card (${widget.breakdown.upiApp!.trim()})'
-                              : 'Credit Card')
+                          ? 'Credit Card'
                           : ((type?.toUpperCase() == 'REWARDS')
                               ? 'Rewards'
                               : ((type == 'Debit' || type == 'DEBIT')
                                   ? 'Debit Card'
-                                  : ((type?.toUpperCase() == 'UPI' &&
-                                          widget.breakdown.upiApp != null &&
-                                          widget.breakdown.upiApp!.trim().isNotEmpty)
-                                      ? 'UPI (${widget.breakdown.upiApp!.trim()})'
-                                      : type))),
+                                  : type)),
                       validator: (val) => (val == null || val.isEmpty) ? 'Select Type' : null,
                       onSelected: (newType) async {
                         if (newType.startsWith('UPI (')) {
