@@ -204,7 +204,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: isSel
-                                        ? const Color(0xFF0F766E)
+                                        ? const Color(0xFF4F46E5)
                                         : (isDark
                                             ? const Color(0xFF1E2448)
                                             : const Color(0xFFF1F5F9)),
@@ -373,7 +373,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           _SpeedDialItem(
             label: 'Split Mode',
             icon: Icons.call_split_rounded,
-            color: const Color(0xFF0369A1),
+            color: const Color(0xFF4338CA),
             isDark: isDark,
             onTap: () => _launchFormFromFab(const EntryDraft(enableSplit: true)),
           ),
@@ -445,7 +445,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 decoration: BoxDecoration(
-                  color: !_useMonthlySheet ? Colors.tealAccent : Colors.transparent,
+                  color: !_useMonthlySheet ? Colors.indigoAccent : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
@@ -473,7 +473,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 decoration: BoxDecoration(
-                  color: _useMonthlySheet ? Colors.tealAccent : Colors.transparent,
+                  color: _useMonthlySheet ? Colors.indigoAccent : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
@@ -775,7 +775,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                 child: _buildMetricTile(
                   isDark: isDark,
                   icon: Icons.savings_outlined,
-                  iconColor: const Color(0xFF0F766E),
+                  iconColor: const Color(0xFF4F46E5),
                   title: 'NET SAVINGS',
                   amount: '₹${IndianCurrency.format(h.netMonthlySavings)}',
                   subtitle: '${h.monthlySavingsRatePercent.toStringAsFixed(1)}% savings rate',
@@ -972,7 +972,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: !_isYearlyTrend ? const Color(0xFF0F766E) : Colors.transparent,
+                            color: !_isYearlyTrend ? const Color(0xFF4F46E5) : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -995,7 +995,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: _isYearlyTrend ? const Color(0xFF0F766E) : Colors.transparent,
+                            color: _isYearlyTrend ? const Color(0xFF4F46E5) : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -1048,10 +1048,10 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     decoration: BoxDecoration(
-                      color: (isDark ? Colors.white : const Color(0xFF0F766E)).withValues(alpha: 0.08),
+                      color: (isDark ? Colors.white : const Color(0xFF4F46E5)).withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: const Color(0xFF0F766E).withValues(alpha: 0.25),
+                        color: const Color(0xFF4F46E5).withValues(alpha: 0.25),
                       ),
                     ),
                     child: Row(
@@ -1061,7 +1061,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F766E),
+                            color: Color(0xFF4F46E5),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1183,7 +1183,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                          color: isSelected ? const Color(0xFF0F766E) : Colors.grey,
+                          color: isSelected ? const Color(0xFF4F46E5) : Colors.grey,
                         ),
                       ),
                     ),
@@ -1228,13 +1228,13 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
   }
 
   static const List<Color> _pieChartPalette = [
-    Color(0xFF0F766E),
+    Color(0xFF4F46E5),
     Color(0xFF10B981),
     Color(0xFFF59E0B),
     Color(0xFFEC4899),
     Color(0xFF3B82F6),
-    Color(0xFF0369A1),
-    Color(0xFF0D9488),
+    Color(0xFF4338CA),
+    Color(0xFF6366F1),
     Color(0xFFF97316),
   ];
 
@@ -1374,7 +1374,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F766E),
+                            color: Color(0xFF4F46E5),
                           ),
                         ),
                       ],
@@ -1445,7 +1445,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w700,
-                                      color: selectedSlice?.color ?? const Color(0xFF0F766E),
+                                      color: selectedSlice?.color ?? const Color(0xFF4F46E5),
                                     ),
                                   ),
                                 ],
@@ -2019,7 +2019,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
               ? 'Unbilled spend'
               : (days <= 0 ? 'Unbilled · Bills Today' : 'Unbilled · Bills in ${days}d'),
           amount: unbilled,
-          color: const Color(0xFF0369A1),
+          color: const Color(0xFF4338CA),
         ));
       }
     }
@@ -2034,7 +2034,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           title: 'EMI #${nextInst.installmentNumber}: ${plan.title}',
           subtitle: '${plan.account} · ${days <= 0 ? 'Due Today' : 'in ${days}d'}',
           amount: nextInst.totalDueWithTax,
-          color: const Color(0xFF0F766E),
+          color: const Color(0xFF4F46E5),
         ));
       }
     }
@@ -2316,14 +2316,14 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF0369A1).withValues(alpha: 0.2)),
+        border: Border.all(color: const Color(0xFF4338CA).withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF0369A1),
+              color: const Color(0xFF4338CA),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(Icons.file_download_rounded, color: Colors.white, size: 24),
@@ -2347,7 +2347,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           const SizedBox(width: 8),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0369A1),
+              backgroundColor: const Color(0xFF4338CA),
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -2377,7 +2377,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
         : (creditUtil <= 50 ? const Color(0xFFF59E0B) : const Color(0xFFEF4444));
     final savingsColor = savingsRate >= 20
         ? const Color(0xFF10B981)
-        : (savingsRate > 0 ? const Color(0xFF0F766E) : const Color(0xFFEF4444));
+        : (savingsRate > 0 ? const Color(0xFF4F46E5) : const Color(0xFFEF4444));
 
     final totalFlow = h.currentMonthInflow + h.currentMonthOutflow;
     final inflowShare = totalFlow > 0 ? (h.currentMonthInflow / totalFlow).clamp(0.0, 1.0) : 0.5;
@@ -2390,7 +2390,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
         children: [
           Row(
             children: [
-              const Icon(Icons.radar_rounded, size: 16, color: Color(0xFF115E59)),
+              const Icon(Icons.radar_rounded, size: 16, color: Color(0xFF3730A3)),
               const SizedBox(width: 6),
               Text(
                 'TELEMETRY PULSE',
@@ -2398,7 +2398,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.7,
-                  color: isDark ? Colors.white70 : const Color(0xFF115E59),
+                  color: isDark ? Colors.white70 : const Color(0xFF3730A3),
                 ),
               ),
               const Spacer(),
@@ -2488,9 +2488,9 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F766E).withValues(alpha: 0.10),
+        color: const Color(0xFF4F46E5).withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.25)),
+        border: Border.all(color: const Color(0xFF4F46E5).withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2500,7 +2500,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
             onTap: () => _changeMonth(DateTime(_selectedMonth.year, _selectedMonth.month - 1, 1)),
             child: const Padding(
               padding: EdgeInsets.all(2),
-              child: Icon(Icons.chevron_left_rounded, size: 16, color: Color(0xFF0F766E)),
+              child: Icon(Icons.chevron_left_rounded, size: 16, color: Color(0xFF4F46E5)),
             ),
           ),
           InkWell(
@@ -2528,7 +2528,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
               child: Icon(
                 Icons.chevron_right_rounded,
                 size: 16,
-                color: isCurrent ? Colors.grey.withValues(alpha: 0.4) : const Color(0xFF0F766E),
+                color: isCurrent ? Colors.grey.withValues(alpha: 0.4) : const Color(0xFF4F46E5),
               ),
             ),
           ),
@@ -2744,7 +2744,7 @@ class _CashFlowLineChartPainter extends CustomPainter {
     if (selectedIndex != null && selectedIndex! >= 0 && selectedIndex! < count) {
       final selX = stepX * selectedIndex! + stepX / 2;
       final guidePaint = Paint()
-        ..color = const Color(0xFF0F766E).withValues(alpha: 0.35)
+        ..color = const Color(0xFF4F46E5).withValues(alpha: 0.35)
         ..strokeWidth = 1.4;
       canvas.drawLine(Offset(selX, 0), Offset(selX, size.height), guidePaint);
     }

@@ -326,10 +326,10 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0369A1).withValues(alpha: 0.12),
+                          color: const Color(0xFF4338CA).withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFF0369A1), size: 24),
+                        child: const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFF4338CA), size: 24),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -360,11 +360,11 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
                       margin: const EdgeInsets.only(bottom: 14),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0369A1).withValues(alpha: 0.08),
+                        color: const Color(0xFF4338CA).withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: _usePrefilteredList
-                              ? const Color(0xFF0369A1).withValues(alpha: 0.45)
+                              ? const Color(0xFF4338CA).withValues(alpha: 0.45)
                               : Colors.grey.withValues(alpha: 0.2),
                         ),
                       ),
@@ -380,7 +380,7 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
                           style: TextStyle(fontSize: 11),
                         ),
                         value: _usePrefilteredList,
-                        activeThumbColor: const Color(0xFF0369A1),
+                        activeThumbColor: const Color(0xFF4338CA),
                         onChanged: (v) => setState(() => _usePrefilteredList = v),
                       ),
                     ),
@@ -448,7 +448,7 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
                           children: [
                             Text(
                               '${matched.length} TRANSACTIONS MATCHED',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0369A1), letterSpacing: 0.5),
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF4338CA), letterSpacing: 0.5),
                             ),
                             Text(
                               _selectedPreset == DatePreset.allTime
@@ -493,7 +493,7 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
                         Expanded(
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0369A1),
+                              backgroundColor: const Color(0xFF4338CA),
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -508,7 +508,7 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
                         Expanded(
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0F766E),
+                              backgroundColor: const Color(0xFF4F46E5),
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -526,8 +526,8 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: isDark ? Colors.tealAccent : const Color(0xFF047857),
-                          side: BorderSide(color: isDark ? Colors.tealAccent.withValues(alpha: 0.5) : const Color(0xFF047857), width: 1.2),
+                          foregroundColor: isDark ? Colors.indigoAccent : const Color(0xFF047857),
+                          side: BorderSide(color: isDark ? Colors.indigoAccent.withValues(alpha: 0.5) : const Color(0xFF047857), width: 1.2),
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -551,7 +551,7 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
       onSelected: (selected) {
         if (selected) setState(() => _applyPreset(preset));
       },
-      selectedColor: const Color(0xFF0369A1),
+      selectedColor: const Color(0xFF4338CA),
       labelStyle: TextStyle(
         color: isSelected ? Colors.white : null,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -571,16 +571,16 @@ class _StatementExportDialogState extends State<StatementExportDialog> {
     return ActionChip(
       avatar: const Icon(Icons.date_range_rounded, size: 16),
       label: Text(dateStr),
-      backgroundColor: isSelected ? const Color(0xFF0369A1).withValues(alpha: 0.15) : Colors.grey.withValues(alpha: 0.1),
+      backgroundColor: isSelected ? const Color(0xFF4338CA).withValues(alpha: 0.15) : Colors.grey.withValues(alpha: 0.1),
       labelStyle: TextStyle(
-        color: isSelected ? const Color(0xFF0369A1) : null,
+        color: isSelected ? const Color(0xFF4338CA) : null,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         fontSize: 12,
       ),
       onPressed: _pickDateRange,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: isSelected ? const BorderSide(color: Color(0xFF0369A1), width: 1.5) : BorderSide.none,
+        side: isSelected ? const BorderSide(color: Color(0xFF4338CA), width: 1.5) : BorderSide.none,
       ),
     );
   }

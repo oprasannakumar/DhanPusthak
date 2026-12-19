@@ -384,7 +384,7 @@ class _EmiManagerScreenState extends State<EmiManagerScreen> with SingleTickerPr
             spacing: 6,
             runSpacing: 6,
             children: [
-              chip('Main Swiped', '₹${IndianCurrency.formatSmart(plan.totalTransactionAmount)}', const Color(0xFF0F766E)),
+              chip('Main Swiped', '₹${IndianCurrency.formatSmart(plan.totalTransactionAmount)}', const Color(0xFF4F46E5)),
               chip('EMI Principal', '₹${IndianCurrency.formatSmart(plan.bookingPrincipal)}', const Color(0xFF0EA5E9)),
               chip('Interest + GST', '₹${IndianCurrency.formatSmart(interestAndGst)}', const Color(0xFFF59E0B)),
               chip('Proc. Fee + GST', '₹${IndianCurrency.formatSmart(feeAndGst)}', const Color(0xFFEC4899)),

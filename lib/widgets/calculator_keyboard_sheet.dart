@@ -401,7 +401,7 @@ class _CalculatorKeyboardSheetState extends State<CalculatorKeyboardSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = AppThemeColors.of(context);
     final opBg = isDark ? const Color(0xCC263163) : const Color(0xFFF1F5F9);
-    final opFg = isDark ? const Color(0xFF38BDF8) : const Color(0xFF115E59);
+    final opFg = isDark ? const Color(0xFF38BDF8) : const Color(0xFF3730A3);
     final dangerBg = isDark ? const Color(0x55F43F5E) : const Color(0xFFFEE2E2);
     final dangerFg = isDark ? const Color(0xFFFDA4AF) : const Color(0xFFDC2626);
 
@@ -455,7 +455,7 @@ class _CalculatorKeyboardSheetState extends State<CalculatorKeyboardSheet> {
                     ),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isDark ? Colors.tealAccent.withValues(alpha: 0.4) : colors.inputBorder,
+                      color: isDark ? Colors.indigoAccent.withValues(alpha: 0.4) : colors.inputBorder,
                       width: 1.2,
                     ),
                   ),
@@ -484,7 +484,7 @@ class _CalculatorKeyboardSheetState extends State<CalculatorKeyboardSheet> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? const Color(0xFF00E5BE) : const Color(0xFF115E59),
+                              color: isDark ? const Color(0xFF00E5BE) : const Color(0xFF3730A3),
                               letterSpacing: 0.8,
                             ),
                           ),
@@ -495,7 +495,7 @@ class _CalculatorKeyboardSheetState extends State<CalculatorKeyboardSheet> {
                               fontWeight: FontWeight.w800,
                               color: _hasError
                                   ? const Color(0xFFEF4444)
-                                  : (isDark ? const Color(0xFF00E5BE) : const Color(0xFF115E59)),
+                                  : (isDark ? const Color(0xFF00E5BE) : const Color(0xFF3730A3)),
                             ),
                           ),
                         ],

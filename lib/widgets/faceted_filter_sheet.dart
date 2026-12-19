@@ -405,7 +405,7 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final primaryColor = const Color(0xFF115E59);
+    final primaryColor = const Color(0xFF3730A3);
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final sidebarBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
     final textPrimary = isDark ? Colors.white : const Color(0xFF1E293B);
@@ -1028,7 +1028,7 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
             iconCol = const Color(0xFF10B981);
           } else if (flow == 'Transfer') {
             icon = Icons.swap_horiz_rounded;
-            iconCol = const Color(0xFF0F766E);
+            iconCol = const Color(0xFF4F46E5);
           }
 
           return InkWell(

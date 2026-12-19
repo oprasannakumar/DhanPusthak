@@ -29,7 +29,7 @@ class TopIslandToast {
     dismiss();
 
     final statusTop = MediaQuery.viewPaddingOf(overlay.context).top;
-    final accent = backgroundColor ?? const Color(0xFF0F766E);
+    final accent = backgroundColor ?? const Color(0xFF4F46E5);
     final hasAction = actionLabel != null && onAction != null;
 
     late OverlayEntry entry;

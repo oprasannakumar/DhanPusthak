@@ -101,7 +101,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
             'Command Hub',
             gradient: LinearGradient(
               colors: isDark
-                  ? [Colors.tealAccent, colors.secondaryGradStart]
+                  ? [Colors.indigoAccent, colors.secondaryGradStart]
                   : [colors.heroGradStart, colors.primaryGradEnd],
             ),
             style: const TextStyle(
@@ -142,7 +142,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                     title: 'Financial Health',
                     subtitle: 'Liquidity, trends & gauges',
                     icon: Icons.analytics_rounded,
-                    gradientColors: const [Color(0xFF0F766E), Color(0xFF3B82F6)],
+                    gradientColors: const [Color(0xFF4F46E5), Color(0xFF3B82F6)],
                     onTap: () => _open('Dashboard'),
                   ),
                   _BentoToolCard(
@@ -163,7 +163,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                     title: 'Borrowers History',
                     subtitle: 'Loans & splits',
                     icon: Icons.people_alt_rounded,
-                    gradientColors: const [Color(0xFF115E59), Color(0xFF0D9488)],
+                    gradientColors: const [Color(0xFF3730A3), Color(0xFF6366F1)],
                     onTap: () => _open('Borrowers'),
                   ),
                   _BentoToolCard(
@@ -177,7 +177,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                     title: 'EMIs & Recurring',
                     subtitle: '$_activeEmiCount EMIs · $_recurringCount recurring',
                     icon: Icons.credit_score_rounded,
-                    gradientColors: const [Color(0xFF0369A1), Color(0xFFEC4899)],
+                    gradientColors: const [Color(0xFF4338CA), Color(0xFFEC4899)],
                     onTap: () => _open('EMIs'),
                   ),
                   _BentoToolCard(
@@ -258,14 +258,14 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0369A1).withValues(alpha: 0.10),
+                      color: const Color(0xFF4338CA).withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF0369A1).withValues(alpha: 0.30)),
+                      border: Border.all(color: const Color(0xFF4338CA).withValues(alpha: 0.30)),
                     ),
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.receipt_long_rounded, size: 17, color: Color(0xFF0369A1)),
+                        Icon(Icons.receipt_long_rounded, size: 17, color: Color(0xFF4338CA)),
                         SizedBox(width: 7),
                         Flexible(
                           child: Text(
@@ -275,7 +275,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0369A1),
+                              color: Color(0xFF4338CA),
                             ),
                           ),
                         ),
@@ -297,14 +297,14 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF115E59).withValues(alpha: 0.10),
+                      color: const Color(0xFF3730A3).withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF115E59).withValues(alpha: 0.30)),
+                      border: Border.all(color: const Color(0xFF3730A3).withValues(alpha: 0.30)),
                     ),
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.people_alt_rounded, size: 17, color: Color(0xFF115E59)),
+                        Icon(Icons.people_alt_rounded, size: 17, color: Color(0xFF3730A3)),
                         SizedBox(width: 7),
                         Flexible(
                           child: Text(
@@ -314,7 +314,7 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF115E59),
+                              color: Color(0xFF3730A3),
                             ),
                           ),
                         ),

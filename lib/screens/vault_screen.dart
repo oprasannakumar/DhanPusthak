@@ -456,7 +456,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Row(
             children: [
-              Icon(Icons.lock_rounded, color: Color(0xFF0F766E)),
+              Icon(Icons.lock_rounded, color: Color(0xFF4F46E5)),
               SizedBox(width: 8),
               Text('Unlock Vault', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ],
@@ -886,7 +886,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
       TopIslandToast.show(
         context,
         message: nextLocked ? '"${t.title}" locked & encrypted' : '"${t.title}" unlocked',
-        backgroundColor: nextLocked ? const Color(0xFF0F766E) : const Color(0xFF10B981),
+        backgroundColor: nextLocked ? const Color(0xFF4F46E5) : const Color(0xFF10B981),
         icon: nextLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
       );
     }
@@ -966,7 +966,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                               Icon(
                                 t.isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
                                 size: 18,
-                                color: t.isLocked ? const Color(0xFF0F766E) : colors.textSecondary,
+                                color: t.isLocked ? const Color(0xFF4F46E5) : colors.textSecondary,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -985,7 +985,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                 icon: Icon(
                                   t.isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
                                   size: 19,
-                                  color: t.isLocked ? const Color(0xFF0F766E) : colors.textSecondary,
+                                  color: t.isLocked ? const Color(0xFF4F46E5) : colors.textSecondary,
                                 ),
                                 tooltip: t.isLocked ? 'Unlock Form' : 'Lock Form',
                                 onPressed: () async {
@@ -1204,7 +1204,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                       ],
                     );
                   }
-                  final accent = Colors.tealAccent;
+                  final accent = Colors.indigoAccent;
                   if (f.type == 'Dropdown') {
                     final items = f.options.isEmpty ? ['Option 1'] : f.options;
                     final currentVal = items.contains(dropdownValues[f.id]) ? dropdownValues[f.id] : null;
@@ -1882,7 +1882,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [colors.primaryGradStart, Colors.tealAccent]),
+                    gradient: LinearGradient(colors: [colors.primaryGradStart, Colors.indigoAccent]),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.lock_rounded, size: 32, color: Colors.white),
@@ -1959,13 +1959,13 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
               end: Alignment.bottomRight,
               colors: [
                 colors.primaryGradStart,
-                Colors.tealAccent,
+                Colors.indigoAccent,
               ],
             ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.tealAccent.withValues(alpha: 0.25),
+                color: Colors.indigoAccent.withValues(alpha: 0.25),
                 blurRadius: 14,
                 offset: const Offset(0, 6),
               ),
@@ -2054,7 +2054,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: isSel
-                            ? Colors.tealAccent.withValues(alpha: 0.65)
+                            ? Colors.indigoAccent.withValues(alpha: 0.65)
                             : colors.inputBorder,
                         width: isSel ? 1.4 : 1.0,
                       ),
@@ -2068,7 +2068,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                             gradient: LinearGradient(
                               colors: [
                                 colors.primaryGradStart.withValues(alpha: 0.16),
-                                Colors.tealAccent.withValues(alpha: 0.14),
+                                Colors.indigoAccent.withValues(alpha: 0.14),
                               ],
                             ),
                             borderRadius: BorderRadius.circular(12),
@@ -2076,7 +2076,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                           child: Icon(
                             t.isLocked ? Icons.lock_rounded : Icons.article_outlined,
                             size: 20,
-                            color: Colors.tealAccent,
+                            color: Colors.indigoAccent,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -2109,7 +2109,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.tealAccent.withValues(alpha: 0.12),
+                            color: Colors.indigoAccent.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -2117,7 +2117,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: Colors.tealAccent,
+                              color: Colors.indigoAccent,
                             ),
                           ),
                         ),
@@ -2236,7 +2236,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                     padding: const EdgeInsets.all(14),
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
-                                        colors: [colors.primaryGradStart, Colors.tealAccent],
+                                        colors: [colors.primaryGradStart, Colors.indigoAccent],
                                       ),
                                       shape: BoxShape.circle,
                                     ),
@@ -2286,13 +2286,13 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                         end: Alignment.bottomRight,
                                         colors: [
                                           colors.primaryGradStart,
-                                          Colors.tealAccent,
+                                          Colors.indigoAccent,
                                         ],
                                       ),
                                       borderRadius: BorderRadius.circular(20),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.tealAccent.withValues(alpha: 0.28),
+                                          color: Colors.indigoAccent.withValues(alpha: 0.28),
                                           blurRadius: 14,
                                           offset: const Offset(0, 6),
                                         ),
@@ -2461,7 +2461,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                   (ruleAlert?.isOverdue == true);
                                               final cardAccent = reachedOrExpired
                                                   ? const Color(0xFFEF4444)
-                                                  : Colors.tealAccent;
+                                                  : Colors.indigoAccent;
 
                                               return Container(
                                                 decoration: BoxDecoration(
@@ -2566,7 +2566,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                                                           ? const Color(
                                                                                               0xFFEC4899)
                                                                                           : const Color(
-                                                                                              0xFF0F766E))
+                                                                                              0xFF4F46E5))
                                                                                       .withValues(
                                                                                           alpha: 0.14),
                                                                                   borderRadius:
@@ -2584,7 +2584,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                                                         ? const Color(
                                                                                             0xFFDB2777)
                                                                                         : const Color(
-                                                                                            0xFF0F766E),
+                                                                                            0xFF4F46E5),
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -2656,7 +2656,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                                 icon: const Icon(
                                                                   Icons.payments_outlined,
                                                                   size: 18,
-                                                                  color: Color(0xFF115E59),
+                                                                  color: Color(0xFF3730A3),
                                                                 ),
                                                                 tooltip: 'Log Payment',
                                                                 visualDensity: VisualDensity.compact,
@@ -2794,7 +2794,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                                                                       Icon(
                                                                         _iconForType(f.type),
                                                                         size: 15,
-                                                                        color: Colors.tealAccent,
+                                                                        color: Colors.indigoAccent,
                                                                       ),
                                                                       const SizedBox(width: 8),
                                                                       SizedBox(
@@ -3127,7 +3127,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.rule_rounded, color: Color(0xFF115E59), size: 20),
+                      const Icon(Icons.rule_rounded, color: Color(0xFF3730A3), size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -3143,7 +3143,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         height: 34,
                         child: FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF115E59),
+                            backgroundColor: const Color(0xFF3730A3),
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
                           ),
@@ -3268,7 +3268,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                     height: 36,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF115E59),
+                        backgroundColor: const Color(0xFF3730A3),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                         padding: EdgeInsets.zero,
                       ),
@@ -3934,7 +3934,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF115E59)),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF3730A3)),
                 onPressed: () {
                   final rule = VaultFormRule(
                     id: existing?.id ?? 'r_${DateTime.now().microsecondsSinceEpoch}',
@@ -3998,7 +3998,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                   color: isDark ? const Color(0xFF1E2240) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border(
-                    top: BorderSide(color: Colors.tealAccent, width: 4),
+                    top: BorderSide(color: Colors.indigoAccent, width: 4),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -4028,7 +4028,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                         secondary: Icon(
                           _isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
                           size: 19,
-                          color: _isLocked ? Colors.tealAccent : colors.textSecondary,
+                          color: _isLocked ? Colors.indigoAccent : colors.textSecondary,
                         ),
                         title: const Text('Lock & Encrypt This Form', style: TextStyle(fontSize: 13)),
                         subtitle: const Text(
@@ -4084,13 +4084,13 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                             ),
                             CircleAvatar(
                               radius: 11,
-                              backgroundColor: Colors.tealAccent.withValues(alpha: 0.14),
+                              backgroundColor: Colors.indigoAccent.withValues(alpha: 0.14),
                               child: Text(
                                 '${idx + 1}',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.tealAccent,
+                                  color: Colors.indigoAccent,
                                 ),
                               ),
                             ),
@@ -4142,7 +4142,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                                     color: isSel ? Colors.white : colors.textSecondary,
                                   ),
                                   selected: isSel,
-                                  selectedColor: Colors.tealAccent,
+                                  selectedColor: Colors.indigoAccent,
                                   visualDensity: VisualDensity.compact,
                                   onSelected: (_) {
                                     setState(() {

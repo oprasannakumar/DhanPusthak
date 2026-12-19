@@ -221,7 +221,7 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Row(
         children: [
-          Icon(Icons.tune_rounded, color: Colors.tealAccent, size: 22),
+          Icon(Icons.tune_rounded, color: Colors.indigoAccent, size: 22),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -269,11 +269,11 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
-                        color: Colors.tealAccent.withValues(alpha: 0.08),
+                        color: Colors.indigoAccent.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: _applyEqualSplit
-                              ? Colors.tealAccent.withValues(alpha: 0.5)
+                              ? Colors.indigoAccent.withValues(alpha: 0.5)
                               : colors.textSecondary.withValues(alpha: 0.25),
                         ),
                       ),
@@ -294,7 +294,7 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
                               ),
                               Switch.adaptive(
                                 value: _applyEqualSplit,
-                                activeTrackColor: Colors.tealAccent,
+                                activeTrackColor: Colors.indigoAccent,
                                 onChanged: (val) {
                                   setState(() => _applyEqualSplit = val);
                                 },
@@ -326,11 +326,11 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
                                     ),
                                   ),
                                   selected: isSelected,
-                                  selectedColor: Colors.tealAccent,
+                                  selectedColor: Colors.indigoAccent,
                                   checkmarkColor: Colors.white,
                                   backgroundColor: Theme.of(context).cardColor,
                                   side: BorderSide(
-                                    color: isSelected ? Colors.tealAccent : colors.textSecondary.withValues(alpha: 0.25),
+                                    color: isSelected ? Colors.indigoAccent : colors.textSecondary.withValues(alpha: 0.25),
                                   ),
                                   onSelected: (selected) {
                                     setState(() {
@@ -423,7 +423,7 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
         ),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.tealAccent,
+            backgroundColor: Colors.indigoAccent,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),

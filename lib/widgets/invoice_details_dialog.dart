@@ -135,7 +135,7 @@ class _InvoiceDetailsDialogState extends State<InvoiceDetailsDialog> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = AppThemeColors.of(context);
-    final accent = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1);
+    final accent = isDark ? const Color(0xFF38BDF8) : const Color(0xFF4338CA);
     final textPrimary = colors.textPrimary;
     final textSecondary = colors.textSecondary;
     final borderColor = colors.inputBorder;
@@ -545,7 +545,7 @@ class InvoiceBadgePill extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1);
+    final accent = isDark ? const Color(0xFF38BDF8) : const Color(0xFF4338CA);
     return Material(
       color: Colors.transparent,
       child: InkWell(

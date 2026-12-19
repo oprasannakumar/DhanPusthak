@@ -166,7 +166,7 @@ class _SwipeToDeleteWrapperState extends State<SwipeToDeleteWrapper>
                               borderRadius: widget.borderRadius,
                               border: widget.backgroundBorder,
                               gradient: const LinearGradient(
-                                colors: [Color(0xFF0F766E), Color(0xFF0D9488)],
+                                colors: [Color(0xFF4F46E5), Color(0xFF6366F1)],
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
                               ),

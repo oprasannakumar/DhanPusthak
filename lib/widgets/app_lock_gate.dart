@@ -198,7 +198,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = AppThemeColors.of(context);
-    final accent = isDark ? const Color(0xFFA78BFA) : const Color(0xFF0369A1);
+    final accent = isDark ? const Color(0xFFA78BFA) : const Color(0xFF4338CA);
     final textPrimary = colors.textPrimary;
     final hasPin = _configuredPin != null && _configuredPin!.length == 4;
 

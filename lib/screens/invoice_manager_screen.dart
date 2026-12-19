@@ -1226,7 +1226,7 @@ class _InvoiceManagerScreenState extends State<InvoiceManagerScreen> with Single
     final colors = AppThemeColors.of(context);
     final primaryColor = colors.primaryGradStart;
     final secondaryColor = colors.secondaryGradStart;
-    final purpleColor = Colors.tealAccent;
+    final purpleColor = Colors.indigoAccent;
 
     return GlassBackdrop(
       child: Scaffold(
