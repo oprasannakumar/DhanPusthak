@@ -25,6 +25,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   bool _hasError = false;
   bool _showPinDigits = false;
   bool _isAuthenticatingBio = false;
+  int _failedAttempts = 0;
+  DateTime? _lockoutUntil;
   DateTime? _pausedAt;
   static const Duration _relockGracePeriod = Duration(seconds: 60);
 
@@ -158,6 +160,11 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
   Future<void> _onDigit(String digit) async {
     if (_configuredPin == null || _enteredPin.length >= 4) return;
+    if (_lockoutUntil != null && DateTime.now().isBefore(_lockoutUntil!)) {
+      HapticFeedback.heavyImpact();
+      setState(() => _hasError = true);
+      return;
+    }
     HapticFeedback.selectionClick();
     setState(() {
       _hasError = false;
@@ -173,12 +180,19 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
           _isLocked = false;
           _enteredPin = '';
           _hasError = false;
+          _failedAttempts = 0;
+          _lockoutUntil = null;
         });
       } else {
         HapticFeedback.heavyImpact();
         setState(() {
           _hasError = true;
           _enteredPin = '';
+          _failedAttempts++;
+          if (_failedAttempts >= 5) {
+            _lockoutUntil = DateTime.now().add(const Duration(seconds: 30));
+            _failedAttempts = 0;
+          }
         });
       }
     }
