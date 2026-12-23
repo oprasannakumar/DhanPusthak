@@ -788,6 +788,7 @@ class LiveAccountBalanceSummary {
             if (!instDay.isAfter(cycleEnd)) {
               billedEmiPrincipal += inst.principal;
               billedEmiTotalDueWithTax += inst.totalDueWithTax;
+              break; // Only include the next due installment for this billing cycle
             }
           }
         }
