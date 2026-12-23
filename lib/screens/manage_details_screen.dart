@@ -587,7 +587,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text(
-                'Swipe left to delete • Swipe right to load →',
+                'Tap to load',
                 style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
               ),
             ],
@@ -704,7 +704,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text(
-                'Swipe left to delete • Swipe right to load →',
+                'Tap to load',
                 style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
               ),
             ],
@@ -1461,6 +1461,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
             ),
             child: ListTile(
               dense: true,
+              contentPadding: const EdgeInsets.only(left: 14, right: 8),
               onTap: _isEditMode ? () => _showEditItemDialog(category, item) : null,
               leading: CircleAvatar(
                 radius: 12,
@@ -1475,24 +1476,50 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                 ),
               ),
               title: Text(item, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_isEditMode) ...[
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF3730A3)),
-                      tooltip: 'Edit $item',
-                      onPressed: () => _showEditItemDialog(category, item),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)),
-                      tooltip: 'Delete $item',
-                      onPressed: () => _onSwipeDelete(category, item),
-                    ),
-                  ],
-                  const SizedBox.shrink(),
-                ],
-              ),
+              trailing: _isEditMode
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Tooltip(
+                          message: 'Edit $item',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => _showEditItemDialog(category, item),
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF3730A3).withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFF3730A3).withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: const Icon(Icons.edit_outlined, size: 16, color: Color(0xFF3730A3)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: 'Delete $item',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => _onSwipeDelete(category, item),
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEF4444).withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFEF4444).withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFEF4444)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : null,
             ),
           ),
         );
@@ -1673,7 +1700,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                         ),
                       ),
                       child: Text(
-                        'Edit Mode: Tap item to rename • Swipe left to delete',
+                        'Edit Mode: Tap item to rename or use buttons to edit/delete',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11.5,
@@ -1685,7 +1712,6 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                   Expanded(
                     child: TabBarView(
                       controller: _tabController,
-                      physics: _isEditMode ? const NeverScrollableScrollPhysics() : null,
                       children: _categories.map((c) => _buildListForCategory(c)).toList(),
                     ),
                   ),
