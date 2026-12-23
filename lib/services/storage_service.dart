@@ -1330,6 +1330,83 @@ class StorageService {
     await prefs.setStringList(_keyLoanEntries, encoded);
   }
 
+  Future<void> _markDueEmiPaidIfCoveredByBillPayment(FinanceTransaction tx) async {
+    try {
+      final Map<String, double> cardPayments = {};
+      if (tx.isSelfTransfer || tx.flow == 'Transfer') {
+        for (final to in (tx.toBreakdowns ?? [])) {
+          if (to.paymentType.toLowerCase().contains('credit')) {
+            final key = to.effectiveAccount.trim().toLowerCase();
+            if (key.isNotEmpty) {
+              cardPayments[key] = (cardPayments[key] ?? 0.0) + to.amount;
+            }
+          }
+        }
+      } else if (tx.flow == 'Deposit') {
+        for (final b in tx.breakdowns) {
+          if (b.paymentType?.toLowerCase().contains('credit') ?? false) {
+            final key = b.effectiveAccount.trim().toLowerCase();
+            if (key.isNotEmpty) {
+              cardPayments[key] = (cardPayments[key] ?? 0.0) + b.amount;
+            }
+          }
+        }
+      }
+      if (cardPayments.isEmpty) return;
+
+      final plans = await getCachedEmiPlans();
+      if (plans.isEmpty) return;
+
+      final txDay = DateTime(tx.date.year, tx.date.month, tx.date.day);
+      final cycleCutoff = DateTime(txDay.year, txDay.month + 1, txDay.day);
+      bool changed = false;
+
+      for (int pIdx = 0; pIdx < plans.length; pIdx++) {
+        final plan = plans[pIdx];
+        if (plan.status.toUpperCase() != 'ACTIVE') continue;
+        final planAcc = plan.account.trim().toLowerCase();
+
+        double? paidAmt;
+        for (final entry in cardPayments.entries) {
+          if (entry.key == planAcc || entry.key.contains(planAcc) || planAcc.contains(entry.key)) {
+            paidAmt = entry.value;
+            break;
+          }
+        }
+        if (paidAmt == null || paidAmt <= 0) continue;
+
+        final nextInst = plan.nextDueInstallment;
+        if (nextInst == null || nextInst.isPaid) continue;
+        final instDay = DateTime(nextInst.billingDate.year, nextInst.billingDate.month, nextInst.billingDate.day);
+        if (instDay.isAfter(cycleCutoff)) continue;
+
+        if (paidAmt >= nextInst.totalDueWithTax - 0.05) {
+          final updatedInsts = List<EmiInstallment>.from(plan.installments);
+          final idx = updatedInsts.indexWhere((it) => it.installmentNumber == nextInst.installmentNumber);
+          if (idx != -1) {
+            updatedInsts[idx] = nextInst.copyWith(
+              isPaid: true,
+              paidDate: tx.date,
+              paymentReference: tx.referenceId,
+            );
+            final allPaid = updatedInsts.every((it) => it.isPaid);
+            plans[pIdx] = plan.copyWith(
+              installments: updatedInsts,
+              status: allPaid ? 'COMPLETED' : 'ACTIVE',
+            );
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
+        await saveCachedEmiPlans(plans);
+      }
+    } catch (_) {
+      // Non-fatal
+    }
+  }
+
   Future<void> _updateHomeWidget(List<FinanceTransaction> txs) async {
     try {
       final now = DateTime.now();
@@ -1376,6 +1453,7 @@ class StorageService {
     unawaited(_updateHomeWidget(_cachedTransactions!));
 
     // Instant local update for loan entries if split transaction
+    unawaited(_markDueEmiPaidIfCoveredByBillPayment(transaction));
     if (transaction.splitRecipients != null && transaction.splitRecipients!.isNotEmpty) {
       _cachedLoanEntries ??= [];
       _cachedLoanEntries!.removeWhere((e) => e.referenceId == transaction.referenceId);
