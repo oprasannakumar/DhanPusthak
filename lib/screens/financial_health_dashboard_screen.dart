@@ -306,10 +306,6 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                                 _buildRadialTelemetryCard(isDark),
                                 const SizedBox(height: 16),
 
-                                // 2. Month Cash Flow & Velocity Grid (with MoM deltas)
-                                _buildCashFlowGrid(isDark),
-                                const SizedBox(height: 16),
-
                                 // 3. Swipeable Month/Year Line Graph Cash Flow Trend (Items #16, #17)
                                 _buildMonthlyTrendCard(isDark),
                                 const SizedBox(height: 16),
@@ -2476,6 +2472,43 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.14 : 0.08),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.speed_rounded, size: 16, color: Color(0xFFF59E0B)),
+                const SizedBox(width: 8),
+                Text(
+                  'Daily Burn Rate',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : Colors.grey.shade800,
+                  ),
+                ),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                    '₹${IndianCurrency.format(h.averageDailySpend)}/day ${h.isCurrentMonth ? '(Proj: ₹${IndianCurrency.format(h.projectedMonthlySpend)})' : '(Actual: ₹${IndianCurrency.format(h.currentMonthOutflow)})'}',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

@@ -1428,7 +1428,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
-        final isLocked = item == 'Other' || (category == 'upiApps' && item == 'None');
+        final isLocked = item == 'Other' || (category == 'UPI Apps' && item == 'None');
 
         if (isLocked) {
           // Cannot delete sentinel items ('Other', or 'None' in UPI Apps)

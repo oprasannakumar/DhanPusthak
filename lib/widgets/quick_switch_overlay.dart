@@ -572,6 +572,22 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
     });
   }
 
+  static const Map<String, ({IconData icon, List<Color> gradient})> _hubIconMap = {
+    'Dashboard': (icon: Icons.analytics_rounded, gradient: [Color(0xFF4F46E5), Color(0xFF3B82F6)]),
+    'Balances': (icon: Icons.account_balance_wallet_rounded, gradient: [Color(0xFF2563EB), Color(0xFF06B6D4)]),
+    'History': (icon: Icons.receipt_long_rounded, gradient: [Color(0xFFEC4899), Color(0xFFF43F5E)]),
+    'Borrowers': (icon: Icons.people_alt_rounded, gradient: [Color(0xFF3730A3), Color(0xFF6366F1)]),
+    'Invoices': (icon: Icons.document_scanner_rounded, gradient: [Color(0xFFFF5C38), Color(0xFFEC4899)]),
+    'EMIs': (icon: Icons.credit_score_rounded, gradient: [Color(0xFF4338CA), Color(0xFFEC4899)]),
+    'API Keys': (icon: Icons.auto_awesome_rounded, gradient: [Color(0xFF00C9A7), Color(0xFF0EA5E9)]),
+    'Masters': (icon: Icons.tune_rounded, gradient: [Color(0xFFF59E0B), Color(0xFFFF5C38)]),
+    'Jars': (icon: Icons.savings_rounded, gradient: [Color(0xFF10B981), Color(0xFF06B6D4)]),
+    'Vault': (icon: Icons.lock_person_rounded, gradient: [Color(0xFF10B981), Color(0xFF06B6D4)]),
+    'Entry': (icon: Icons.add_circle_rounded, gradient: [Color(0xFF4F46E5), Color(0xFF06B6D4)]),
+    'Hub': (icon: Icons.grid_view_rounded, gradient: [Color(0xFF6366F1), Color(0xFFEC4899)]),
+    'Recurring': (icon: Icons.autorenew_rounded, gradient: [Color(0xFF4338CA), Color(0xFFEC4899)]),
+  };
+
   Widget _buildDockItemIcon(
     String label,
     String emoji, {
@@ -579,10 +595,23 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
     required double jarSize,
     bool isHighlighted = false,
   }) {
-    if (label == 'Jars') {
-      return _GlassMoneyJarIcon(
-        size: jarSize,
-        isHighlighted: isHighlighted,
+    final spec = _hubIconMap[label];
+    if (spec != null) {
+      if (isHighlighted) {
+        return Icon(spec.icon, size: emojiSize, color: Colors.white);
+      }
+      return Container(
+        width: emojiSize + 10,
+        height: emojiSize + 10,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: spec.gradient,
+          ),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Icon(spec.icon, size: emojiSize - 2, color: Colors.white),
       );
     }
     return Text(
