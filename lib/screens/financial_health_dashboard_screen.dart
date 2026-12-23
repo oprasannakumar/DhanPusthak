@@ -2496,16 +2496,28 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                   ),
                 ),
                 const Spacer(),
-                Flexible(
-                  child: Text(
-                    '₹${IndianCurrency.format(h.averageDailySpend)}/day ${h.isCurrentMonth ? '(Proj: ₹${IndianCurrency.format(h.projectedMonthlySpend)})' : '(Actual: ₹${IndianCurrency.format(h.currentMonthOutflow)})'}',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : Colors.black87,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '₹${IndianCurrency.format(h.averageDailySpend)}/day',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                     ),
-                  ),
+                    Text(
+                      h.isCurrentMonth
+                          ? 'Proj: ₹${IndianCurrency.format(h.projectedMonthlySpend)}'
+                          : 'Actual: ₹${IndianCurrency.format(h.currentMonthOutflow)}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white60 : Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
