@@ -1830,16 +1830,17 @@ class StorageService {
   Future<void> clearAllLocalData() async {
     _offlineRetryTimer?.cancel();
     _syncQueue.clear();
+    invalidateAllCaches();
     _cachedTransactions = [];
     _cachedLoanEntries = [];
-    _cachedTemplates = null;
-    _cachedRecurring = null;
-    _cachedBalanceConfig = null;
-    _cachedEmiPlans = null;
-    _cachedInvoices = null;
-    _cachedDealerPrices = null;
+    GoogleSheetsService.instance.cachedTransactions = [];
+    GoogleSheetsService.instance.cachedLoanEntries = [];
+    try {
+      await AppDatabase.instance.replaceAllTransactions([]);
+    } catch (_) {}
     pendingSyncSetNotifier.value = {};
     pendingSyncNotifier.value = 0;
+    formDraftsNotifier.value = [];
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     transactionsNotifier.value++;
@@ -1848,6 +1849,7 @@ class StorageService {
     emiPlansNotifier.value++;
     recurringNotifier.value++;
     mastersNotifier.value++;
+    jarsNotifier.value++;
   }
 
   // Templates
