@@ -594,17 +594,9 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
           ),
         ),
         Expanded(
-          child: ReorderableListView.builder(
-            buildDefaultDragHandles: false,
-            proxyDecorator: _roundedProxyDecorator,
+          child: ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             itemCount: _templates.length,
-            onReorderItem: (int oldIndex, int newIndex) async {
-              final t = _templates.removeAt(oldIndex);
-              _templates.insert(newIndex, t);
-              await _storage.saveAllTemplates(_templates);
-              await _loadData();
-            },
             itemBuilder: (context, index) {
         final t = _templates[index];
 
@@ -665,13 +657,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                   children: [
                     const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF3730A3)),
                     const SizedBox(width: 8),
-                    ReorderableDragStartListener(
-                      index: index,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
-                        child: Icon(Icons.drag_handle, color: Color(0xFF94A3B8), size: 20),
-                      ),
-                    ),
+                    const SizedBox.shrink(),
                   ],
                 ),
               ),
@@ -725,17 +711,9 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
           ),
         ),
         Expanded(
-          child: ReorderableListView.builder(
-            buildDefaultDragHandles: false,
-            proxyDecorator: _roundedProxyDecorator,
+          child: ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             itemCount: _recurring.length,
-            onReorderItem: (int oldIndex, int newIndex) async {
-              final r = _recurring.removeAt(oldIndex);
-              _recurring.insert(newIndex, r);
-              await _storage.saveAllRecurringTransactions(_recurring);
-              await _loadData();
-            },
             itemBuilder: (context, index) {
         final r = _recurring[index];
         final isDue = !r.isPaused && !r.nextDueDate.isAfter(endOfToday);
@@ -860,13 +838,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                           await _loadData();
                         },
                       ),
-                      ReorderableDragStartListener(
-                        index: index,
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 4),
-                          child: Icon(Icons.drag_handle, color: Color(0xFF94A3B8), size: 20),
-                        ),
-                      ),
+                      const SizedBox.shrink(),
                     ],
                   ),
                 ),
@@ -1098,17 +1070,9 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       );
     }
 
-    return ReorderableListView.builder(
-      buildDefaultDragHandles: false,
-      proxyDecorator: _roundedProxyDecorator,
+    return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       itemCount: _accountMappings.length,
-      onReorderItem: (int oldIndex, int newIndex) async {
-        final moved = _accountMappings.removeAt(oldIndex);
-        _accountMappings.insert(newIndex, moved);
-        await _storage.saveAllAccountMappings(_accountMappings);
-        await _loadData();
-      },
       itemBuilder: (context, index) {
         final m = _accountMappings[index];
         return SwipeToDeleteWrapper(
@@ -1170,13 +1134,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                       padding: const EdgeInsets.only(right: 4),
                       child: Icon(Icons.edit_outlined, size: 17, color: Colors.grey.shade500),
                     ),
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(Icons.drag_handle, color: Color(0xFF94A3B8), size: 20),
-                    ),
-                  ),
+                  const SizedBox.shrink(),
                 ],
               ),
             ),
@@ -1349,17 +1307,9 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       );
     }
 
-    return ReorderableListView.builder(
-      buildDefaultDragHandles: false,
-      proxyDecorator: _roundedProxyDecorator,
+    return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       itemCount: _purposeMappings.length,
-      onReorderItem: (int oldIndex, int newIndex) async {
-        final moved = _purposeMappings.removeAt(oldIndex);
-        _purposeMappings.insert(newIndex, moved);
-        await _storage.saveAllPurposeMappings(_purposeMappings);
-        await _loadData();
-      },
       itemBuilder: (context, index) {
         final m = _purposeMappings[index];
         return SwipeToDeleteWrapper(
@@ -1422,13 +1372,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                       padding: const EdgeInsets.only(right: 4),
                       child: Icon(Icons.edit_outlined, size: 17, color: Colors.grey.shade500),
                     ),
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(Icons.drag_handle, color: Color(0xFF94A3B8), size: 20),
-                    ),
-                  ),
+                  const SizedBox.shrink(),
                 ],
               ),
             ),
@@ -1479,27 +1423,9 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       );
     }
 
-    return ReorderableListView.builder(
-      buildDefaultDragHandles: false,
-      proxyDecorator: _roundedProxyDecorator,
+    return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       itemCount: items.length,
-      onReorderItem: (int oldIndex, int newIndex) async {
-        final item = items.removeAt(oldIndex);
-        items.insert(newIndex, item);
-
-        if (category == 'Purpose') {
-          await _storage.savePurposes(items);
-        } else if (category == 'Spent For') {
-          await _storage.saveSpentFors(items);
-        } else if (category == 'UPI Apps') {
-          await _storage.saveUpiApps(items);
-        } else {
-          _categoryAccounts[category] = items;
-          await _storage.saveCategoryAccounts(_categoryAccounts);
-        }
-        await _loadData();
-      },
       itemBuilder: (context, index) {
         final item = items[index];
         final isLocked = item == 'Other' || (category == 'upiApps' && item == 'None');
@@ -1517,13 +1443,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
               dense: true,
               leading: const Icon(Icons.lock_outline, size: 18, color: Colors.grey),
               title: Text(item, style: const TextStyle(fontWeight: FontWeight.w600)),
-              trailing: ReorderableDragStartListener(
-                index: index,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4),
-                  child: Icon(Icons.drag_handle, color: Color(0xFF94A3B8), size: 20),
-                ),
-              ),
+              trailing: const SizedBox.shrink(),
             ),
           );
         }
@@ -1570,13 +1490,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                       onPressed: () => _onSwipeDelete(category, item),
                     ),
                   ],
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(Icons.drag_handle, color: Color(0xFF94A3B8), size: 20),
-                    ),
-                  ),
+                  const SizedBox.shrink(),
                 ],
               ),
             ),

@@ -508,23 +508,8 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
                         const SizedBox(height: 6),
                         SizedBox(
                           height: 180,
-                          child: ReorderableListView.builder(
-                            buildDefaultDragHandles: false,
-                            proxyDecorator: (child, index, animation) => Material(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                              elevation: 4,
-                              child: child,
-                            ),
+                          child: ListView.builder(
                             itemCount: _orderedDockItems.length,
-                            onReorderItem: (oldIndex, newIndex) {
-                              final items = _orderedDockItems.map((e) => e['label'] as String).toList();
-                              final moved = items.removeAt(oldIndex);
-                              items.insert(newIndex, moved);
-                              setSheetState(() => _orderedLabels = items);
-                              setState(() => _orderedLabels = items);
-                              unawaited(_saveCustomization());
-                            },
                             itemBuilder: (ctx, i) {
                               final item = _orderedDockItems[i];
                               final lbl = item['label'] as String;
@@ -559,10 +544,7 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
                                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary),
                                       ),
                                     ),
-                                    ReorderableDragStartListener(
-                                      index: i,
-                                      child: Icon(Icons.drag_handle_rounded, size: 18, color: textSecondary),
-                                    ),
+                                    const SizedBox.shrink(),
                                   ],
                                 ),
                               );

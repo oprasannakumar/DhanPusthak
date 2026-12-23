@@ -4044,17 +4044,9 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
               ),
             ),
             Expanded(
-              child: ReorderableListView.builder(
+              child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                buildDefaultDragHandles: false,
                 itemCount: _fields.length,
-                onReorder: (oldIndex, newIndex) {
-                  setState(() {
-                    if (newIndex > oldIndex) newIndex -= 1;
-                    final moved = _fields.removeAt(oldIndex);
-                    _fields.insert(newIndex, moved);
-                  });
-                },
                 itemBuilder: (ctx, idx) {
                   final f = _fields[idx];
                   return Container(
@@ -4071,17 +4063,7 @@ class _VaultFormBuilderPageState extends State<_VaultFormBuilderPage> {
                       children: [
                         Row(
                           children: [
-                            ReorderableDragStartListener(
-                              index: idx,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: Icon(
-                                  Icons.drag_handle_rounded,
-                                  size: 20,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ),
+                            const SizedBox.shrink(),
                             CircleAvatar(
                               radius: 11,
                               backgroundColor: Colors.indigoAccent.withValues(alpha: 0.14),
