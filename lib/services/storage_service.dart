@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'secure_storage_service.dart';
@@ -810,9 +811,11 @@ class StorageService {
         _cachedTransactions = cached;
         GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
+    unawaited(_updateHomeWidget(_cachedTransactions!));
 
         // Resume any pending background sync operations or silent refresh (only if online)
         _triggerBackgroundSyncIfNeeded();
+        unawaited(_updateHomeWidget(_cachedTransactions!));
 
         return List<FinanceTransaction>.from(_cachedTransactions!);
       }
@@ -825,6 +828,7 @@ class StorageService {
         _cachedTransactions = await _loadTransactionsFromDb(prefs) ?? [];
         GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
+    unawaited(_updateHomeWidget(_cachedTransactions!));
       }
       return List<FinanceTransaction>.from(_cachedTransactions ?? []);
     }
@@ -843,6 +847,7 @@ class StorageService {
         await _persistTransactions(prefs, _cachedTransactions!);
         GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
+    unawaited(_updateHomeWidget(_cachedTransactions!));
         transactionsNotifier.value++;
       } else {
         // Empty remote response: preserve or restore from local cache
@@ -850,6 +855,7 @@ class StorageService {
           _cachedTransactions = await _loadTransactionsFromDb(prefs) ?? [];
           GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
+    unawaited(_updateHomeWidget(_cachedTransactions!));
         }
       }
     } catch (e) {
@@ -858,6 +864,7 @@ class StorageService {
         _cachedTransactions = await _loadTransactionsFromDb(prefs) ?? [];
         GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
+    unawaited(_updateHomeWidget(_cachedTransactions!));
       }
     }
 
@@ -905,6 +912,7 @@ class StorageService {
     await _persistTransactions(prefs, _cachedTransactions!);
     GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
+    unawaited(_updateHomeWidget(_cachedTransactions!));
     transactionsNotifier.value++;
   }
 
@@ -1323,6 +1331,35 @@ class StorageService {
     await prefs.setStringList(_keyLoanEntries, encoded);
   }
 
+  Future<void> _updateHomeWidget(List<FinanceTransaction> txs) async {
+    try {
+      final now = DateTime.now();
+      double todaySpend = 0.0;
+      double monthInflow = 0.0;
+      double monthOutflow = 0.0;
+      for (final tx in txs) {
+        if (tx.date.year == now.year && tx.date.month == now.month) {
+          if (tx.flow == 'Withdraw') {
+            monthOutflow += tx.totalAmount;
+            if (tx.date.day == now.day) {
+              todaySpend += tx.totalAmount;
+            }
+          } else if (tx.flow == 'Deposit') {
+            monthInflow += tx.totalAmount;
+          }
+        }
+      }
+      final monthlyNet = monthInflow - monthOutflow;
+      const channel = MethodChannel('com.dhanpusthak/widget');
+      await channel.invokeMethod('updateWidget', {
+        'todaySpend': '₹${todaySpend.toStringAsFixed(2)}',
+        'monthlyBalance': '${monthlyNet < 0 ? '-' : ''}₹${monthlyNet.abs().toStringAsFixed(2)}',
+      });
+    } catch (_) {
+      // Ignore on non-Android or test environments
+    }
+  }
+
   /// Instantly stores or updates the transaction in the mobile device and immediately
   /// returns so the UI resets without any delay, and syncs to Google Sheets in the background.
   Future<void> saveTransaction(FinanceTransaction transaction) async {
@@ -1337,6 +1374,7 @@ class StorageService {
     _cachedTransactions!.sort((a, b) => b.date.compareTo(a.date));
     GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
+    unawaited(_updateHomeWidget(_cachedTransactions!));
 
     // Instant local update for loan entries if split transaction
     if (transaction.splitRecipients != null && transaction.splitRecipients!.isNotEmpty) {
@@ -1395,6 +1433,7 @@ class StorageService {
     );
     GoogleSheetsService.instance.cachedTransactions =
         List<FinanceTransaction>.from(_cachedTransactions!);
+    unawaited(_updateHomeWidget(_cachedTransactions!));
 
     // Instant local removal for loan entries
     if (_cachedLoanEntries != null) {
