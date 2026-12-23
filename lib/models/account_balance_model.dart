@@ -779,11 +779,12 @@ class LiveAccountBalanceSummary {
         }).toList();
         final unbilledEmiPrincipal = cardActiveEmis.fold(0.0, (sum, p) => sum + p.remainingPrincipal);
         double billedEmiTotalDueWithTax = 0.0;
+        final cycleEnd = DateTime(activeBillDate.year, activeBillDate.month + 1, activeBillDate.day);
         for (final plan in cardActiveEmis) {
           for (final inst in plan.installments) {
             if (inst.isPaid) continue;
             final instDay = DateTime(inst.billingDate.year, inst.billingDate.month, inst.billingDate.day);
-            if (!instDay.isAfter(activeBillDate)) {
+            if (!instDay.isAfter(cycleEnd)) {
               billedEmiTotalDueWithTax += inst.totalDueWithTax;
             }
           }
