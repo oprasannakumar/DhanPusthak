@@ -770,16 +770,25 @@ class LiveAccountBalanceSummary {
           }
         }
 
-        // Determine Billed Amount & Remaining Due (never count spends on/after activeBillDate as billed due)
+        // Compute active EMI principal first so unbilled EMI principal is excluded from billed statement due
+        final cardActiveEmis = (emiPlans ?? []).where((p) {
+          if (p.status.toUpperCase() != 'ACTIVE') return false;
+          final planAcc = p.account.trim().toLowerCase();
+          final cName = cardName.trim().toLowerCase();
+          return planAcc == cName || planAcc.contains(cName) || cName.contains(planAcc);
+        }).toList();
+        final unbilledEmiPrincipal = cardActiveEmis.fold(0.0, (sum, p) => sum + p.remainingPrincipal);
+
+        // Determine Billed Amount & Remaining Due (never count spends on/after activeBillDate or unbilled EMI principal as billed due)
         final bool hasExplicitStatement =
             card.statementBilledAmount != null && card.statementBilledAmount! > 0;
         final double billedAmt = hasExplicitStatement
             ? card.statementBilledAmount!
-            : (cardUsed - unbilledSpendsSinceBillDate + paidInCycle).clamp(0.0, double.infinity);
+            : (cardUsed - unbilledSpendsSinceBillDate - unbilledEmiPrincipal + paidInCycle).clamp(0.0, double.infinity);
 
         final double remaining = hasExplicitStatement
             ? (billedAmt - paidInCycle).clamp(0.0, double.infinity)
-            : (cardUsed - unbilledSpendsSinceBillDate).clamp(0.0, double.infinity);
+            : (cardUsed - unbilledSpendsSinceBillDate - unbilledEmiPrincipal).clamp(0.0, double.infinity);
         final isManuallyPaid = card.manualPaidCycle == cycleKey;
         cardIsManuallyPaid = isManuallyPaid;
 
@@ -809,19 +818,19 @@ class LiveAccountBalanceSummary {
       }
 
       // Active EMI calculation for this card
-      final cardActiveEmis = (emiPlans ?? []).where((p) {
+      final cardActiveEmisForSummary = (emiPlans ?? []).where((p) {
         if (p.status.toUpperCase() != 'ACTIVE') return false;
         final planAcc = p.account.trim().toLowerCase();
         final cName = cardName.trim().toLowerCase();
         return planAcc == cName || planAcc.contains(cName) || cName.contains(planAcc);
       }).toList();
 
-      final unbilledEmiPrincipal = cardActiveEmis.fold(0.0, (sum, p) => sum + p.remainingPrincipal);
-      final activeEmiPlansCount = cardActiveEmis.length;
+      final unbilledEmiPrincipal = cardActiveEmisForSummary.fold(0.0, (sum, p) => sum + p.remainingPrincipal);
+      final activeEmiPlansCount = cardActiveEmisForSummary.length;
 
       DateTime? nextEmiDueDate;
       double? nextEmiAmount;
-      for (final plan in cardActiveEmis) {
+      for (final plan in cardActiveEmisForSummary) {
         final nextInst = plan.nextDueInstallment;
         if (nextInst != null) {
           if (nextEmiDueDate == null || nextInst.billingDate.isBefore(nextEmiDueDate)) {
