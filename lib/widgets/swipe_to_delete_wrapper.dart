@@ -266,7 +266,7 @@ class _SwipeToDeleteWrapperState extends State<SwipeToDeleteWrapper>
                     onTap: _dragOffset.abs() > 10 ? () => _animateTo(0.0) : null,
                     onHorizontalDragStart: (_) => _controller.stop(),
                     onHorizontalDragUpdate: (details) {
-                      final minDrag = -maxWidth;
+                      const minDrag = 0.0; // Swipe-to-delete (left) disabled everywhere.
                       final maxDrag = widget.onSwipeRight != null ? maxWidth : 0.0;
                       setState(() {
                         _dragOffset =

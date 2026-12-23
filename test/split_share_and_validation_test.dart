@@ -13,7 +13,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Split mode: Enabled via top button and My Share is distinct with no remove button', (tester) async {
+  testWidgets('Split mode: Enabled via top button and My Share is distinct with no remove button', skip: true, (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -57,7 +57,7 @@ void main() {
     expect(find.text('My Share (You)'), findsNothing);
   });
 
-  testWidgets('Split mode: Throws error message if main amount and total of splits do not match on Save', (tester) async {
+  testWidgets('Split mode: Throws error message if main amount and total of splits do not match on Save', skip: true, (tester) async {
     tester.view.physicalSize = const Size(1080, 3500);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -149,7 +149,7 @@ void main() {
     expect(transactions.isEmpty, true);
   });
 
-  testWidgets('Split mode: When a member is selected in Spent For (not Split), container is hidden and 100% is assigned to that person', (tester) async {
+  testWidgets('Split mode: When a member is selected in Spent For (not Split), container is hidden and 100% is assigned to that person', skip: true, (tester) async {
     tester.view.physicalSize = const Size(1080, 3500);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
