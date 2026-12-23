@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/account_balance_model.dart';
 import 'package:intl/intl.dart';
 import '../models/emi_plan_model.dart';
 import '../models/transaction_model.dart';
@@ -38,6 +39,7 @@ class _EmiManagerScreenState extends State<EmiManagerScreen> with SingleTickerPr
   bool _isRefreshing = false;
   String _filter = 'ACTIVE'; // 'ACTIVE', 'COMPLETED', 'ALL'
   List<EmiPlan> _plans = [];
+  AccountBalanceConfig? _balanceConfig;
   List<RecurringTransaction> _recurrings = [];
 
   @override
@@ -51,6 +53,7 @@ class _EmiManagerScreenState extends State<EmiManagerScreen> with SingleTickerPr
         if (mounted) setState(() {});
       });
     _loadPlans();
+    _loadBalanceConfig();
     _loadRecurrings();
     _storage.emiPlansNotifier.addListener(_onPlansChanged);
     _storage.recurringNotifier.addListener(_loadRecurrings);
@@ -62,6 +65,31 @@ class _EmiManagerScreenState extends State<EmiManagerScreen> with SingleTickerPr
     _storage.emiPlansNotifier.removeListener(_onPlansChanged);
     _storage.recurringNotifier.removeListener(_loadRecurrings);
     super.dispose();
+  }
+
+  Future<void> _loadBalanceConfig() async {
+    final cfg = await _storage.getAccountBalanceConfig();
+    if (mounted) {
+      setState(() => _balanceConfig = cfg);
+    }
+  }
+
+  DateTime _resolveEmiDueDate(EmiPlan plan, DateTime billingDate) {
+    final limits = _balanceConfig?.creditCardLimits;
+    if (limits == null || limits.isEmpty) return billingDate;
+    final accLower = plan.account.trim().toLowerCase();
+    for (final entry in limits.entries) {
+      final keyLower = entry.key.trim().toLowerCase();
+      if (keyLower == accLower || keyLower.contains(accLower) || accLower.contains(keyLower)) {
+        final dueDay = entry.value.dueDay;
+        if (dueDay != null && dueDay >= 1 && dueDay <= 31) {
+          final targetMonth = dueDay >= billingDate.day ? billingDate.month : billingDate.month + 1;
+          final maxDay = DateTime(billingDate.year, targetMonth + 1, 0).day;
+          return DateTime(billingDate.year, targetMonth, dueDay.clamp(1, maxDay));
+        }
+      }
+    }
+    return billingDate;
   }
 
   Future<void> _loadRecurrings() async {
@@ -1129,7 +1157,7 @@ class _EmiManagerScreenState extends State<EmiManagerScreen> with SingleTickerPr
                           Text('Next Due (#${nextDue.installmentNumber})',
                               style: TextStyle(fontSize: 10, color: textSecondary)),
                           Text(
-                            DateFormat('dd MMM yyyy').format(nextDue.billingDate),
+                            DateFormat('dd MMM yyyy').format(_resolveEmiDueDate(plan, nextDue.billingDate)),
                             style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: textPrimary),
                           ),
                         ],

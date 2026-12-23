@@ -334,7 +334,7 @@ void main() {
 
       expect(posted.length, equals(1));
       expect(posted[0].installment.installmentNumber, equals(1));
-      expect(posted[0].installment.isPaid, isTrue);
+      expect(posted[0].installment.isPaid, isFalse);
       expect(posted[0].installment.paymentReference, isNotNull);
 
       // Verify transaction was posted in local storage

@@ -1207,8 +1207,7 @@ class StorageService {
             }
 
             final updatedInst = inst.copyWith(
-              isPaid: true,
-              paidDate: inst.billingDate,
+              isPaid: false,
               paymentReference: refId,
             );
             updatedInstallments[iIdx] = updatedInst;
