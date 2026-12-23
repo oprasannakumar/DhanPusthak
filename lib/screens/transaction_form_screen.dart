@@ -3822,6 +3822,51 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       });
     }
 
+    // Smart duplicate detection for new transactions
+    if (_editingTransactionId == null && _totalAmount > 0) {
+      final existing = await StorageService.instance.getTransactions();
+      final dup = existing.where((tx) {
+        final sameDay = tx.date.year == _selectedDate.year &&
+            tx.date.month == _selectedDate.month &&
+            tx.date.day == _selectedDate.day;
+        final sameAmount = (tx.totalAmount - _totalAmount).abs() < 0.01;
+        final sameFlow = tx.flow == (_flow ?? 'Withdraw');
+        return sameDay && sameAmount && sameFlow;
+      }).firstOrNull;
+      if (dup != null && mounted) {
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, color: Color(0xFFF59E0B), size: 22),
+                SizedBox(width: 8),
+                Text('Possible Duplicate', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            content: Text(
+              'A ${_flow ?? 'Withdraw'} of ₹${_totalAmount.toStringAsFixed(2)} on ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year} already exists (${dup.narration.isNotEmpty ? dup.narration : dup.referenceId}).\n\nDo you want to save it anyway?',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF59E0B)),
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Save Anyway'),
+              ),
+            ],
+          ),
+        );
+        if (proceed != true) return;
+        if (!mounted) return;
+      }
+    }
+
     // Validate custom requirements
     if (_referenceIdController.text.trim().isEmpty) {
       TopIslandToast.showSnack(context, 

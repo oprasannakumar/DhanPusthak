@@ -127,6 +127,25 @@ class AppNavActions extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        ValueListenableBuilder<int>(
+          valueListenable: StorageService.instance.pendingSyncNotifier,
+          builder: (context, pending, _) {
+            if (pending <= 0) return const SizedBox.shrink();
+            return IconButton(
+              tooltip: 'Pending Sync ($pending)',
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                openPendingSyncSheet(context);
+              },
+              icon: Badge.count(
+                count: pending,
+                backgroundColor: const Color(0xFFF59E0B),
+                textColor: Colors.white,
+                child: const Icon(Icons.cloud_upload_outlined, size: 21, color: Color(0xFFF59E0B)),
+              ),
+            );
+          },
+        ),
         if (showFormButton)
           IconButton(
             icon: const Icon(Icons.note_add_outlined, size: 22),

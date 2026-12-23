@@ -68,6 +68,26 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.dhanpusthak/widget")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "updateWidget") {
+                    val todaySpend = call.argument<String>("todaySpend") ?: "₹0.00"
+                    val monthlyBalance = call.argument<String>("monthlyBalance") ?: "₹0.00"
+                    val prefs = getSharedPreferences(DhanPusthakWidgetProvider.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                    prefs.edit()
+                        .putString(DhanPusthakWidgetProvider.KEY_TODAY_SPEND, todaySpend)
+                        .putString(DhanPusthakWidgetProvider.KEY_MONTHLY_BALANCE, monthlyBalance)
+                        .apply()
+                    val manager = android.appwidget.AppWidgetManager.getInstance(this)
+                    val ids = manager.getAppWidgetIds(android.content.ComponentName(this, DhanPusthakWidgetProvider::class.java))
+                    for (id in ids) {
+                        DhanPusthakWidgetProvider.updateAppWidget(this, manager, id)
+                    }
+                    result.success(true)
+                } else {
+                    result.notImplemented()
+                }
+            }
 
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_EVENTS)
             .setStreamHandler(object : EventChannel.StreamHandler {
