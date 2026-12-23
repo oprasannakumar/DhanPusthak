@@ -778,32 +778,28 @@ class LiveAccountBalanceSummary {
           return planAcc == cName || planAcc.contains(cName) || cName.contains(planAcc);
         }).toList();
         final unbilledEmiPrincipal = cardActiveEmis.fold(0.0, (sum, p) => sum + p.remainingPrincipal);
-        double billedEmiPrincipal = 0.0;
-        double billedEmiInterestAndTax = 0.0;
+        double billedEmiTotalDueWithTax = 0.0;
         for (final plan in cardActiveEmis) {
           for (final inst in plan.installments) {
             if (inst.isPaid) continue;
             final instDay = DateTime(inst.billingDate.year, inst.billingDate.month, inst.billingDate.day);
             if (!instDay.isAfter(activeBillDate)) {
-              billedEmiPrincipal += inst.principal;
-              billedEmiInterestAndTax += (inst.totalDueWithTax - inst.principal);
+              billedEmiTotalDueWithTax += inst.totalDueWithTax;
             }
           }
         }
-        final futureEmiPrincipal = (unbilledEmiPrincipal - billedEmiPrincipal).clamp(0.0, double.infinity);
 
-        // Determine Billed Amount & Remaining Due (include current-cycle EMI principal + interest + GST; exclude future EMI principal)
+        // Determine Billed Amount & Remaining Due (regular billed spends + current-cycle EMI totalDueWithTax)
         final bool hasExplicitStatement =
             card.statementBilledAmount != null && card.statementBilledAmount! > 0;
+        final double regularBilledSpends =
+            (cardUsed - unbilledSpendsSinceBillDate - unbilledEmiPrincipal + paidInCycle)
+                .clamp(0.0, double.infinity);
         final double billedAmt = hasExplicitStatement
             ? card.statementBilledAmount!
-            : (cardUsed - unbilledSpendsSinceBillDate - futureEmiPrincipal + billedEmiInterestAndTax + paidInCycle)
-                .clamp(0.0, double.infinity);
+            : (regularBilledSpends + billedEmiTotalDueWithTax).clamp(0.0, double.infinity);
 
-        final double remaining = hasExplicitStatement
-            ? (billedAmt - paidInCycle).clamp(0.0, double.infinity)
-            : (cardUsed - unbilledSpendsSinceBillDate - futureEmiPrincipal + billedEmiInterestAndTax)
-                .clamp(0.0, double.infinity);
+        final double remaining = (billedAmt - paidInCycle).clamp(0.0, double.infinity);
         final isManuallyPaid = card.manualPaidCycle == cycleKey;
         cardIsManuallyPaid = isManuallyPaid;
 
