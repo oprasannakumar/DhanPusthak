@@ -127,12 +127,11 @@ class _SwipeToDeleteWrapperState extends State<SwipeToDeleteWrapper>
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled) {
-      return Padding(
-        padding: widget.margin,
-        child: widget.child,
-      );
-    }
+    // Swipe-to-delete gestures disabled everywhere.
+    return Padding(
+      padding: widget.margin,
+      child: widget.child,
+    );
 
     return Padding(
       padding: widget.margin,
