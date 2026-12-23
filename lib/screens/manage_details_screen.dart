@@ -1502,10 +1502,10 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       },
       itemBuilder: (context, index) {
         final item = items[index];
-        final isOther = item == 'Other';
+        final isLocked = item == 'Other' || (category == 'upiApps' && item == 'None');
 
-        if (isOther) {
-          // Cannot delete 'Other'
+        if (isLocked) {
+          // Cannot delete sentinel items ('Other', or 'None' in UPI Apps)
           return Container(
             key: ValueKey('${category}_$item'),
             margin: const EdgeInsets.symmetric(vertical: 4),
@@ -1563,6 +1563,11 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                       icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF3730A3)),
                       tooltip: 'Edit $item',
                       onPressed: () => _showEditItemDialog(category, item),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)),
+                      tooltip: 'Delete $item',
+                      onPressed: () => _onSwipeDelete(category, item),
                     ),
                   ],
                   ReorderableDragStartListener(
