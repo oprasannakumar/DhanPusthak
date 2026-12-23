@@ -778,6 +778,7 @@ class LiveAccountBalanceSummary {
           return planAcc == cName || planAcc.contains(cName) || cName.contains(planAcc);
         }).toList();
         final unbilledEmiPrincipal = cardActiveEmis.fold(0.0, (sum, p) => sum + p.remainingPrincipal);
+        double billedEmiPrincipal = 0.0;
         double billedEmiTotalDueWithTax = 0.0;
         final cycleEnd = DateTime(activeBillDate.year, activeBillDate.month + 1, activeBillDate.day);
         for (final plan in cardActiveEmis) {
@@ -785,6 +786,7 @@ class LiveAccountBalanceSummary {
             if (inst.isPaid) continue;
             final instDay = DateTime(inst.billingDate.year, inst.billingDate.month, inst.billingDate.day);
             if (!instDay.isAfter(cycleEnd)) {
+              billedEmiPrincipal += inst.principal;
               billedEmiTotalDueWithTax += inst.totalDueWithTax;
             }
           }
@@ -794,7 +796,7 @@ class LiveAccountBalanceSummary {
         final bool hasExplicitStatement =
             card.statementBilledAmount != null && card.statementBilledAmount! > 0;
         final double regularBilledSpends =
-            (cardUsed - unbilledSpendsSinceBillDate - unbilledEmiPrincipal + paidInCycle)
+            (cardUsed - unbilledSpendsSinceBillDate - unbilledEmiPrincipal - billedEmiPrincipal + paidInCycle)
                 .clamp(0.0, double.infinity);
         final double billedAmt = hasExplicitStatement
             ? card.statementBilledAmount!
