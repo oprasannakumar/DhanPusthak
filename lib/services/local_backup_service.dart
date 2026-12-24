@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../database/app_database.dart';
 import '../models/transaction_model.dart';
+import 'secure_storage_service.dart';
 import 'storage_service.dart';
 
 class LocalBackupService {
@@ -17,6 +21,8 @@ class LocalBackupService {
   static const String _autoBackupDirKey = 'local_auto_backup_dir_v1';
   static const String _autoSyncEnabledKey = 'local_auto_sync_enabled_v1';
   static const String _lastBackupAtKey = 'local_last_backup_at_v1';
+  static const String _backupEncryptedKey = 'local_backup_encrypted_v1';
+  static const String _backupPassphraseKey = 'local_backup_passphrase_v1';
   static const String backupFileName = 'dhanpusthak_backup.json';
 
   Timer? _debounceTimer;
@@ -110,7 +116,12 @@ class LocalBackupService {
       if (dirPath == null || dirPath.isEmpty) return false;
 
       final payload = await _buildBackupPayload();
-      final jsonString = jsonEncode(payload);
+      final rawJson = jsonEncode(payload);
+      final isEnc = await isEncryptionEnabled();
+      final pass = isEnc ? await getSavedPassphrase() : null;
+      final jsonString = (isEnc && pass != null && pass.isNotEmpty)
+          ? _encryptPayload(rawJson, pass)
+          : rawJson;
 
       try {
         await Directory(dirPath).create(recursive: true);
@@ -184,7 +195,106 @@ class LocalBackupService {
   /// Picks a `.json` backup file from the File Manager and restores all
   /// transactions, balances, vault data, and preferences locally.
   /// Returns the number of restored transactions, or null if cancelled.
-  Future<int?> restoreBackupFromFile() async {
+  Future<bool> isEncryptionEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_backupEncryptedKey) ?? false;
+  }
+
+  Future<String?> getSavedPassphrase() async {
+    return await SecureStorageService.instance.read(_backupPassphraseKey);
+  }
+
+  Future<void> setEncryption(bool enabled, {String? passphrase}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_backupEncryptedKey, enabled);
+    if (enabled && passphrase != null && passphrase.isNotEmpty) {
+      await SecureStorageService.instance.write(_backupPassphraseKey, passphrase);
+    } else if (!enabled) {
+      await SecureStorageService.instance.delete(_backupPassphraseKey);
+    }
+  }
+
+  Uint8List _deriveKey(String passphrase, Uint8List salt) {
+    // PBKDF2-HMAC-SHA256 (10,000 iterations, 64 bytes)
+    final hmac = Hmac(sha256, utf8.encode(passphrase));
+    final out = BytesBuilder();
+    for (int block = 1; block <= 2; block++) {
+      final blockBytes = Uint8List(4)..buffer.asByteData().setUint32(0, block);
+      var u = Uint8List.fromList(hmac.convert([...salt, ...blockBytes]).bytes);
+      final t = Uint8List.fromList(u);
+      for (int i = 1; i < 10000; i++) {
+        u = Uint8List.fromList(hmac.convert(u).bytes);
+        for (int j = 0; j < t.length; j++) {
+          t[j] ^= u[j];
+        }
+      }
+      out.add(t);
+    }
+    return out.toBytes();
+  }
+
+  Uint8List _xorCtrStream(Uint8List data, Uint8List key, Uint8List iv) {
+    final out = Uint8List(data.length);
+    int offset = 0;
+    int counter = 0;
+    while (offset < data.length) {
+      final ctrBytes = Uint8List(4)..buffer.asByteData().setUint32(0, counter++);
+      final keystream = sha256.convert([...key, ...iv, ...ctrBytes]).bytes;
+      for (int i = 0; i < keystream.length && offset < data.length; i++, offset++) {
+        out[offset] = data[offset] ^ keystream[i];
+      }
+    }
+    return out;
+  }
+
+  String _encryptPayload(String plaintext, String passphrase) {
+    final rng = Random.secure();
+    final salt = Uint8List.fromList(List<int>.generate(16, (_) => rng.nextInt(256)));
+    final iv = Uint8List.fromList(List<int>.generate(16, (_) => rng.nextInt(256)));
+    final keyMaterial = _deriveKey(passphrase, salt);
+    final encKey = keyMaterial.sublist(0, 32);
+    final macKey = keyMaterial.sublist(32, 64);
+
+    final ciphertext = _xorCtrStream(Uint8List.fromList(utf8.encode(plaintext)), encKey, iv);
+    final mac = Hmac(sha256, macKey).convert([...iv, ...ciphertext]).bytes;
+
+    return jsonEncode({
+      'dhanpusthak_encrypted': true,
+      'version': 1,
+      'salt': base64Encode(salt),
+      'iv': base64Encode(iv),
+      'hmac': base64Encode(mac),
+      'ciphertext': base64Encode(ciphertext),
+    });
+  }
+
+  String _decryptPayload(Map<String, dynamic> envelope, String passphrase) {
+    final salt = base64Decode(envelope['salt'] as String);
+    final iv = base64Decode(envelope['iv'] as String);
+    final expectedMac = base64Decode(envelope['hmac'] as String);
+    final ciphertext = base64Decode(envelope['ciphertext'] as String);
+
+    final keyMaterial = _deriveKey(passphrase, salt);
+    final encKey = keyMaterial.sublist(0, 32);
+    final macKey = keyMaterial.sublist(32, 64);
+
+    final actualMac = Hmac(sha256, macKey).convert([...iv, ...ciphertext]).bytes;
+    if (actualMac.length != expectedMac.length) {
+      throw const FormatException('ENCRYPTED_BACKUP_NEEDS_PASSPHRASE');
+    }
+    int diff = 0;
+    for (int i = 0; i < actualMac.length; i++) {
+      diff |= actualMac[i] ^ expectedMac[i];
+    }
+    if (diff != 0) {
+      throw const FormatException('ENCRYPTED_BACKUP_NEEDS_PASSPHRASE');
+    }
+
+    final plainBytes = _xorCtrStream(ciphertext, encKey, iv);
+    return utf8.decode(plainBytes);
+  }
+
+  Future<int?> restoreBackupFromFile({String? passphrase}) async {
     final result = await FilePicker.pickFiles(
       dialogTitle: 'Select DhanPusthak Backup File',
       type: FileType.custom,
@@ -199,7 +309,15 @@ class LocalBackupService {
     }
     final rawJson = await File(file.path!).readAsString();
 
-    final decoded = jsonDecode(rawJson);
+    dynamic decoded = jsonDecode(rawJson);
+    if (decoded is Map && decoded['dhanpusthak_encrypted'] == true) {
+      final pass = passphrase ?? await getSavedPassphrase();
+      if (pass == null || pass.isEmpty) {
+        throw const FormatException('ENCRYPTED_BACKUP_NEEDS_PASSPHRASE');
+      }
+      final decrypted = _decryptPayload(Map<String, dynamic>.from(decoded), pass);
+      decoded = jsonDecode(decrypted);
+    }
     if (decoded is! Map<String, dynamic> || decoded['app'] != 'DhanPusthak') {
       throw Exception('Invalid DhanPusthak backup file.');
     }

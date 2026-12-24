@@ -727,6 +727,74 @@ void showProfileAccountSheet(
                                     style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
                                   ),
                                 ],
+                                const SizedBox(height: 8),
+                                FutureBuilder<bool>(
+                                  future: LocalBackupService.instance.isEncryptionEnabled(),
+                                  builder: (ctx, encSnap) {
+                                    final isEnc = encSnap.data ?? false;
+                                    return Row(
+                                      children: [
+                                        Icon(
+                                          isEnc ? Icons.lock_rounded : Icons.lock_open_rounded,
+                                          size: 16,
+                                          color: isEnc ? const Color(0xFF4F46E5) : Colors.grey.shade600,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            isEnc ? 'Encrypted Backup (AES-256)' : 'Encrypt Local Backup',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: isEnc ? const Color(0xFF4F46E5) : Colors.grey.shade700,
+                                            ),
+                                          ),
+                                        ),
+                                        Transform.scale(
+                                          scale: 0.78,
+                                          child: Switch.adaptive(
+                                            value: isEnc,
+                                            activeTrackColor: const Color(0xFF4F46E5),
+                                            onChanged: (val) async {
+                                              if (!val) {
+                                                await LocalBackupService.instance.setEncryption(false);
+                                                if (sheetCtx.mounted) setSheetState(() {});
+                                                return;
+                                              }
+                                              final ctrl = TextEditingController();
+                                              final pass = await showDialog<String>(
+                                                context: sheetCtx,
+                                                builder: (dCtx) => AlertDialog(
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                                  title: const Text('Backup Passphrase', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                                  content: TextField(
+                                                    controller: ctrl,
+                                                    obscureText: true,
+                                                    decoration: const InputDecoration(
+                                                      hintText: 'Enter passphrase to encrypt backup',
+                                                      border: OutlineInputBorder(),
+                                                    ),
+                                                  ),
+                                                  actions: [
+                                                    TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+                                                    FilledButton(
+                                                      onPressed: () => Navigator.pop(dCtx, ctrl.text.trim()),
+                                                      child: const Text('Enable'),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                              if (pass != null && pass.isNotEmpty) {
+                                                await LocalBackupService.instance.setEncryption(true, passphrase: pass);
+                                                if (sheetCtx.mounted) setSheetState(() {});
+                                              }
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
                                 const SizedBox(height: 10),
                                 Row(
                                   children: [
