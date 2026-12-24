@@ -297,20 +297,17 @@ class _SwipeToDeleteWrapperState extends State<SwipeToDeleteWrapper>
                       }
                     },
                     onHorizontalDragCancel: () => _animateTo(0.0),
-                    child: widget.child,
+                    child: widget.border != null
+                        ? Container(
+                            foregroundDecoration: BoxDecoration(
+                              borderRadius: widget.borderRadius,
+                              border: widget.border,
+                            ),
+                            child: widget.child,
+                          )
+                        : widget.child,
                   ),
                 ),
-                if (widget.border != null)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: widget.borderRadius,
-                          border: widget.border,
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
           );
