@@ -15,6 +15,7 @@ class SwipeToDeleteWrapper extends StatefulWidget {
   final BorderRadius borderRadius;
   final EdgeInsetsGeometry margin;
   final bool enabled;
+  final bool allowSwipeDelete;
   final bool allowPartialReveal;
   final BoxBorder? border;
   final BoxBorder? backgroundBorder;
@@ -32,6 +33,7 @@ class SwipeToDeleteWrapper extends StatefulWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(14)),
     this.margin = EdgeInsets.zero,
     this.enabled = true,
+    this.allowSwipeDelete = false,
     this.allowPartialReveal = true,
     this.border,
     this.backgroundBorder,
@@ -127,11 +129,12 @@ class _SwipeToDeleteWrapperState extends State<SwipeToDeleteWrapper>
 
   @override
   Widget build(BuildContext context) {
-    // Swipe-to-delete gestures disabled everywhere.
-    return Padding(
-      padding: widget.margin,
-      child: widget.child,
-    );
+    if (!widget.enabled || !widget.allowSwipeDelete) {
+      return Padding(
+        padding: widget.margin,
+        child: widget.child,
+      );
+    }
 
     return Padding(
       padding: widget.margin,
@@ -266,7 +269,7 @@ class _SwipeToDeleteWrapperState extends State<SwipeToDeleteWrapper>
                     onTap: _dragOffset.abs() > 10 ? () => _animateTo(0.0) : null,
                     onHorizontalDragStart: (_) => _controller.stop(),
                     onHorizontalDragUpdate: (details) {
-                      const minDrag = 0.0; // Swipe-to-delete (left) disabled everywhere.
+                      final minDrag = widget.allowSwipeDelete ? -maxWidth : 0.0;
                       final maxDrag = widget.onSwipeRight != null ? maxWidth : 0.0;
                       setState(() {
                         _dragOffset =

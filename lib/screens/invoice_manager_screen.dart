@@ -1814,6 +1814,7 @@ class _InvoiceManagerScreenState extends State<InvoiceManagerScreen> with Single
     if (isSelf) return card;
 
     return SwipeToDeleteWrapper(
+      allowSwipeDelete: true,
       key: ValueKey('recipient_${group.recipient}_${group.hashCode}'),
       borderRadius: BorderRadius.circular(16),
       margin: const EdgeInsets.only(bottom: 16),
@@ -2122,6 +2123,7 @@ class _InvoiceManagerScreenState extends State<InvoiceManagerScreen> with Single
     );
 
     return SwipeToDeleteWrapper(
+      allowSwipeDelete: true,
       key: ValueKey('item_${group.recipient}_${item.hashCode}'),
       borderRadius: BorderRadius.circular(12),
       margin: const EdgeInsets.only(bottom: 10),
