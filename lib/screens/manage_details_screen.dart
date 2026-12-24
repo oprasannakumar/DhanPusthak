@@ -515,6 +515,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
         list = List<String>.from(_categoryAccounts[currentCat] ?? []);
       }
 
+      final hasNone = currentCat == 'UPI Apps' && list.remove('None');
       final hasOther = list.remove('Other');
       final hasSplit = list.remove('Split');
 
@@ -525,6 +526,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       }
 
       if (hasSplit) list.add('Split');
+      if (hasNone) list.insert(0, 'None');
       if (hasOther) list.add('Other');
 
       if (currentCat == 'Purpose') {
@@ -1402,7 +1404,9 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
     } else if (category == 'Spent For') {
       items = _spentFors;
     } else if (category == 'UPI Apps') {
-      items = _upiApps;
+      final list = List<String>.from(_upiApps);
+      if (list.remove('None')) list.insert(0, 'None');
+      items = list;
     } else {
       items = _categoryAccounts[category] ?? [];
     }
@@ -1490,9 +1494,6 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                               decoration: BoxDecoration(
                                 color: const Color(0xFF3730A3).withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFF3730A3).withValues(alpha: 0.25),
-                                ),
                               ),
                               child: const Icon(Icons.edit_outlined, size: 16, color: Color(0xFF3730A3)),
                             ),
@@ -1509,9 +1510,6 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                               decoration: BoxDecoration(
                                 color: const Color(0xFFEF4444).withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFFEF4444).withValues(alpha: 0.28),
-                                ),
                               ),
                               child: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFEF4444)),
                             ),
