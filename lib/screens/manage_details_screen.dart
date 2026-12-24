@@ -554,16 +554,6 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
     }
   }
 
-  Widget _roundedProxyDecorator(Widget child, int index, Animation<double> animation) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      elevation: 6,
-      shadowColor: Colors.black26,
-      child: child,
-    );
-  }
-
   Widget _buildTemplatesList() {
     if (_templates.isEmpty) {
       return Center(
