@@ -2022,6 +2022,13 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
 
     for (final plan in _emiPlans) {
       if (plan.status.toUpperCase() != 'ACTIVE') continue;
+      final planAcc = plan.account.trim().toLowerCase();
+      final alreadyInDueBills = h.dueBills.any((bill) {
+        if (bill.dueDate.isAfter(horizon)) return false;
+        final cName = bill.cardName.trim().toLowerCase();
+        return cName == planAcc || cName.contains(planAcc) || planAcc.contains(cName);
+      });
+      if (alreadyInDueBills) continue;
       final nextInst = plan.nextDueInstallment;
       if (nextInst != null && !nextInst.billingDate.isAfter(horizon)) {
         final days = nextInst.billingDate.difference(today).inDays;

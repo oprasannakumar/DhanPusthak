@@ -1408,7 +1408,10 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
       if (list.remove('None')) list.insert(0, 'None');
       items = list;
     } else {
-      items = _categoryAccounts[category] ?? [];
+      items = List<String>.from(_categoryAccounts[category] ?? []);
+    }
+    if (!items.contains('Other')) {
+      items = [...items, 'Other'];
     }
 
     if (items.isEmpty) {
@@ -1484,36 +1487,15 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
                   ? Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Tooltip(
-                          message: 'Edit $item',
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => _showEditItemDialog(category, item),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF3730A3).withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(Icons.edit_outlined, size: 16, color: Color(0xFF3730A3)),
-                            ),
-                          ),
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 19, color: Color(0xFF3730A3)),
+                          tooltip: 'Edit $item',
+                          onPressed: () => _showEditItemDialog(category, item),
                         ),
-                        const SizedBox(width: 6),
-                        Tooltip(
-                          message: 'Delete $item',
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => _onSwipeDelete(category, item),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEF4444).withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFEF4444)),
-                            ),
-                          ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFEF4444)),
+                          tooltip: 'Delete $item',
+                          onPressed: () => _onSwipeDelete(category, item),
                         ),
                       ],
                     )
