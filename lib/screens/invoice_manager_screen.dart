@@ -427,7 +427,7 @@ class _InvoiceManagerScreenState extends State<InvoiceManagerScreen> with Single
     final targetDealer = (customDealer ?? _dealerController.text).trim().toLowerCase();
     if (targetDealer.isEmpty) return _dealerPrices;
     final matching = _dealerPrices.where((dp) => dp.dealer.trim().toLowerCase() == targetDealer).toList();
-    return matching.isNotEmpty ? matching : _dealerPrices;
+    return matching;
   }
 
   void _showOcrPreviewDialog(String ocrText) {
