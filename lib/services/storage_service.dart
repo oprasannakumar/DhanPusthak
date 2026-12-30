@@ -876,7 +876,12 @@ class StorageService {
     try {
       final remoteMonthly = await GoogleSheetsService.instance.fetchMonthlyTransactions(forceRefresh: forceRefresh);
       if (remoteMonthly.isNotEmpty) {
-        return remoteMonthly;
+        final prefs = await SharedPreferences.getInstance();
+        final merged = await _mergeWithPendingLocal(prefs, remoteMonthly);
+        return merged.where((tx) {
+          final isTransfer = tx.isSelfTransfer || tx.flow.toLowerCase().contains('transfer');
+          return !isTransfer;
+        }).toList();
       }
     } catch (e) {
       debugPrint('Error fetching monthly transactions: $e');

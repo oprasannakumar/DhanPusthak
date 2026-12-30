@@ -3825,6 +3825,19 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
 
     // Smart duplicate detection for new transactions
     if (_editingTransactionId == null && _totalAmount > 0) {
+      const stopWords = {
+        'paid', 'received', 'recieved', 'refund', 'to', 'from', 'for', 'via',
+        'on', 'in', 'at', 'the', 'a', 'an', 'of', 'and',
+      };
+      Set<String> extractWords(String text) {
+        return RegExp(r'[a-z0-9]+')
+            .allMatches(text.toLowerCase())
+            .map((m) => m.group(0)!)
+            .where((w) => w.length > 1 && !stopWords.contains(w))
+            .toSet();
+      }
+
+      final currentWords = extractWords(_narrationController.text);
       final existing = await StorageService.instance.getTransactions();
       final dup = existing.where((tx) {
         final sameDay = tx.date.year == _selectedDate.year &&
@@ -3832,7 +3845,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
             tx.date.day == _selectedDate.day;
         final sameAmount = (tx.totalAmount - _totalAmount).abs() < 0.01;
         final sameFlow = tx.flow == (_flow ?? 'Withdraw');
-        return sameDay && sameAmount && sameFlow;
+        if (!sameDay || !sameAmount || !sameFlow) return false;
+        final txWords = extractWords(tx.narration);
+        if (currentWords.isEmpty || txWords.isEmpty) return true;
+        return currentWords.any(txWords.contains);
       }).firstOrNull;
       if (dup != null && mounted) {
         final proceed = await showDialog<bool>(
