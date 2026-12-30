@@ -35,13 +35,13 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        extractSharedImagesFromIntent(intent)?.let { paths ->
-            if (paths.isNotEmpty()) {
-                pendingSharedPaths = paths
+        val sharedPaths = extractSharedImagesFromIntent(intent)
+        if (!sharedPaths.isNullOrEmpty()) {
+            pendingSharedPaths = sharedPaths
+        } else {
+            extractSharedTextFromIntent(intent)?.let { text ->
+                pendingSharedText = text
             }
-        }
-        extractSharedTextFromIntent(intent)?.let { text ->
-            pendingSharedText = text
         }
     }
 
@@ -260,6 +260,14 @@ class MainActivity : FlutterFragmentActivity() {
                 if (list != null) uris.addAll(list)
             }
             else -> return null
+        }
+
+        if (uris.isEmpty()) {
+            intent.clipData?.let { clip ->
+                for (i in 0 until clip.itemCount) {
+                    clip.getItemAt(i).uri?.let { uris.add(it) }
+                }
+            }
         }
 
         if (uris.isEmpty()) return null
