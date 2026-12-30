@@ -65,7 +65,8 @@ class DailyFinanceApp extends StatelessWidget {
               onSurface: Color(0xFF0F172A),
               surfaceContainerHighest: Color(0xFFF3EEFF),
             ),
-            appBarTheme: const AppBarTheme(
+            appBarTheme: AppBarTheme(
+              systemOverlayStyle: overlayStyle,
               centerTitle: false,
               elevation: 0,
               scrolledUnderElevation: 0,
@@ -146,7 +147,8 @@ class DailyFinanceApp extends StatelessWidget {
               onSurface: Color(0xFFF8FAFC),
               surfaceContainerHighest: Color(0xFF1E254D),
             ),
-            appBarTheme: const AppBarTheme(
+            appBarTheme: AppBarTheme(
+              systemOverlayStyle: overlayStyle,
               centerTitle: false,
               elevation: 0,
               scrolledUnderElevation: 0,
