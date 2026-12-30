@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'screens/main_shell_screen.dart';
 import 'services/google_auth_service.dart';
 import 'services/quick_actions_service.dart';
@@ -31,7 +32,15 @@ class DailyFinanceApp extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: StorageService.instance.isDarkModeNotifier,
       builder: (context, isDark, child) {
-        return MaterialApp(
+        final overlayStyle = (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        );
+        SystemChrome.setSystemUIOverlayStyle(overlayStyle);
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlayStyle,
+          child: MaterialApp(
           navigatorKey: QuickActionsService.instance.navigatorKey,
           navigatorObservers: [QuickNavController.instance.observer],
           title: 'DhanPusthak',
@@ -242,6 +251,7 @@ class DailyFinanceApp extends StatelessWidget {
             );
           },
           home: const MainShellScreen(),
+          ),
         );
       },
     );
