@@ -48,20 +48,20 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractSharedImagesFromIntent(intent)?.let { paths ->
-            if (paths.isNotEmpty()) {
-                if (shareEventSink != null) {
-                    mainHandler.post { shareEventSink?.success(paths) }
-                } else {
-                    pendingSharedPaths = paths
-                }
-            }
-        }
-        extractSharedTextFromIntent(intent)?.let { text ->
+        val sharedPaths = extractSharedImagesFromIntent(intent)
+        if (!sharedPaths.isNullOrEmpty()) {
             if (shareEventSink != null) {
-                mainHandler.post { shareEventSink?.success(mapOf("type" to "text", "text" to text)) }
+                mainHandler.post { shareEventSink?.success(sharedPaths) }
             } else {
-                pendingSharedText = text
+                pendingSharedPaths = sharedPaths
+            }
+        } else {
+            extractSharedTextFromIntent(intent)?.let { text ->
+                if (shareEventSink != null) {
+                    mainHandler.post { shareEventSink?.success(mapOf("type" to "text", "text" to text)) }
+                } else {
+                    pendingSharedText = text
+                }
             }
         }
     }
