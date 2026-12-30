@@ -240,6 +240,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     final txs = QuickNavController.instance.pendingEditTransactions.value;
     if (txs == null || txs.isEmpty || !mounted) return;
     QuickNavController.instance.pendingEditTransactions.value = null;
+    QuickNavController.instance.navigateTo('Entry');
 
     if (txs.length == 1) {
       _loadTransactionForEditing(txs[0]);
