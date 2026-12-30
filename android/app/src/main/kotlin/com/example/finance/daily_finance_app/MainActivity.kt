@@ -239,7 +239,7 @@ class MainActivity : FlutterFragmentActivity() {
         if (intent == null) return null
         val action = intent.action ?: return null
         val type = intent.type ?: ""
-        if (!type.startsWith("image/")) return null
+        if (!type.startsWith("image/") && type != "*/*" && type.isNotEmpty()) return null
 
         val uris = mutableListOf<Uri>()
         when (action) {
@@ -274,7 +274,7 @@ class MainActivity : FlutterFragmentActivity() {
         if (intent == null) return null
         if (intent.action != Intent.ACTION_SEND) return null
         val type = intent.type ?: ""
-        if (!type.startsWith("text/")) return null
+        if (!type.startsWith("text/") && type != "*/*" && type.isNotEmpty()) return null
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
         if (!text.isNullOrEmpty()) return text
         val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
