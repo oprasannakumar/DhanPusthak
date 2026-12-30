@@ -6043,12 +6043,19 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
 
   Future<void> _openBulkEditAllInForm() async {
     final isMultiEdit = _multiEditTransactions.length > 1;
-    final count = isMultiEdit ? _multiEditTransactions.length : _draftTransactions.length;
+    final isBatchDraft = !isMultiEdit && _draftTransactions.length > 1;
+    final savedDrafts = _storage.formDraftsNotifier.value;
+    final isSavedDraftNav = !isMultiEdit && !isBatchDraft && savedDrafts.length > 1;
+    final count = isMultiEdit
+        ? _multiEditTransactions.length
+        : (isBatchDraft ? _draftTransactions.length : savedDrafts.length);
     if (count <= 1) return;
 
     final hasMultiModes = isMultiEdit
         ? _multiEditTransactions.any(transactionHasMultiplePaymentModes)
-        : _draftTransactions.any((d) => d.charges > 0);
+        : (isBatchDraft
+            ? _draftTransactions.any((d) => d.charges > 0)
+            : savedDrafts.any((d) => d.breakdowns.length > 1));
     final values = await BulkEditTransactionsDialog.show(
       context,
       itemCount: count,
@@ -6068,6 +6075,29 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         _multiEditTransactions[_currentMultiEditIndex],
         showSnackbar: false,
       );
+    } else if (isSavedDraftNav) {
+      for (final d in savedDrafts) {
+        final updatedBreakdowns = d.breakdowns.map((b) {
+          if (d.breakdowns.length > 1) return b;
+          return PaymentBreakdown(
+            paymentType: values.paymentType ?? b.paymentType,
+            account: values.account ?? b.account,
+            amount: b.amount,
+          );
+        }).toList();
+        final updated = d.copyWith(
+          flow: values.flow ?? d.flow,
+          purpose: values.purpose ?? d.purpose,
+          spentFor: values.spentFor ?? d.spentFor,
+          breakdowns: updatedBreakdowns,
+        );
+        await _storage.upsertFormDraft(updated);
+        if (d.id == _activeFormDraftId && mounted) {
+          setState(() {
+            _flow = updated.flow;
+          });
+        }
+      }
     } else {
       for (int i = 0; i < _draftTransactions.length; i++) {
         final d = _draftTransactions[i];
@@ -7942,7 +7972,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                             color: textPrimary,
                                           ),
                                         ),
-                                        if (isMultiEdit || isBatchDraft)
+                                        if (isMultiEdit || isBatchDraft || isSavedDraftNav)
                                           InkWell(
                                             borderRadius: BorderRadius.circular(10),
                                             onTap: _openBulkEditAllInForm,
