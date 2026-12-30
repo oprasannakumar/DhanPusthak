@@ -7549,14 +7549,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   final isPersonal = recipient.isPersonal;
 
                                   final rowWidget = SizedBox(
-                                    height: 46,
+                                    height: 48,
                                     child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
                                         Expanded(
                                           flex: 7,
                                           child: isPersonal
                                               ? Container(
-                                                  height: 46,
+                                                  height: 48,
                                                   padding: const EdgeInsets.symmetric(horizontal: 10),
                                                   decoration: BoxDecoration(
                                                     gradient: LinearGradient(
