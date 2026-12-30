@@ -175,6 +175,7 @@ class _JarLinkSectionState extends State<JarLinkSection> {
                         itemBuilder: (_, idx) {
                           final alloc = working[idx];
                           return SwipeToDeleteWrapper(
+                            allowSwipeDelete: true,
                             key: ValueKey('dlg_jar_${idx}_${alloc.jarId}'),
                             borderRadius: BorderRadius.circular(12),
                             margin: const EdgeInsets.only(bottom: 8),

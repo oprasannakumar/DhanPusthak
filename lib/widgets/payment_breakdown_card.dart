@@ -322,6 +322,7 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
         : (isCash ? const Color(0xFF3730A3) : const Color(0xFF1E293B));
 
     return SwipeToDeleteWrapper(
+      allowSwipeDelete: true,
       key: ValueKey(widget.breakdown.id),
       enabled: !widget.isOnlyMode,
       borderRadius: BorderRadius.circular(12),

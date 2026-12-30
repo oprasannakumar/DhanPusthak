@@ -5348,6 +5348,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                           );
 
                           return SwipeToDeleteWrapper(
+                  allowSwipeDelete: true,
                             key: ValueKey('recurring_${r.id}'),
                             borderRadius: BorderRadius.circular(12),
                             margin: const EdgeInsets.symmetric(vertical: 4),
@@ -7683,6 +7684,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   );
 
                                   return SwipeToDeleteWrapper(
+                  allowSwipeDelete: true,
                                     key: ValueKey('split_dismiss_${recipient.id}'),
                                     borderRadius: BorderRadius.circular(12),
                                     margin: const EdgeInsets.symmetric(vertical: 3),
@@ -8859,6 +8861,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                 final idx = entry.key;
                 final alloc = entry.value;
                 return SwipeToDeleteWrapper(
+                  allowSwipeDelete: true,
                   key: ValueKey('jar_row_${idx}_${alloc.jarId}'),
                   borderRadius: BorderRadius.circular(14),
                   margin: const EdgeInsets.only(bottom: 8),
