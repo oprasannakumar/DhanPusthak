@@ -897,6 +897,16 @@ void showProfileAccountSheet(
                           label: const Text('Privacy Policy', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                         ),
                       ),
+                      Center(
+                        child: Text(
+                          'DhanPusthak v2.1.238',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade500,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
                     ],
                   );
                 },

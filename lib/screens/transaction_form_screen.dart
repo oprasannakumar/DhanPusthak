@@ -8367,21 +8367,26 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                         color: Colors.transparent,
                                         child: InkWell(
                                           borderRadius: BorderRadius.circular(14),
-                                          onTap: _repeatLastTransaction,
+                                          onTap: _showSaveAsTemplateDialog,
                                           child: Row(
                                             mainAxisAlignment: MainAxisAlignment.center,
                                             children: [
-                                              RepeatThemeEmoji(
-                                                size: 17,
-                                                color: colors.secondaryGradStart,
+                                              Text(
+                                                _editingTemplateId != null ? '💾' : '⭐',
+                                                style: const TextStyle(fontSize: 15),
                                               ),
                                               const SizedBox(width: 6),
-                                              Text(
-                                                'Repeat',
-                                                style: TextStyle(
-                                                  fontSize: 13.5,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: textPrimary,
+                                              Flexible(
+                                                child: Text(
+                                                  _editingTemplateId != null
+                                                      ? 'Update Template'
+                                                      : 'Save Template',
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: textPrimary,
+                                                  ),
                                                 ),
                                               ),
                                             ],
@@ -8392,6 +8397,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   ),
                                 ],
                               ),
+                              if (false) ...[
                               const SizedBox(height: 6),
                               Container(
                                 height: 34,
@@ -8435,6 +8441,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                   ),
                                 ),
                               ),
+                              ],
                             ],
                           ),
                         ),

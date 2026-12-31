@@ -119,7 +119,7 @@ void main() {
     // Verify form is NOT in template edit mode!
     expect(find.text('Editing Template: Groceries'), findsNothing);
     expect(find.text('Update Template'), findsNothing);
-    expect(find.text('Save as Template'), findsOneWidget);
+    expect(find.text('Save Template'), findsOneWidget);
 
     // Form fields are populated with template data
     expect(find.text('Supermarket shopping'), findsOneWidget);
