@@ -31,7 +31,7 @@ class DueNotificationsBellButton extends StatefulWidget {
   State<DueNotificationsBellButton> createState() => _DueNotificationsBellButtonState();
 }
 
-class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton> {
+class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton> with WidgetsBindingObserver {
   final StorageService _storage = StorageService.instance;
   LiveAccountBalanceSummary? _liveSummary;
   List<RecurringTransaction> _recurrings = [];
@@ -44,6 +44,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadData();
     _storage.transactionsNotifier.addListener(_loadData);
     _storage.balanceConfigNotifier.addListener(_loadData);
@@ -53,7 +54,15 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadData();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _storage.transactionsNotifier.removeListener(_loadData);
     _storage.balanceConfigNotifier.removeListener(_loadData);
     _storage.emiPlansNotifier.removeListener(_loadData);
@@ -162,6 +171,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
   }
 
   Future<void> _openSheet() async {
+    _loadData();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final now = DateTime.now();
     final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59);
