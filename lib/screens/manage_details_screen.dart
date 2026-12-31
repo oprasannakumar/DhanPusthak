@@ -51,6 +51,8 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
 
   // Categories: Bank Accounts is common for UPI, Debit cards, and Net banking
   final List<String> _categories = [
+    'Templates',
+    'A/c Mappings',
     'Purpose',
     'Spent For',
     'Bank Accounts', // Common for UPI, Debit & Net
@@ -58,8 +60,6 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
     'UPI Apps',
     'Wallets',
     'Rewards',
-    'Templates',
-    'A/c Mappings',
     'Purpose Mappings',
   ];
 
@@ -593,6 +593,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
         final t = _templates[index];
 
         return SwipeToDeleteWrapper(
+          allowSwipeDelete: true,
           key: ValueKey('template_box_${t.id}'),
           borderRadius: BorderRadius.circular(16),
           margin: const EdgeInsets.symmetric(vertical: 4),
@@ -718,6 +719,7 @@ class _ManageDetailsScreenState extends State<ManageDetailsScreen> with SingleTi
         );
 
         return SwipeToDeleteWrapper(
+          allowSwipeDelete: true,
           key: ValueKey('recurring_box_${r.id}'),
           borderRadius: BorderRadius.circular(16),
           margin: const EdgeInsets.symmetric(vertical: 4),
