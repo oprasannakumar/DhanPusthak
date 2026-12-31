@@ -1730,7 +1730,7 @@ class GoogleSheetsService {
   /// Returns transactions parsed directly from the "Monthly Transaction" sheet.
   Future<List<FinanceTransaction>> fetchMonthlyTransactions({bool forceRefresh = false}) async {
     if (forceRefresh || cachedMonthlyTransactions == null) {
-      await fetchTransactions(forceRefresh: forceRefresh);
+      await fetchTransactions(forceRefresh: true);
     }
     return List<FinanceTransaction>.from(cachedMonthlyTransactions ?? []);
   }

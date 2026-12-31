@@ -219,7 +219,7 @@ class TransactionHistoryScreenState extends State<TransactionHistoryScreen>
     }
     try {
       final list = await _storage.getTransactions(forceRefresh: effectiveForceRefresh);
-      final monthlyList = await _storage.getMonthlyTransactions(forceRefresh: false);
+      final monthlyList = await _storage.getMonthlyTransactions(forceRefresh: effectiveForceRefresh);
       if (mounted) {
         setState(() {
           _transactions = list;
