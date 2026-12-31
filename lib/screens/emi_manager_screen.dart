@@ -790,6 +790,7 @@ class _EmiManagerScreenState extends State<EmiManagerScreen> with SingleTickerPr
         itemBuilder: (_, idx) {
           final r = _recurrings[idx];
           return SwipeToDeleteWrapper(
+            allowSwipeDelete: true,
             key: ValueKey('rec_${r.id}'),
             borderRadius: BorderRadius.circular(16),
             rightLabel: 'EDIT',
