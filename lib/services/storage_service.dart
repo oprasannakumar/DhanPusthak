@@ -880,7 +880,11 @@ class StorageService {
         final merged = await _mergeWithPendingLocal(prefs, remoteMonthly);
         return merged.where((tx) {
           final isTransfer = tx.isSelfTransfer || tx.flow.toLowerCase().contains('transfer');
-          return !isTransfer;
+          if (isTransfer) return false;
+          if (tx.splitRecipients != null && tx.splitRecipients!.isNotEmpty) {
+            return tx.splitRecipients!.any((r) => r.isPersonal && r.amount > 0);
+          }
+          return true;
         }).toList();
       }
     } catch (e) {
@@ -889,7 +893,11 @@ class StorageService {
     final all = await getTransactions(forceRefresh: false);
     return all.where((tx) {
       final isTransfer = tx.isSelfTransfer || tx.flow.toLowerCase().contains('transfer');
-      return !isTransfer;
+      if (isTransfer) return false;
+      if (tx.splitRecipients != null && tx.splitRecipients!.isNotEmpty) {
+        return tx.splitRecipients!.any((r) => r.isPersonal && r.amount > 0);
+      }
+      return true;
     }).toList();
   }
 
