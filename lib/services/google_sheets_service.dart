@@ -633,8 +633,10 @@ class GoogleSheetsService {
         )
       ];
     } else {
+      final parsedTxType = PaymentBreakdown.parseTypeAndApp(transactionType);
       breakdowns.add(PaymentBreakdown(
-        paymentType: transactionType.isNotEmpty ? transactionType : (flow == 'Withdraw' ? 'UPI' : 'Account'),
+        paymentType: parsedTxType.type ?? (flow == 'Withdraw' ? 'UPI' : 'Account'),
+        upiApp: parsedTxType.upiApp,
         account: fromTo,
         amount: totalAmount,
       ));
