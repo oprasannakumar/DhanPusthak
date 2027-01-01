@@ -2012,10 +2012,15 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Next 30 Days Obligations',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              const Expanded(
+                child: Text(
+                  'Next 30 Days Obligations',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '-₹${IndianCurrency.format(totalDebits)}',
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
