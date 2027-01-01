@@ -66,6 +66,9 @@ class PaymentBreakdown {
     if (upper == 'REWARD' || upper == 'REWARDS') {
       return 'Rewards';
     }
+    if (upper == 'NET' || upper == 'BANK' || upper == 'BANK ACCOUNT') {
+      return 'Bank Account';
+    }
     return trimmed;
   }
 

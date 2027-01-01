@@ -452,7 +452,7 @@ class StorageService {
   List<String> getAccountsForType(String paymentType, Map<String, List<String>> categories) {
     List<String> baseList;
     final ptLower = paymentType.toLowerCase();
-    if (ptLower.contains('upi') || ptLower.contains('debit') || ptLower.contains('net')) {
+    if (ptLower.contains('upi') || ptLower.contains('debit') || ptLower.contains('net') || ptLower.contains('bank')) {
       baseList = List<String>.from(categories['Bank Accounts'] ?? defaultCategoryAccounts['Bank Accounts']!);
     } else if (ptLower.contains('credit')) {
       baseList = List<String>.from(categories['Credit Cards'] ?? defaultCategoryAccounts['Credit Cards']!);
@@ -2423,8 +2423,12 @@ class StorageService {
   Future<void> upsertFormDraft(SavedFormDraft draft) async {
     if (!draft.hasMeaningfulContent) return;
     final current = List<SavedFormDraft>.from(await getFormDrafts());
-    current.removeWhere((d) => d.id == draft.id);
-    current.insert(0, draft);
+    final existingIdx = current.indexWhere((d) => d.id == draft.id);
+    if (existingIdx >= 0) {
+      current[existingIdx] = draft;
+    } else {
+      current.insert(0, draft);
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _keyFormDrafts,

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'screens/main_shell_screen.dart';
+import 'services/finance_ai_service.dart';
 import 'services/google_auth_service.dart';
 import 'services/quick_actions_service.dart';
 import 'services/quick_nav_controller.dart';
@@ -11,7 +12,22 @@ import 'services/shared_media_service.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme_colors.dart';
 import 'widgets/app_lock_gate.dart';
+import 'widgets/finance_ai_chat_sheet.dart';
 import 'widgets/quick_switch_overlay.dart';
+
+@pragma('vm:entry-point')
+Future<void> aiVoiceMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('com.dhanpusthak.finance/ai_voice');
+  channel.setMethodCallHandler((call) async {
+    if (call.method == 'ask') {
+      final query = call.arguments?.toString() ?? '';
+      final resp = await FinanceAiService.instance.ask(query);
+      return resp.answer;
+    }
+    return null;
+  });
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -245,7 +261,12 @@ class DailyFinanceApp extends StatelessWidget {
                   },
                   child: _DhanPusthakLaunchOverlay(
                     child: AppLockGate(
-                      child: QuickSwitchOverlay(child: child ?? const SizedBox.shrink()),
+                      child: Stack(
+                        children: [
+                          QuickSwitchOverlay(child: child ?? const SizedBox.shrink()),
+                          const AiAssistantFloatingButton(),
+                        ],
+                      ),
                     ),
                   ),
                 ),

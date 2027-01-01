@@ -23,6 +23,21 @@
             android:textColor="#3730A3" />
 
         <TextView
+            android:id="@+id/widget_ai_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ask AI"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/white"
+            android:background="#0EA5E9"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:layout_marginEnd="6dp" />
+
+        <TextView
             android:id="@+id/widget_add_btn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

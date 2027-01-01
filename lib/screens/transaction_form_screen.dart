@@ -6111,6 +6111,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         if (d.id == _activeFormDraftId && mounted) {
           setState(() {
             _flow = updated.flow;
+            _selectedPurpose = updated.purpose;
+            _selectedSpentFor = updated.spentFor;
           });
         }
       }
@@ -8055,6 +8057,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                       await _saveCurrentFormAsDraftNow();
                                                       final target = savedDrafts[activeIdx - 1];
                                                       await _loadSavedDraftIntoForm(target);
+                                                      if (mounted) setState(() {});
                                                     }
                                                   }
                                                 : null,
@@ -8205,6 +8208,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                                       await _saveCurrentFormAsDraftNow();
                                                       final target = savedDrafts[activeIdx + 1];
                                                       await _loadSavedDraftIntoForm(target);
+                                                      if (mounted) setState(() {});
                                                     }
                                                   }
                                                 : null,

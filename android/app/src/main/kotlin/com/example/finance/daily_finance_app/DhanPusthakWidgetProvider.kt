@@ -48,6 +48,17 @@ class DhanPusthakWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_add_btn, pendingIntent)
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
+            val aiIntent = Intent(context, AiVoiceOverlayActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val aiPendingIntent = PendingIntent.getActivity(
+                context,
+                1,
+                aiIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_ai_btn, aiPendingIntent)
+
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
     }

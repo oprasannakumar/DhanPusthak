@@ -1902,6 +1902,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
       String subtitle,
       double amount,
       Color color,
+      bool isCredit,
     })>[];
 
     for (final bill in h.dueBills) {
@@ -1914,6 +1915,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
               : (bill.isDueToday ? 'Due Today' : 'Due in ${bill.daysUntilDue}d'),
           amount: bill.remainingDue,
           color: const Color(0xFFEF4444),
+          isCredit: false,
         ));
       }
     }
@@ -1934,6 +1936,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
               : (days <= 0 ? 'Unbilled · Bills Today' : 'Unbilled · Bills in ${days}d'),
           amount: unbilled,
           color: const Color(0xFF4338CA),
+          isCredit: false,
         ));
       }
     }
@@ -1956,6 +1959,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
           subtitle: '${plan.account} · ${days <= 0 ? 'Due Today' : 'in ${days}d'}',
           amount: nextInst.totalDueWithTax,
           color: const Color(0xFF4F46E5),
+          isCredit: false,
         ));
       }
     }
@@ -1964,19 +1968,22 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
       if (rec.isPaused) continue;
       if (!rec.nextDueDate.isAfter(horizon)) {
         final days = rec.nextDueDate.difference(today).inDays;
+        final isCredit = rec.flow == 'Deposit';
         items.add((
           date: rec.nextDueDate,
           title: rec.narration.trim().isNotEmpty ? rec.narration.trim() : rec.purpose,
           subtitle: 'Recurring (${rec.frequency}) · ${days <= 0 ? 'Due Today' : 'in ${days}d'}',
           amount: rec.totalAmount,
-          color: const Color(0xFFF59E0B),
+          color: isCredit ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+          isCredit: isCredit,
         ));
       }
     }
 
     items.sort((a, b) => a.date.compareTo(b.date));
-    final totalObligations = items.fold(0.0, (s, it) => s + it.amount);
-    final buffer = h.totalLiquidAssets - totalObligations;
+    final totalCredits = items.where((it) => it.isCredit).fold(0.0, (s, it) => s + it.amount);
+    final totalDebits = items.where((it) => !it.isCredit).fold(0.0, (s, it) => s + it.amount);
+    final estimatedBalance = h.totalLiquidAssets + totalCredits - totalDebits;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1996,18 +2003,29 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
               Text(
-                '₹${IndianCurrency.format(totalObligations)}',
+                '-₹${IndianCurrency.format(totalDebits)}',
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
+          if (totalCredits > 0)
+            Text(
+              'Total credits (next 30 days): +₹${IndianCurrency.format(totalCredits)}',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF10B981)),
+            ),
           Text(
-            'After paying all due items: ${buffer >= 0 ? '₹${IndianCurrency.format(buffer)} left' : '-₹${IndianCurrency.format(buffer.abs())} shortfall'}',
+            'Total debits (next 30 days): -₹${IndianCurrency.format(totalDebits)}',
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFEF4444)),
+          ),
+          Text(
+            estimatedBalance >= 0
+                ? 'Estimated balance after dues: ₹${IndianCurrency.format(estimatedBalance)}'
+                : 'Estimated balance after dues: -₹${IndianCurrency.format(estimatedBalance.abs())} (shortfall)',
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: buffer >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+              fontWeight: FontWeight.w700,
+              color: estimatedBalance >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
             ),
           ),
           const SizedBox(height: 10),
@@ -2046,7 +2064,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                       ),
                     ),
                     Text(
-                      '₹${IndianCurrency.format(it.amount)}',
+                      '${it.isCredit ? '+' : '-'}₹${IndianCurrency.format(it.amount)}',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: it.color),
                     ),
                   ],
