@@ -37,7 +37,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Direct Form'));
+    await tester.tap(find.text('Transaction'));
     await tester.pumpAndSettle();
 
     // Open Quick-Switch -> Masters -> Templates
@@ -101,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Direct Form'));
+    await tester.tap(find.text('Transaction'));
     await tester.pumpAndSettle();
 
     // Open Quick-Switch -> Masters -> Templates
@@ -149,11 +149,9 @@ void main() {
 
     final storage = StorageService.instance;
 
-    await tester.pumpWidget(const DailyFinanceApp());
+    await tester.pumpWidget(DailyFinanceApp(key: UniqueKey()));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Direct Form'));
+    QuickNavController.instance.navigateTo('Entry');
     await tester.pumpAndSettle();
 
     // Switch to Recurrence mode by tapping ⌛ sand timer
@@ -221,11 +219,9 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(const DailyFinanceApp());
+    await tester.pumpWidget(DailyFinanceApp(key: UniqueKey()));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Direct Form'));
+    QuickNavController.instance.navigateTo('Entry');
     await tester.pumpAndSettle();
 
     // Verify bell icon is NOT shown when there are no badges (dueCount == 0)
@@ -278,7 +274,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Direct Form'));
+    await tester.tap(find.text('Transaction'));
     await tester.pumpAndSettle();
 
     // 1. Open Quick-Switch -> Recurring

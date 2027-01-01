@@ -22,7 +22,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Direct Form'));
+    await tester.tap(find.text('Transaction'));
     await tester.pumpAndSettle();
 
     // Verify main screen loaded
@@ -93,7 +93,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Direct Form'));
+    await tester.tap(find.text('Transaction'));
     await tester.pumpAndSettle();
 
     // Verify Bell icon badge shows '1' since 1 recurrence is due today

@@ -31,11 +31,10 @@ void main() {
     // Tap '+' Speed-Dial FAB on Dashboard
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    expect(find.text('Direct Form'), findsOneWidget);
+    expect(find.text('Transaction'), findsOneWidget);
+    expect(find.text('Investment'), findsOneWidget);
     expect(find.text('Invoice'), findsOneWidget);
-    expect(find.text('Split Mode'), findsOneWidget);
-    expect(find.text('Self Transfer'), findsOneWidget);
-    expect(find.text('Recurring'), findsOneWidget);
+    expect(find.text('EMI'), findsOneWidget);
 
     // Dismiss scrim & open Hub via AppBar
     await tester.tap(find.byTooltip('Command Hub'));
