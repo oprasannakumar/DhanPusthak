@@ -167,7 +167,7 @@ class _BulkEditTransactionsDialogState extends State<BulkEditTransactionsDialog>
     'UPI',
     'Credit',
     'Debit Card',
-    'Net',
+    'Account',
     'Cash',
     'Wallets',
     'Rewards',

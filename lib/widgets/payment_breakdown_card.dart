@@ -38,11 +38,11 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
   final Map<int, TextEditingController> _denomControllers = {};
 
   static const List<String> paymentTypes = [
+    'Account',
     'Cash',
     'Charges',
     'Credit Card',
     'Debit Card',
-    'Net',
     'Rewards',
     'UPI',
     'Wallets',
@@ -91,6 +91,52 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
     if (mounted) {
       setState(() => _upiApps = apps);
     }
+  }
+
+  Future<String?> _showAccountTransferPickerDialog() async {
+    const methods = ['None', 'NEFT', 'IMPS', 'RTGS'];
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                tooltip: 'Back to Payment Types',
+                onPressed: () => Navigator.of(ctx).pop('__BACK__'),
+              ),
+              const Text('Select Transfer Mode', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: methods.map((m) {
+              final isSelected = (m == 'None' && (widget.breakdown.upiApp == null || widget.breakdown.upiApp!.isEmpty)) ||
+                  (widget.breakdown.upiApp?.toLowerCase() == m.toLowerCase());
+              return ListTile(
+                dense: true,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                selected: isSelected,
+                selectedTileColor: const Color(0xFF3730A3).withValues(alpha: 0.12),
+                title: Text(
+                  m,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                trailing: isSelected
+                    ? const Icon(Icons.check_rounded, color: Color(0xFF3730A3), size: 18)
+                    : null,
+                onTap: () => Navigator.of(ctx).pop(m),
+              );
+            }).toList(),
+          ),
+        );
+      },
+    );
   }
 
   Future<String?> _showUpiAppPickerDialog() async {
@@ -367,6 +413,21 @@ class _PaymentBreakdownCardState extends State<PaymentBreakdownCard> {
                           newType = 'UPI';
                         } else if (newType.startsWith('Credit Card (')) {
                           newType = 'Credit Card';
+                        } else if (newType.startsWith('Account (')) {
+                          newType = 'Account';
+                        }
+                        if (newType.toUpperCase() == 'ACCOUNT') {
+                          final picked = await _showAccountTransferPickerDialog();
+                          if (picked == null || picked == '__BACK__') {
+                            return;
+                          }
+                          if (!mounted) return;
+                          setState(() {
+                            widget.breakdown.paymentType = 'Account';
+                            widget.breakdown.upiApp = picked == 'None' ? null : picked;
+                          });
+                          widget.onChanged();
+                          return;
                         }
                         if (newType.toUpperCase() == 'UPI') {
                           final picked = await _showUpiAppPickerDialog();

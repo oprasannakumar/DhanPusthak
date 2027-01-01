@@ -47,6 +47,8 @@ class QuickNavController extends ChangeNotifier {
   QuickNavController._internal();
   static final QuickNavController instance = QuickNavController._internal();
 
+  final ValueNotifier<bool> openNewEmiSignal = ValueNotifier<bool>(false);
+
   /// Core screens cycled when flicking the bottom pill left or right.
   static const List<String> cycleOrder = [
     'Entry',

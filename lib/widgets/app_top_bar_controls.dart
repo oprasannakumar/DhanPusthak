@@ -899,7 +899,7 @@ void showProfileAccountSheet(
                       ),
                       Center(
                         child: Text(
-                          'DhanPusthak v2.2.1',
+                          'DhanPusthak v2.3.0',
                           style: TextStyle(
                             fontSize: 11,
                             color: Colors.grey.shade500,

@@ -452,7 +452,14 @@ class StorageService {
   List<String> getAccountsForType(String paymentType, Map<String, List<String>> categories) {
     List<String> baseList;
     final ptLower = paymentType.toLowerCase();
-    if (ptLower.contains('upi') || ptLower.contains('debit') || ptLower.contains('net') || ptLower.contains('bank')) {
+    if (ptLower.contains('upi') ||
+        ptLower.contains('debit') ||
+        ptLower.contains('net') ||
+        ptLower.contains('bank') ||
+        ptLower.contains('account') ||
+        ptLower.contains('neft') ||
+        ptLower.contains('imps') ||
+        ptLower.contains('rtgs')) {
       baseList = List<String>.from(categories['Bank Accounts'] ?? defaultCategoryAccounts['Bank Accounts']!);
     } else if (ptLower.contains('credit')) {
       baseList = List<String>.from(categories['Credit Cards'] ?? defaultCategoryAccounts['Credit Cards']!);

@@ -13,6 +13,7 @@ import 'services/storage_service.dart';
 import 'theme/app_theme_colors.dart';
 import 'widgets/app_lock_gate.dart';
 import 'widgets/finance_ai_chat_sheet.dart';
+import 'widgets/global_speed_dial_fab.dart';
 import 'widgets/quick_switch_overlay.dart';
 
 @pragma('vm:entry-point')
@@ -264,6 +265,7 @@ class DailyFinanceApp extends StatelessWidget {
                       child: Stack(
                         children: [
                           QuickSwitchOverlay(child: child ?? const SizedBox.shrink()),
+                          const GlobalSpeedDialFab(),
                           const AiAssistantFloatingButton(),
                         ],
                       ),

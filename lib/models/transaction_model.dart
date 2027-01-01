@@ -66,8 +66,15 @@ class PaymentBreakdown {
     if (upper == 'REWARD' || upper == 'REWARDS') {
       return 'Rewards';
     }
-    if (upper == 'NET' || upper == 'BANK' || upper == 'BANK ACCOUNT') {
-      return 'Bank Account';
+    if (upper == 'NET' ||
+        upper == 'BANK' ||
+        upper == 'BANK ACCOUNT' ||
+        upper == 'ACCOUNT' ||
+        upper == 'NEFT/IMPS' ||
+        upper == 'NEFT' ||
+        upper == 'IMPS' ||
+        upper == 'RTGS') {
+      return 'Account';
     }
     return trimmed;
   }
@@ -75,7 +82,9 @@ class PaymentBreakdown {
   String get formattedTypeWithApp {
     final t = normalizePaymentType(paymentType);
     final app = upiApp?.trim() ?? '';
-    if ((t.toUpperCase() == 'UPI' || t.toUpperCase().contains('CREDIT')) &&
+    if ((t.toUpperCase() == 'UPI' ||
+            t.toUpperCase().contains('CREDIT') ||
+            t.toUpperCase() == 'ACCOUNT') &&
         app.isNotEmpty) {
       return '$t ($app)';
     }
@@ -594,6 +603,8 @@ class RecurringTransaction {
   final bool isSplitMode;
   final bool isSelfTransfer;
   final bool isPaused;
+  final int? totalOccurrences;
+  final int completedOccurrences;
 
   RecurringTransaction({
     String? id,
@@ -613,6 +624,8 @@ class RecurringTransaction {
     this.isSplitMode = false,
     this.isSelfTransfer = false,
     this.isPaused = false,
+    this.totalOccurrences,
+    this.completedOccurrences = 0,
   }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toString();
 
   DateTime computeNextDate(DateTime fromDate) {
@@ -672,6 +685,8 @@ class RecurringTransaction {
     bool? isSplitMode,
     bool? isSelfTransfer,
     bool? isPaused,
+    int? totalOccurrences,
+    int? completedOccurrences,
   }) {
     return RecurringTransaction(
       id: id ?? this.id,
@@ -691,6 +706,8 @@ class RecurringTransaction {
       isSplitMode: isSplitMode ?? this.isSplitMode,
       isSelfTransfer: isSelfTransfer ?? this.isSelfTransfer,
       isPaused: isPaused ?? this.isPaused,
+      totalOccurrences: totalOccurrences ?? this.totalOccurrences,
+      completedOccurrences: completedOccurrences ?? this.completedOccurrences,
     );
   }
 
@@ -713,6 +730,8 @@ class RecurringTransaction {
       'isSplitMode': isSplitMode,
       'isSelfTransfer': isSelfTransfer,
       'isPaused': isPaused,
+      'totalOccurrences': totalOccurrences,
+      'completedOccurrences': completedOccurrences,
     };
   }
 
@@ -744,6 +763,8 @@ class RecurringTransaction {
       isSplitMode: json['isSplitMode'] as bool? ?? false,
       isSelfTransfer: json['isSelfTransfer'] as bool? ?? false,
       isPaused: json['isPaused'] as bool? ?? false,
+      totalOccurrences: json['totalOccurrences'] as int?,
+      completedOccurrences: json['completedOccurrences'] as int? ?? 0,
     );
   }
 }

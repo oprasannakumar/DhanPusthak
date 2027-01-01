@@ -57,10 +57,25 @@ class _EmiManagerScreenState extends State<EmiManagerScreen> with SingleTickerPr
     _loadRecurrings();
     _storage.emiPlansNotifier.addListener(_onPlansChanged);
     _storage.recurringNotifier.addListener(_loadRecurrings);
+    QuickNavController.instance.openNewEmiSignal.addListener(_handleNewEmiSignal);
+    if (QuickNavController.instance.openNewEmiSignal.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _handleNewEmiSignal());
+    }
+  }
+
+  void _handleNewEmiSignal() {
+    if (!QuickNavController.instance.openNewEmiSignal.value) return;
+    QuickNavController.instance.openNewEmiSignal.value = false;
+    if (!mounted) return;
+    if (_tabController.index != 0) {
+      _tabController.animateTo(0);
+    }
+    _openConversionSheet();
   }
 
   @override
   void dispose() {
+    QuickNavController.instance.openNewEmiSignal.removeListener(_handleNewEmiSignal);
     _tabController.dispose();
     _storage.emiPlansNotifier.removeListener(_onPlansChanged);
     _storage.recurringNotifier.removeListener(_loadRecurrings);

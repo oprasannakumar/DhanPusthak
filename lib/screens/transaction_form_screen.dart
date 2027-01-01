@@ -138,6 +138,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
   // Recurrence State
   bool _isRecurrenceMode = false;
   String _recurrenceFrequency = 'Month'; // Month, Quarterly, Half-Yearly, Yearly, Custom
+  final TextEditingController _recurrenceTenureController = TextEditingController();
+  final TextEditingController _recurrencePaidController = TextEditingController();
   int? _customMonths;
   int? _customDays;
   String? _editingRecurringId;
@@ -2449,6 +2451,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         _editingRecurringId = r.id;
         _executingRecurringId = null;
         _recurrenceFrequency = r.frequency;
+        _recurrenceTenureController.text = r.totalOccurrences?.toString() ?? '';
+        _recurrencePaidController.text = r.completedOccurrences > 0 ? r.completedOccurrences.toString() : '';
         _customMonths = r.customMonths;
         _customDays = r.customDays;
         _selectedDate = r.nextDueDate;
@@ -2462,7 +2466,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
 
       _referenceId = FinanceTransaction.generateReferenceId(_selectedDate);
       _referenceIdController.text = _referenceId;
-      _narrationController.text = r.narration;
+      final installmentTag = (!isEdit && r.totalOccurrences != null && r.totalOccurrences! > 0)
+          ? ' (${r.completedOccurrences + 1}/${r.totalOccurrences})'
+          : '';
+      _narrationController.text = (installmentTag.isNotEmpty && !r.narration.contains(installmentTag.trim()))
+          ? '${r.narration}$installmentTag'
+          : r.narration;
       _invoiceController.text = r.invoice;
       _flow = r.flow;
 
@@ -3933,6 +3942,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         }
       }
 
+      final parsedTenure = int.tryParse(_recurrenceTenureController.text.trim());
+      final parsedPaid = int.tryParse(_recurrencePaidController.text.trim()) ?? 0;
+      final isCompleted = parsedTenure != null && parsedTenure > 0 && parsedPaid >= parsedTenure;
       final recurringTx = RecurringTransaction(
         id: _editingRecurringId,
         narration: _narrationController.text.trim().isNotEmpty
@@ -3952,9 +3964,19 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         splitRecipients: recipientsToSave,
         isSplitMode: _isSplitModeEnabled,
         isSelfTransfer: _isSelfTransferMode,
+        totalOccurrences: parsedTenure,
+        completedOccurrences: parsedPaid,
+        isPaused: isCompleted,
       );
 
       await _storage.saveRecurringTransaction(recurringTx);
+      if (_activeFormDraftId != null) {
+        await _storage.deleteFormDraft(_activeFormDraftId!);
+        _activeFormDraftId = null;
+      }
+      if (isCompleted && mounted) {
+        await _promptDeleteCompletedRecurring(recurringTx);
+      }
 
       if (mounted) {
         TopIslandToast.showSnack(context, 
@@ -4111,8 +4133,19 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
         if (idx != -1) {
           final existing = recurrences[idx];
           final forwardedDate = existing.computeNextDate(existing.nextDueDate);
-          final updatedRecurrence = existing.copyWith(nextDueDate: forwardedDate);
+          final nextCompleted = existing.completedOccurrences + 1;
+          final shouldPause = existing.totalOccurrences != null &&
+              existing.totalOccurrences! > 0 &&
+              nextCompleted >= existing.totalOccurrences!;
+          final updatedRecurrence = existing.copyWith(
+            nextDueDate: forwardedDate,
+            completedOccurrences: nextCompleted,
+            isPaused: shouldPause ? true : existing.isPaused,
+          );
           await _storage.saveRecurringTransaction(updatedRecurrence);
+          if (shouldPause && mounted) {
+            await _promptDeleteCompletedRecurring(updatedRecurrence);
+          }
         }
         _executingRecurringId = null;
         await _loadRecurringTransactions();
@@ -6057,6 +6090,40 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     );
   }
 
+  Future<void> _promptDeleteCompletedRecurring(RecurringTransaction completed) async {
+    final label = completed.narration.trim().isNotEmpty ? completed.narration.trim() : completed.purpose;
+    final delete = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('EMI / Recurring Completed'),
+        content: Text(
+          'All ${completed.totalOccurrences} installments for "$label" are completed. Would you like to delete this recurring rule?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep (Paused)'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (delete == true) {
+      await _storage.deleteRecurringTransaction(completed.id);
+      if (mounted) {
+        TopIslandToast.show(
+          context,
+          message: 'Deleted completed recurring "$label"',
+          backgroundColor: const Color(0xFFEF4444),
+        );
+      }
+    }
+  }
+
   Future<void> _openBulkEditAllInForm() async {
     final isMultiEdit = _multiEditTransactions.length > 1;
     final isBatchDraft = !isMultiEdit && _draftTransactions.length > 1;
@@ -6600,22 +6667,59 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                     const SizedBox(height: 6),
                                     SizedBox(
                                       height: 44,
-                                      child: PopupSelectField(
-                                        key: ValueKey('freq_${_recurrenceFrequency}_${_customMonths}_$_customDays'),
-                                        label: 'Frequency',
-                                        placeholder: 'Select Frequency',
-                                        items: const ['Month', 'Quarterly', 'Half-Yearly', 'Yearly', 'Custom'],
-                                        selectedValue: _recurrenceFrequency == 'Custom' &&
-                                                (_customMonths != null || _customDays != null)
-                                            ? 'Custom (${_customMonths ?? 0} months, ${_customDays ?? 0} days)'
-                                            : _recurrenceFrequency,
-                                        onSelected: (val) {
-                                          final normalized = val.startsWith('Custom') ? 'Custom' : val;
-                                          setState(() => _recurrenceFrequency = normalized);
-                                          if (normalized == 'Custom') {
-                                            _showCustomRecurrenceDialog();
-                                          }
-                                        },
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            flex: 3,
+                                            child: PopupSelectField(
+                                              key: ValueKey('freq_${_recurrenceFrequency}_${_customMonths}_$_customDays'),
+                                              label: 'Frequency',
+                                              placeholder: 'Select Frequency',
+                                              items: const ['Month', 'Quarterly', 'Half-Yearly', 'Yearly', 'Custom'],
+                                              selectedValue: _recurrenceFrequency == 'Custom' &&
+                                                      (_customMonths != null || _customDays != null)
+                                                  ? 'Custom (${_customMonths ?? 0} months, ${_customDays ?? 0} days)'
+                                                  : _recurrenceFrequency,
+                                              onSelected: (val) {
+                                                final normalized = val.startsWith('Custom') ? 'Custom' : val;
+                                                setState(() => _recurrenceFrequency = normalized);
+                                                if (normalized == 'Custom') {
+                                                  _showCustomRecurrenceDialog();
+                                                }
+                                              },
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            flex: 2,
+                                            child: TextField(
+                                              controller: _recurrenceTenureController,
+                                              keyboardType: TextInputType.number,
+                                              decoration: InputDecoration(
+                                                labelText: 'Tenure',
+                                                hintText: 'EMIs',
+                                                isDense: true,
+                                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            flex: 2,
+                                            child: TextField(
+                                              controller: _recurrencePaidController,
+                                              keyboardType: TextInputType.number,
+                                              decoration: InputDecoration(
+                                                labelText: 'Paid',
+                                                hintText: '0',
+                                                isDense: true,
+                                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],

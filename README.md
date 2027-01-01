@@ -13,6 +13,24 @@ An intelligent, offline-first personal finance tracker, debt ledger, encrypted v
 
 ## 🆕 Latest Updates
 
+### Version 2.3.0
+
+- **DhanPusthak AI Assistant (Hybrid Local + Gemini + Grok)**:
+  - Ask natural-language questions about expenses, income, bank/wallet/jar balances, credit card limits & bill/due dates, cash denominations, denomination breakdown for cash-only spends, active EMIs, upcoming 30-day obligations, and borrower balances.
+  - **Voice Input & Natural Voice Replies**: Speak queries hands-free and hear spoken answers with automatic neural/network voice selection.
+  - **Telugu (`TE`) & English (`EN`) Support**: Toggle languages or auto-detect Telugu text/replies with spoken-number normalization.
+  - **Engine Switcher**: Switch seamlessly between **Local** (100% offline), **Gemini**, and **Grok** using your existing app API keys.
+- **1×1 Circular Home Screen AI Widget (`₹ AI`)**:
+  - Dedicated app-icon-sized home screen widget that launches a **Biometric/PIN-locked** floating Voice AI overlay without opening the full app.
+- **Global `+` Speed-Dial FAB & `New EMI` Sub-FAB**:
+  - Quick-access `+` Speed-Dial FAB across all screens (except Smart Entry, Vault, and Jars) with a new **New EMI** shortcut that opens the Credit Card EMI conversion sheet.
+- **Account (`NEFT / IMPS / RTGS`) Payment Type**:
+  - Replaced `Net` with `Account` in `Select Type`, with an inline `None / NEFT / IMPS / RTGS` transfer-mode picker while preserving compatibility with existing `Net` logs.
+- **Recurring EMI Tenure & Completion Prompt**:
+  - Added optional **Tenure** and **Paid** fields to Recurring rules, auto-appending `(X/Y)` to logged descriptions, showing `X/Y` progress in **Next 30 Days Obligations**, and prompting for one-click deletion when the final installment completes.
+- **Next 30 Days Obligations Breakdown**:
+  - Clearly separates **Credits (`+₹`, green)** from **Debits (`-₹`, red)** with `Total credits`, `Total debits`, and `Estimated balance after dues`.
+
 ### Version 2.1.192
 
 - **Drift SQLite local database**: Synced transactions are stored locally in `dhanpusthak.sqlite` for faster startup and reliable offline access.

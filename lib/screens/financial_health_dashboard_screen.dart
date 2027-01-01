@@ -341,7 +341,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
                     ),
                 ],
               ),
-        floatingActionButton: _buildDashboardSpeedDialFab(isDark),
+        floatingActionButton: null,
       ),
     );
   }
@@ -399,6 +399,17 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
             color: const Color(0xFF10B981),
             isDark: isDark,
             onTap: () => _launchFormFromFab(const EntryDraft(enableRecurring: true)),
+          ),
+          const SizedBox(height: 10),
+          _SpeedDialItem(
+            label: 'New EMI',
+            icon: Icons.credit_score_rounded,
+            color: const Color(0xFFF59E0B),
+            isDark: isDark,
+            onTap: () {
+              setState(() => _isFabExpanded = false);
+              QuickNavController.instance.navigateTo('EMIs');
+            },
           ),
           const SizedBox(height: 12),
         ],
@@ -1955,7 +1966,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
         final days = nextInst.billingDate.difference(today).inDays;
         items.add((
           date: nextInst.billingDate,
-          title: 'EMI #${nextInst.installmentNumber}: ${plan.title}',
+          title: 'EMI #${nextInst.installmentNumber}/${plan.tenureMonths}: ${plan.title}',
           subtitle: '${plan.account} · ${days <= 0 ? 'Due Today' : 'in ${days}d'}',
           amount: nextInst.totalDueWithTax,
           color: const Color(0xFF4F46E5),
@@ -1969,10 +1980,13 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
       if (!rec.nextDueDate.isAfter(horizon)) {
         final days = rec.nextDueDate.difference(today).inDays;
         final isCredit = rec.flow == 'Deposit';
+        final tenureTag = (rec.totalOccurrences != null && rec.totalOccurrences! > 0)
+            ? ' · ${rec.completedOccurrences + 1}/${rec.totalOccurrences}'
+            : '';
         items.add((
           date: rec.nextDueDate,
           title: rec.narration.trim().isNotEmpty ? rec.narration.trim() : rec.purpose,
-          subtitle: 'Recurring (${rec.frequency}) · ${days <= 0 ? 'Due Today' : 'in ${days}d'}',
+          subtitle: 'Recurring (${rec.frequency})$tenureTag · ${days <= 0 ? 'Due Today' : 'in ${days}d'}',
           amount: rec.totalAmount,
           color: isCredit ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
           isCredit: isCredit,
