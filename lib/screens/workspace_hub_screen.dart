@@ -130,6 +130,18 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                 ),
               ),
               const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 76,
+                child: _BentoToolCard(
+                  title: 'Financial Health',
+                  subtitle: 'Liquidity, net worth, trends & gauges',
+                  icon: Icons.analytics_rounded,
+                  gradientColors: const [Color(0xFF4F46E5), Color(0xFF3B82F6)],
+                  onTap: () => _open('Dashboard'),
+                ),
+              ),
+              const SizedBox(height: 12),
               GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -139,18 +151,18 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
                 childAspectRatio: 1.85,
                 children: [
                   _BentoToolCard(
-                    title: 'Financial Health',
-                    subtitle: 'Liquidity, trends & gauges',
-                    icon: Icons.analytics_rounded,
-                    gradientColors: const [Color(0xFF4F46E5), Color(0xFF3B82F6)],
-                    onTap: () => _open('Dashboard'),
-                  ),
-                  _BentoToolCard(
                     title: 'Balances & Limits',
                     subtitle: 'Banks, cards, cash',
                     icon: Icons.account_balance_wallet_rounded,
                     gradientColors: const [Color(0xFF2563EB), Color(0xFF06B6D4)],
                     onTap: () => _open('Balances'),
+                  ),
+                  _BentoToolCard(
+                    title: 'Investments',
+                    subtitle: 'FD, RD, MF & Stocks',
+                    icon: Icons.trending_up_rounded,
+                    gradientColors: const [Color(0xFF047857), Color(0xFF10B981)],
+                    onTap: () => _open('Investments'),
                   ),
                   _BentoToolCard(
                     title: 'History',

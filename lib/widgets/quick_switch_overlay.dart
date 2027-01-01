@@ -42,6 +42,7 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
     {'emoji': '✍️', 'label': 'Entry', 'color': Color(0xFF4F46E5)},
     {'emoji': '📜', 'label': 'History', 'color': Color(0xFF0EA5E9)},
     {'emoji': '💰', 'label': 'Balances', 'color': Color(0xFF10B981)},
+    {'emoji': '📈', 'label': 'Investments', 'color': Color(0xFF059669)},
     {'emoji': '📊', 'label': 'Dashboard', 'color': Color(0xFF4338CA)},
     {'emoji': '💳', 'label': 'EMIs', 'color': Color(0xFFF59E0B)},
     {'emoji': '🏺', 'label': 'Jars', 'color': Color(0xFF10B981)},
@@ -508,8 +509,24 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
                         const SizedBox(height: 6),
                         SizedBox(
                           height: 180,
-                          child: ListView.builder(
+                          child: ReorderableListView.builder(
+                            buildDefaultDragHandles: false,
                             itemCount: _orderedDockItems.length,
+                            onReorder: (oldIndex, newIndex) {
+                              final labels = _orderedDockItems
+                                  .map((e) => e['label'] as String)
+                                  .toList();
+                              if (newIndex > oldIndex) newIndex -= 1;
+                              final moved = labels.removeAt(oldIndex);
+                              labels.insert(newIndex, moved);
+                              setSheetState(() {
+                                _orderedLabels = labels;
+                              });
+                              setState(() {
+                                _orderedLabels = labels;
+                              });
+                              _saveCustomization();
+                            },
                             itemBuilder: (ctx, i) {
                               final item = _orderedDockItems[i];
                               final lbl = item['label'] as String;
@@ -544,7 +561,13 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
                                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary),
                                       ),
                                     ),
-                                    const SizedBox.shrink(),
+                                    ReorderableDragStartListener(
+                                      index: i,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                        child: Icon(Icons.drag_handle_rounded, size: 18, color: textSecondary),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               );
@@ -575,6 +598,7 @@ class _QuickSwitchOverlayState extends State<QuickSwitchOverlay> {
   static const Map<String, ({IconData icon, List<Color> gradient})> _hubIconMap = {
     'Dashboard': (icon: Icons.analytics_rounded, gradient: [Color(0xFF4F46E5), Color(0xFF3B82F6)]),
     'Balances': (icon: Icons.account_balance_wallet_rounded, gradient: [Color(0xFF2563EB), Color(0xFF06B6D4)]),
+    'Investments': (icon: Icons.trending_up_rounded, gradient: [Color(0xFF047857), Color(0xFF10B981)]),
     'History': (icon: Icons.receipt_long_rounded, gradient: [Color(0xFFEC4899), Color(0xFFF43F5E)]),
     'Borrowers': (icon: Icons.people_alt_rounded, gradient: [Color(0xFF3730A3), Color(0xFF6366F1)]),
     'Invoices': (icon: Icons.document_scanner_rounded, gradient: [Color(0xFFFF5C38), Color(0xFFEC4899)]),

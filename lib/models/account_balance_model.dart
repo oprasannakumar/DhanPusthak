@@ -142,6 +142,7 @@ class CreditCardDueBill {
 
 class AccountBalanceConfig {
   final Map<String, double> bankOpeningBalances;
+  final Map<String, double> bankMabTargets;
   final Map<String, CreditCardLimit> creditCardLimits;
   final Map<int, int> cashOpeningDenominations; // 500, 200, 100, 50, 20, 10, 5, 2, 1
   final Map<String, double> walletOpeningBalances;
@@ -151,6 +152,7 @@ class AccountBalanceConfig {
 
   AccountBalanceConfig({
     Map<String, double>? bankOpeningBalances,
+    Map<String, double>? bankMabTargets,
     Map<String, CreditCardLimit>? creditCardLimits,
     Map<int, int>? cashOpeningDenominations,
     Map<String, double>? walletOpeningBalances,
@@ -158,6 +160,7 @@ class AccountBalanceConfig {
     DateTime? setupDate,
     this.isConfigured = false,
   })  : bankOpeningBalances = bankOpeningBalances ?? {},
+        bankMabTargets = bankMabTargets ?? {},
         creditCardLimits = creditCardLimits ?? {},
         walletOpeningBalances = walletOpeningBalances ?? {},
         rewardOpeningBalances = rewardOpeningBalances ?? {},
@@ -188,6 +191,7 @@ class AccountBalanceConfig {
 
   Map<String, dynamic> toJson() => {
         'bankOpeningBalances': bankOpeningBalances,
+        'bankMabTargets': bankMabTargets,
         'creditCardLimits': creditCardLimits.map((k, v) => MapEntry(k, v.toJson())),
         'cashOpeningDenominations': cashOpeningDenominations.map((k, v) => MapEntry(k.toString(), v)),
         'walletOpeningBalances': walletOpeningBalances,
@@ -201,6 +205,12 @@ class AccountBalanceConfig {
     final Map<String, double> banks = {};
     rawBank.forEach((k, v) {
       banks[k] = (v as num).toDouble();
+    });
+
+    final rawMabTargets = json['bankMabTargets'] as Map<String, dynamic>? ?? {};
+    final Map<String, double> mabTargets = {};
+    rawMabTargets.forEach((k, v) {
+      mabTargets[k] = (v as num).toDouble();
     });
 
     final rawCC = json['creditCardLimits'] as Map<String, dynamic>? ?? {};
@@ -244,6 +254,7 @@ class AccountBalanceConfig {
 
     return AccountBalanceConfig(
       bankOpeningBalances: banks,
+      bankMabTargets: mabTargets,
       creditCardLimits: ccs,
       cashOpeningDenominations: cash,
       walletOpeningBalances: wallets,
@@ -255,6 +266,7 @@ class AccountBalanceConfig {
 
   AccountBalanceConfig copyWith({
     Map<String, double>? bankOpeningBalances,
+    Map<String, double>? bankMabTargets,
     Map<String, CreditCardLimit>? creditCardLimits,
     Map<int, int>? cashOpeningDenominations,
     Map<String, double>? walletOpeningBalances,
@@ -264,6 +276,7 @@ class AccountBalanceConfig {
   }) {
     return AccountBalanceConfig(
       bankOpeningBalances: bankOpeningBalances ?? Map<String, double>.from(this.bankOpeningBalances),
+      bankMabTargets: bankMabTargets ?? Map<String, double>.from(this.bankMabTargets),
       creditCardLimits: creditCardLimits ?? Map<String, CreditCardLimit>.from(this.creditCardLimits),
       cashOpeningDenominations: cashOpeningDenominations ?? Map<int, int>.from(this.cashOpeningDenominations),
       walletOpeningBalances: walletOpeningBalances ?? Map<String, double>.from(this.walletOpeningBalances),
@@ -367,6 +380,7 @@ class LiveCreditCardSummary {
 
 class LiveAccountBalanceSummary {
   final Map<String, double> bankBalances;
+  final Map<String, double> bankMonthlyAverageBalances;
   final Map<String, LiveCreditCardSummary> creditCardSummaries;
   final Map<int, int> cashDenominations;
   final double totalCashInHand;
@@ -378,6 +392,7 @@ class LiveAccountBalanceSummary {
 
   LiveAccountBalanceSummary({
     required this.bankBalances,
+    this.bankMonthlyAverageBalances = const {},
     required this.creditCardSummaries,
     required this.cashDenominations,
     required this.totalCashInHand,
@@ -389,6 +404,35 @@ class LiveAccountBalanceSummary {
 
   int get totalDueBillsCount => dueBills.length;
   double get totalBankBalance => bankBalances.values.fold(0.0, (sum, b) => sum + b);
+
+  /// Returns the daily closing balance needed over the remaining days of the
+  /// current month (after [referenceDate]) to achieve [targetMab], or `null`
+  /// if [targetMab] <= 0 or no days remain in the month.
+  static double? requiredRemainingDailyBalanceForMab({
+    required double currentMab,
+    required double targetMab,
+    DateTime? referenceDate,
+    DateTime? setupDate,
+  }) {
+    if (targetMab <= 0) return null;
+    final now = referenceDate ?? DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final daysInMonth = DateTime(today.year, today.month + 1, 0).day;
+    final remainingDays = daysInMonth - today.day;
+    if (remainingDays <= 0) return null;
+
+    final monthStart = DateTime(today.year, today.month, 1);
+    final setupDay = setupDate != null
+        ? DateTime(setupDate.year, setupDate.month, setupDate.day)
+        : monthStart;
+    final startDay = (setupDay.isAfter(monthStart) && !setupDay.isAfter(today))
+        ? setupDay.day
+        : 1;
+    final elapsedDays = today.day - startDay + 1;
+    final totalTrackedDays = daysInMonth - startDay + 1;
+    final neededSum = (targetMab * totalTrackedDays) - (currentMab * elapsedDays);
+    return (neededSum / remainingDays).clamp(0.0, double.infinity);
+  }
   double get totalCashBalance => totalCashInHand;
   double get totalWalletBalance => walletBalances.values.fold(0.0, (sum, b) => sum + b);
   double get totalRewardBalance => rewardBalances.values.fold(0.0, (sum, b) => sum + b);
@@ -498,11 +542,22 @@ class LiveAccountBalanceSummary {
       });
 
     final setupStartOfDay = DateTime(config.setupDate.year, config.setupDate.month, config.setupDate.day);
+    final monthStart = DateTime(today.year, today.month, 1);
+    final effectiveMabStart = (setupStartOfDay.isAfter(monthStart) && !setupStartOfDay.isAfter(today))
+        ? setupStartOfDay
+        : (setupStartOfDay.isAfter(today) ? today : monthStart);
+    bool capturedMonthStart = false;
+    Map<String, double> bankStartOfMonthBalances = Map<String, double>.from(currentBankBalances);
+    final Map<String, Map<int, double>> bankMonthDayEndBalances = {};
 
     final Map<String, List<MapEntry<DateTime, double>>> ccSpendEntries = {};
 
     for (final tx in chronologicalTx) {
       final txDay = DateTime(tx.date.year, tx.date.month, tx.date.day);
+      if (!capturedMonthStart && !txDay.isBefore(effectiveMabStart)) {
+        bankStartOfMonthBalances = Map<String, double>.from(currentBankBalances);
+        capturedMonthStart = true;
+      }
       if (tx.flow == 'Withdraw') {
         for (final b in tx.breakdowns) {
           final acc = b.effectiveAccount;
@@ -630,7 +685,15 @@ class LiveAccountBalanceSummary {
 
       if (accountsTouched.isNotEmpty) {
         runningMap[tx.id] = Map<String, double>.from(accountsTouched);
+        if (!txDay.isBefore(effectiveMabStart) && !txDay.isAfter(today)) {
+          accountsTouched.forEach((acc, bal) {
+            bankMonthDayEndBalances.putIfAbsent(acc, () => <int, double>{})[txDay.day] = bal;
+          });
+        }
       }
+    }
+    if (!capturedMonthStart) {
+      bankStartOfMonthBalances = Map<String, double>.from(currentBankBalances);
     }
 
     // ==========================================
@@ -938,8 +1001,26 @@ class LiveAccountBalanceSummary {
             currentBankBalances.entries.where((e) => activeBankKeys.contains(e.key)),
           );
 
+    final Map<String, double> bankMonthlyAverageBalances = {};
+    final int mabStartDay = effectiveMabStart.day;
+    final int mabEndDay = today.day;
+    final int mabDaysCount = mabEndDay - mabStartDay + 1;
+    for (final acc in filteredBankBalances.keys) {
+      double runningBal = bankStartOfMonthBalances[acc] ?? (config.bankOpeningBalances[acc] ?? 0.0);
+      final dayMap = bankMonthDayEndBalances[acc];
+      double sum = 0.0;
+      for (int d = mabStartDay; d <= mabEndDay; d++) {
+        if (dayMap != null && dayMap.containsKey(d)) {
+          runningBal = dayMap[d]!;
+        }
+        sum += runningBal;
+      }
+      bankMonthlyAverageBalances[acc] = mabDaysCount > 0 ? sum / mabDaysCount : runningBal;
+    }
+
     return LiveAccountBalanceSummary(
       bankBalances: filteredBankBalances,
+      bankMonthlyAverageBalances: bankMonthlyAverageBalances,
       creditCardSummaries: ccSummaries,
       cashDenominations: currentCashDenoms,
       totalCashInHand: currentCashTotal,

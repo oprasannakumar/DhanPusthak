@@ -400,6 +400,41 @@ void showProfileAccountSheet(
                             );
                           },
                         ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 44,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF059669),
+                              side: const BorderSide(color: Color(0xFF059669), width: 1.2),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            onPressed: () async {
+                              final ok = await GoogleSheetsService.instance.backupAllConfigAndMasters();
+                              if (!sheetCtx.mounted) return;
+                              final err = GoogleSheetsService.instance.lastBackupError;
+                              TopIslandToast.showSnack(
+                                sheetCtx,
+                                SnackBar(
+                                  content: Text(
+                                    ok
+                                        ? '✅ Config, balances & investments backed up to Google Sheets!'
+                                        : '❌ Backup failed: ${err ?? "Check connection."}',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  backgroundColor: ok ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.cloud_upload_rounded, size: 19),
+                            label: const Text(
+                              'Backup Config & Investments to Sheets',
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 10),
                         Row(
                           children: [

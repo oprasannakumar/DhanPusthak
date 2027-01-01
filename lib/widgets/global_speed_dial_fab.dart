@@ -3,6 +3,7 @@ import '../services/quick_nav_controller.dart';
 import '../theme/app_theme_colors.dart';
 
 class GlobalSpeedDialFab extends StatefulWidget {
+  static final ValueNotifier<bool> isExpandedNotifier = ValueNotifier<bool>(false);
   const GlobalSpeedDialFab({super.key});
 
   @override
@@ -12,8 +13,13 @@ class GlobalSpeedDialFab extends StatefulWidget {
 class _GlobalSpeedDialFabState extends State<GlobalSpeedDialFab> {
   bool _isExpanded = false;
 
+  void _setExpanded(bool val) {
+    setState(() => _isExpanded = val);
+    GlobalSpeedDialFab.isExpandedNotifier.value = val;
+  }
+
   void _launchForm(EntryDraft draft) {
-    setState(() => _isExpanded = false);
+    _setExpanded(false);
     QuickNavController.instance.openEntryWithDraft(draft);
   }
 
@@ -23,7 +29,12 @@ class _GlobalSpeedDialFabState extends State<GlobalSpeedDialFab> {
       listenable: QuickNavController.instance,
       builder: (context, _) {
         final screen = QuickNavController.instance.currentScreen;
-        if (screen == 'Entry' || screen == 'Vault' || screen == 'Jars') {
+        if (QuickNavController.instance.hasOpenPopup ||
+            screen == 'Entry' ||
+            screen == 'Vault' ||
+            screen == 'Jars' ||
+            screen == 'Balances' ||
+            screen == 'AddInvestment') {
           return const SizedBox.shrink();
         }
         final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -39,27 +50,15 @@ class _GlobalSpeedDialFabState extends State<GlobalSpeedDialFab> {
             children: [
               if (_isExpanded) ...[
                 _SpeedDialItem(
-                  label: 'Direct Form',
-                  icon: Icons.receipt_long_rounded,
-                  color: colors.primaryGradStart,
+                  label: 'EMI',
+                  icon: Icons.credit_score_rounded,
+                  color: const Color(0xFFF59E0B),
                   isDark: isDark,
-                  onTap: () => _launchForm(const EntryDraft()),
-                ),
-                const SizedBox(height: 10),
-                _SpeedDialItem(
-                  label: 'Split Mode',
-                  icon: Icons.call_split_rounded,
-                  color: const Color(0xFF4338CA),
-                  isDark: isDark,
-                  onTap: () => _launchForm(const EntryDraft(enableSplit: true)),
-                ),
-                const SizedBox(height: 10),
-                _SpeedDialItem(
-                  label: 'Self Transfer',
-                  icon: Icons.swap_horiz_rounded,
-                  color: const Color(0xFF3B82F6),
-                  isDark: isDark,
-                  onTap: () => _launchForm(const EntryDraft(isSelfTransfer: true)),
+                  onTap: () {
+                    _setExpanded(false);
+                    QuickNavController.instance.openNewEmiSignal.value = true;
+                    QuickNavController.instance.navigateTo('EMIs');
+                  },
                 ),
                 const SizedBox(height: 10),
                 _SpeedDialItem(
@@ -68,35 +67,34 @@ class _GlobalSpeedDialFabState extends State<GlobalSpeedDialFab> {
                   color: const Color(0xFFEC4899),
                   isDark: isDark,
                   onTap: () {
-                    setState(() => _isExpanded = false);
+                    _setExpanded(false);
                     QuickNavController.instance.navigateTo('Invoices');
                   },
                 ),
                 const SizedBox(height: 10),
                 _SpeedDialItem(
-                  label: 'Recurring',
-                  icon: Icons.autorenew_rounded,
+                  label: 'Investment',
+                  icon: Icons.trending_up_rounded,
                   color: const Color(0xFF10B981),
                   isDark: isDark,
-                  onTap: () => _launchForm(const EntryDraft(enableRecurring: true)),
+                  onTap: () {
+                    _setExpanded(false);
+                    QuickNavController.instance.navigateTo('AddInvestment');
+                  },
                 ),
                 const SizedBox(height: 10),
                 _SpeedDialItem(
-                  label: 'New EMI',
-                  icon: Icons.credit_score_rounded,
-                  color: const Color(0xFFF59E0B),
+                  label: 'Transaction',
+                  icon: Icons.receipt_long_rounded,
+                  color: colors.primaryGradStart,
                   isDark: isDark,
-                  onTap: () {
-                    setState(() => _isExpanded = false);
-                    QuickNavController.instance.openNewEmiSignal.value = true;
-                    QuickNavController.instance.navigateTo('EMIs');
-                  },
+                  onTap: () => _launchForm(const EntryDraft()),
                 ),
                 const SizedBox(height: 12),
               ],
               FloatingActionButton(
                 heroTag: 'global_speed_dial_fab',
-                onPressed: () => setState(() => _isExpanded = !_isExpanded),
+                onPressed: () => _setExpanded(!_isExpanded),
                 backgroundColor: colors.primaryGradStart,
                 foregroundColor: Colors.white,
                 child: AnimatedRotation(

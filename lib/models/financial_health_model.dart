@@ -193,25 +193,39 @@ class FinancialHealthSummary {
     }
 
     // 4b. Include Jar Monthly Auto-Contributions & Manual Contributions under Expenses / Outflow
+    // (skip any that are already materialized as JAR-AUTO-* / JAR-MAN-* transactions)
+    final materializedRefs = <String>{
+      for (final tx in transactions)
+        if (tx.referenceId.startsWith('JAR-AUTO-') || tx.referenceId.startsWith('JAR-MAN-'))
+          tx.referenceId,
+    };
     for (final jar in jars) {
       if (jar.monthlyContribution > 0 && jar.contributionStartDate != null) {
         for (final m in trendMonths) {
+          final autoRef = 'JAR-AUTO-${jar.id}-${m.year}${m.month.toString().padLeft(2, '0')}';
+          if (materializedRefs.contains(autoRef)) continue;
           final contrib = jar.autoContributionAmountInMonth(m.year, m.month, now);
           if (contrib > 0) {
             final k = '${m.year}-${m.month}';
             trendOutflows[k] = (trendOutflows[k] ?? 0.0) + contrib;
           }
         }
-        prevOutflow += jar.autoContributionAmountInMonth(
-          prevMonthStart.year,
-          prevMonthStart.month,
-          now,
-        );
-        final currContrib = jar.autoContributionAmountInMonth(
-          monthStart.year,
-          monthStart.month,
-          now,
-        );
+        final prevRef = 'JAR-AUTO-${jar.id}-${prevMonthStart.year}${prevMonthStart.month.toString().padLeft(2, '0')}';
+        if (!materializedRefs.contains(prevRef)) {
+          prevOutflow += jar.autoContributionAmountInMonth(
+            prevMonthStart.year,
+            prevMonthStart.month,
+            now,
+          );
+        }
+        final currRef = 'JAR-AUTO-${jar.id}-${monthStart.year}${monthStart.month.toString().padLeft(2, '0')}';
+        final currContrib = materializedRefs.contains(currRef)
+            ? 0.0
+            : jar.autoContributionAmountInMonth(
+                monthStart.year,
+                monthStart.month,
+                now,
+              );
         if (currContrib > 0) {
           monthOutflow += currContrib;
           final p = 'Jar: ${jar.name}';
@@ -222,6 +236,7 @@ class FinancialHealthSummary {
 
       for (final c in jar.contributions) {
         if (c.amount <= 0) continue;
+        if (materializedRefs.contains('JAR-MAN-${c.id}')) continue;
         final ymKey = '${c.date.year}-${c.date.month}';
         trendOutflows[ymKey] = (trendOutflows[ymKey] ?? 0.0) + c.amount;
         if (!c.date.isBefore(prevMonthStart) && c.date.isBefore(monthStart)) {

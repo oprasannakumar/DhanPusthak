@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account_balance_model.dart';
+import '../models/investment_model.dart';
 import '../models/jar_model.dart';
+import '../models/sip_swp_model.dart';
 import '../models/transaction_model.dart';
 import '../models/vault_rule_model.dart';
 import '../screens/vault_screen.dart';
+import '../services/market_price_service.dart';
 import '../services/quick_nav_controller.dart';
 import '../services/sms_listener_service.dart';
 import '../services/storage_service.dart';
@@ -36,8 +39,14 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
   LiveAccountBalanceSummary? _liveSummary;
   List<RecurringTransaction> _recurrings = [];
   List<LiveJarSummary> _jarAlerts = [];
+  List<({String purpose, double spent, double budget, double ratio})> _budgetAlerts = [];
   List<({String formTitle, String entryTitle, ({bool isOverdue, int daysLeft, String label}) alert})> _vaultAlerts = [];
   List<UnloggedSmsTransaction> _unloggedSms = [];
+  List<({String bank, double mab, double target, double? requiredDaily})> _mabAlerts = [];
+  List<({String card, double used, double limit, double pct})> _ccUtilizationAlerts = [];
+  List<({InvestmentEntry entry, int daysLeft})> _investmentMaturityAlerts = [];
+  List<({InvestmentEntry entry, DateTime payoutDate, double amount, int daysLeft})> _investmentPayoutAlerts = [];
+  List<SipSwpPlan> _dueSipSwpPlans = [];
 
   static const String _dismissedSmsPrefKey = 'sms_dismissed_keys_v1';
 
@@ -50,6 +59,8 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
     _storage.balanceConfigNotifier.addListener(_loadData);
     _storage.emiPlansNotifier.addListener(_loadData);
     _storage.recurringNotifier.addListener(_loadData);
+    _storage.investmentsNotifier.addListener(_loadData);
+    _storage.sipSwpPlansNotifier.addListener(_loadData);
     SmsListenerService.instance.latestIncomingSms.addListener(_loadData);
   }
 
@@ -67,6 +78,8 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
     _storage.balanceConfigNotifier.removeListener(_loadData);
     _storage.emiPlansNotifier.removeListener(_loadData);
     _storage.recurringNotifier.removeListener(_loadData);
+    _storage.investmentsNotifier.removeListener(_loadData);
+    _storage.sipSwpPlansNotifier.removeListener(_loadData);
     SmsListenerService.instance.latestIncomingSms.removeListener(_loadData);
     super.dispose();
   }
@@ -79,10 +92,19 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
         _storage.getJars(),
         _storage.getTransactions(),
         SharedPreferences.getInstance(),
+        _storage.getMonthlyBudgets(),
+        _storage.getAccountBalanceConfig(),
+        _storage.getInvestments(),
+        _storage.getSipSwpPlans(),
       ]);
+      final liveSummary = results[0] as LiveAccountBalanceSummary;
       final jars = results[2] as List<JarDefinition>;
       final txs = results[3] as List<FinanceTransaction>;
       final prefs = results[4] as SharedPreferences;
+      final budgets = results[5] as Map<String, double>;
+      final balanceConfig = results[6] as AccountBalanceConfig;
+      final investments = results[7] as List<InvestmentEntry>;
+      final sipSwpPlans = results[8] as List<SipSwpPlan>;
 
       final jarSummaries = LiveJarSummary.calculateAll(
         jars: jars.where((j) => !j.isArchived).toList(),
@@ -91,6 +113,26 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
       final jarAlerts = jarSummaries
           .where((s) => (s.monthlyUsageRatio ?? 0.0) >= 0.8)
           .toList();
+
+      final now = DateTime.now();
+      final Map<String, double> monthSpendByPurpose = {};
+      for (final tx in txs) {
+        if (tx.excludeFromMonthly || tx.isSelfTransfer || tx.flow != 'Withdraw') continue;
+        if (tx.date.year != now.year || tx.date.month != now.month) continue;
+        final p = tx.purpose.trim();
+        if (p.isEmpty) continue;
+        monthSpendByPurpose[p] = (monthSpendByPurpose[p] ?? 0.0) + tx.totalAmount;
+      }
+      final budgetAlerts = <({String purpose, double spent, double budget, double ratio})>[];
+      budgets.forEach((purpose, budget) {
+        if (budget <= 0) return;
+        final spent = monthSpendByPurpose[purpose] ?? 0.0;
+        final ratio = spent / budget;
+        if (ratio >= 0.8) {
+          budgetAlerts.add((purpose: purpose, spent: spent, budget: budget, ratio: ratio));
+        }
+      });
+      budgetAlerts.sort((a, b) => b.ratio.compareTo(a.ratio));
 
       final List<({String formTitle, String entryTitle, ({bool isOverdue, int daysLeft, String label}) alert})> vaultAlerts = [];
       try {
@@ -136,12 +178,78 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
         }
       } catch (_) {}
 
+      final mabAlerts = <({String bank, double mab, double target, double? requiredDaily})>[];
+      if (now.day >= 20) {
+        balanceConfig.bankMabTargets.forEach((bank, target) {
+          if (target <= 0) return;
+          final mab = liveSummary.bankMonthlyAverageBalances[bank] ??
+              (liveSummary.bankBalances[bank] ?? 0.0);
+          if (mab < target) {
+            final req = LiveAccountBalanceSummary.requiredRemainingDailyBalanceForMab(
+              currentMab: mab,
+              targetMab: target,
+              referenceDate: now,
+              setupDate: balanceConfig.setupDate,
+            );
+            mabAlerts.add((bank: bank, mab: mab, target: target, requiredDaily: req));
+          }
+        });
+      }
+
+      final ccUtilAlerts = <({String card, double used, double limit, double pct})>[];
+      for (final cc in liveSummary.creditCardSummaries.values) {
+        if (cc.totalLimit > 0) {
+          final pct = cc.usedLimit / cc.totalLimit;
+          if (pct >= 0.30) {
+            ccUtilAlerts.add((card: cc.cardName, used: cc.usedLimit, limit: cc.totalLimit, pct: pct));
+          }
+        }
+      }
+      ccUtilAlerts.sort((a, b) => b.pct.compareTo(a.pct));
+
+      final invAlerts = <({InvestmentEntry entry, int daysLeft})>[];
+      final payoutAlerts = <({InvestmentEntry entry, DateTime payoutDate, double amount, int daysLeft})>[];
+      final todayDate = DateTime(now.year, now.month, now.day);
+      for (final inv in investments) {
+        if (inv.maturityDate != null) {
+          final mDay = DateTime(inv.maturityDate!.year, inv.maturityDate!.month, inv.maturityDate!.day);
+          final daysLeft = mDay.difference(todayDate).inDays;
+          if (daysLeft >= 0 && daysLeft <= 30) {
+            invAlerts.add((entry: inv, daysLeft: daysLeft));
+          }
+        }
+        final nextPayout = inv.nextPayoutDate(todayDate);
+        final payoutAmt = inv.payoutAmountPerCycle;
+        if (nextPayout != null &&
+            payoutAmt != null &&
+            payoutAmt > 0 &&
+            !inv.isPayoutAcknowledged(nextPayout)) {
+          final daysLeft = nextPayout.difference(todayDate).inDays;
+          if (daysLeft >= 0 && daysLeft <= 7) {
+            payoutAlerts.add((entry: inv, payoutDate: nextPayout, amount: payoutAmt, daysLeft: daysLeft));
+          }
+        }
+      }
+      invAlerts.sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
+      payoutAlerts.sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
+      final todayEnd = DateTime(now.year, now.month, now.day, 23, 59, 59);
+      final dueSipSwp = sipSwpPlans
+          .where((p) => p.status == SipSwpStatus.active && !p.nextExecutionDate.isAfter(todayEnd))
+          .toList()
+        ..sort((a, b) => a.nextExecutionDate.compareTo(b.nextExecutionDate));
+
       if (!mounted) return;
       setState(() {
-        _liveSummary = results[0] as LiveAccountBalanceSummary;
+        _liveSummary = liveSummary;
         _recurrings = results[1] as List<RecurringTransaction>;
         _jarAlerts = jarAlerts;
+        _budgetAlerts = budgetAlerts;
         _vaultAlerts = vaultAlerts;
+        _mabAlerts = mabAlerts;
+        _ccUtilizationAlerts = ccUtilAlerts;
+        _investmentMaturityAlerts = invAlerts;
+        _investmentPayoutAlerts = payoutAlerts;
+        _dueSipSwpPlans = dueSipSwp;
       });
 
       try {
@@ -194,8 +302,14 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
             final totalCount = currentDue.length +
                 dueBills.length +
                 _jarAlerts.length +
+                _budgetAlerts.length +
                 _vaultAlerts.length +
-                _unloggedSms.length;
+                _unloggedSms.length +
+                _mabAlerts.length +
+                _ccUtilizationAlerts.length +
+                _investmentMaturityAlerts.length +
+                _investmentPayoutAlerts.length +
+                _dueSipSwpPlans.length;
 
             return ConstrainedBox(
               constraints: BoxConstraints(
@@ -280,6 +394,309 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              if (_mabAlerts.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('🏦', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'MAB Risk Alerts (${_mabAlerts.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._mabAlerts.map((a) => Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEF4444).withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.25)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(a.bank, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: isDarkInner ? Colors.white : const Color(0xFF1E293B))),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  'MAB ₹${IndianCurrency.format(a.mab)} / ₹${IndianCurrency.format(a.target)}'
+                                                  '${a.requiredDaily != null && a.requiredDaily! > 0 ? " · Keep ₹${IndianCurrency.format(a.requiredDaily!)}/day" : ""}',
+                                                  style: TextStyle(fontSize: 12, color: isDarkInner ? Colors.white70 : const Color(0xFF475569)),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )),
+                              ],
+                              if (_ccUtilizationAlerts.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('⚠️', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Credit Utilization >= 30% (${_ccUtilizationAlerts.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._ccUtilizationAlerts.map((a) => Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF59E0B).withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.25)),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              '${a.card} · ₹${IndianCurrency.format(a.used)} / ₹${IndianCurrency.format(a.limit)}',
+                                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: isDarkInner ? Colors.white : const Color(0xFF1E293B)),
+                                            ),
+                                          ),
+                                          Text(
+                                            '${(a.pct * 100).round()}%',
+                                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
+                                          ),
+                                        ],
+                                      ),
+                                    )),
+                              ],
+                              if (_investmentMaturityAlerts.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('📈', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Upcoming Maturities (${_investmentMaturityAlerts.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFF34D399) : const Color(0xFF047857),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._investmentMaturityAlerts.map((a) => Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF10B981).withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.25)),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              '${a.entry.name} (${a.entry.type.shortLabel}) · ₹${IndianCurrency.format(a.entry.effectiveCurrentValue())}',
+                                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: isDarkInner ? Colors.white : const Color(0xFF1E293B)),
+                                            ),
+                                          ),
+                                          Text(
+                                            a.daysLeft == 0 ? 'Today' : 'in ${a.daysLeft}d',
+                                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                                          ),
+                                        ],
+                                      ),
+                                    )),
+                              ],
+                              if (_investmentPayoutAlerts.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('💰', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Upcoming Interest Payouts (${_investmentPayoutAlerts.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._investmentPayoutAlerts.map((a) => Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF3B82F6).withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.25)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  '${a.entry.name} (${a.entry.payoutCycleDisplayLabel})',
+                                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: isDarkInner ? Colors.white : const Color(0xFF1E293B)),
+                                                ),
+                                                Text(
+                                                  '₹${IndianCurrency.format(a.amount)} · ${a.daysLeft == 0 ? "Today" : "in ${a.daysLeft}d (${DateFormat('dd MMM').format(a.payoutDate)})"}',
+                                                  style: TextStyle(fontSize: 11.5, color: isDarkInner ? Colors.white70 : const Color(0xFF475569)),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Already logged / Dismiss',
+                                            visualDensity: VisualDensity.compact,
+                                            icon: const Icon(Icons.check_circle_outline_rounded, size: 20, color: Color(0xFF10B981)),
+                                            onPressed: () async {
+                                              final key = InvestmentEntry.payoutKeyForDate(a.payoutDate);
+                                              final updated = a.entry.copyWith(
+                                                acknowledgedPayoutKeys: [...a.entry.acknowledgedPayoutKeys, key],
+                                              );
+                                              await _storage.upsertInvestment(updated);
+                                              setSheetState(() {
+                                                _investmentPayoutAlerts.removeWhere(
+                                                  (x) => x.entry.id == a.entry.id && x.payoutDate == a.payoutDate,
+                                                );
+                                              });
+                                            },
+                                          ),
+                                          TextButton(
+                                            onPressed: () async {
+                                              final key = InvestmentEntry.payoutKeyForDate(a.payoutDate);
+                                              final updated = a.entry.copyWith(
+                                                acknowledgedPayoutKeys: [...a.entry.acknowledgedPayoutKeys, key],
+                                              );
+                                              await _storage.upsertInvestment(updated);
+                                              if (!ctx.mounted) return;
+                                              Navigator.of(ctx).pop();
+                                              QuickNavController.instance.openEntryWithDraft(
+                                                EntryDraft(
+                                                  flow: 'Deposit',
+                                                  purpose: 'Intrest',
+                                                  narration: '${a.entry.name} Interest Payout',
+                                                  amount: double.parse(a.amount.toStringAsFixed(2)),
+                                                ),
+                                              );
+                                            },
+                                            child: const Text('Log Payout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                          ),
+                                        ],
+                                      ),
+                                    )),
+                              ],
+                              if (_dueSipSwpPlans.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('📈', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Due SIP / SWP (${_dueSipSwpPlans.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFF34D399) : const Color(0xFF047857),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._dueSipSwpPlans.map((plan) {
+                                  final isSip = plan.planType == SipSwpPlanType.sip;
+                                  final effAmt = plan.effectiveAmountOn(plan.nextExecutionDate);
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF10B981).withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.25)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${isSip ? "SIP" : "SWP"} · ${plan.schemeName}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: isDarkInner ? Colors.white : const Color(0xFF1E293B)),
+                                              ),
+                                              Text(
+                                                '₹${IndianCurrency.format(effAmt)} · Due ${DateFormat('dd MMM').format(plan.nextExecutionDate)}',
+                                                style: TextStyle(fontSize: 11.5, color: isDarkInner ? Colors.white70 : const Color(0xFF475569)),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed: () async {
+                                            await _storage.executeSipSwpInstallment(
+                                              plan: plan,
+                                              executionDate: plan.nextExecutionDate,
+                                              navPrice: 0,
+                                              status: MfTransactionStatus.skipped,
+                                            );
+                                            setSheetState(() {
+                                              _dueSipSwpPlans.removeWhere((p) => p.planId == plan.planId);
+                                            });
+                                          },
+                                          child: const Text('Skip', style: TextStyle(fontSize: 12)),
+                                        ),
+                                        TextButton(
+                                          onPressed: () async {
+                                            final quote = await MarketPriceService.instance.fetchQuote(
+                                              plan.schemeCode,
+                                              isMutualFund: true,
+                                            );
+                                            final nav = quote?.price ?? 0.0;
+                                            if (nav <= 0) {
+                                              if (ctx.mounted) {
+                                                TopIslandToast.show(ctx, message: 'Live NAV unavailable. Execute from Investments → SIP & SWP.');
+                                              }
+                                              return;
+                                            }
+                                            await _storage.executeSipSwpInstallment(
+                                              plan: plan,
+                                              executionDate: plan.nextExecutionDate,
+                                              navPrice: nav,
+                                              status: MfTransactionStatus.success,
+                                            );
+                                            setSheetState(() {
+                                              _dueSipSwpPlans.removeWhere((p) => p.planId == plan.planId);
+                                            });
+                                          },
+                                          child: const Text('Execute', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
                               if (dueBills.isNotEmpty) ...[
                                 Row(
                                   children: [
@@ -813,6 +1230,75 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                   );
                                 }),
                               ],
+                              if (_budgetAlerts.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('🎯', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Monthly Budgets (${_budgetAlerts.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._budgetAlerts.map((ba) {
+                                  final pct = (ba.ratio * 100).round();
+                                  final isExceeded = ba.ratio >= 1.0;
+                                  final badgeColor = isExceeded
+                                      ? const Color(0xFFEF4444)
+                                      : const Color(0xFFF59E0B);
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: isDarkInner ? const Color(0xFF1E2342) : Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: badgeColor.withValues(alpha: 0.5)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                ba.purpose,
+                                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                '₹${IndianCurrency.formatSmart(ba.spent)} / ₹${IndianCurrency.formatSmart(ba.budget)}',
+                                                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: badgeColor.withValues(alpha: 0.14),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Text(
+                                            isExceeded ? '$pct% Over' : '$pct%',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w800,
+                                              color: badgeColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
                               if (_jarAlerts.isNotEmpty) ...[
                                 const SizedBox(height: 12),
                                 Row(
@@ -1029,8 +1515,14 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
     final totalDueCount = (_liveSummary?.totalDueBillsCount ?? 0) +
         _dueRecurringCount +
         _jarAlerts.length +
+        _budgetAlerts.length +
         _vaultAlerts.length +
-        _unloggedSms.length;
+        _unloggedSms.length +
+        _mabAlerts.length +
+        _ccUtilizationAlerts.length +
+        _investmentMaturityAlerts.length +
+        _investmentPayoutAlerts.length +
+        _dueSipSwpPlans.length;
     if (totalDueCount <= 0) return const SizedBox.shrink();
 
     final colors = AppThemeColors.of(context);

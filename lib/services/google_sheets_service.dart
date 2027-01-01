@@ -5,8 +5,11 @@ import 'package:intl/intl.dart';
 import '../models/account_balance_model.dart';
 import '../models/account_mapping_model.dart';
 import '../models/emi_plan_model.dart';
+import '../models/investment_model.dart';
 import '../models/invoice_model.dart';
 import '../models/jar_model.dart';
+import '../models/portfolio_model.dart';
+import '../models/sip_swp_model.dart';
 import '../models/transaction_model.dart';
 import 'google_auth_service.dart';
 import 'storage_service.dart';
@@ -24,6 +27,7 @@ class GoogleSheetsService {
 
   final ValueNotifier<bool> isSyncingNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<String?> syncStatusNotifier = ValueNotifier<String?>(null);
+  String? lastBackupError;
 
   // In-memory runtime session cache
   List<FinanceTransaction>? cachedTransactions;
@@ -3415,11 +3419,18 @@ class GoogleSheetsService {
   /// Backs up all Masters (purposes, spent-for, categories), Templates, Recurring Transactions,
   /// and Account Balance Configuration to the 'App Config & Masters' sheet.
   Future<bool> backupAllConfigAndMasters() async {
+    lastBackupError = null;
     try {
       final token = await GoogleAuthService.instance.getAccessToken();
-      if (token == null) return false;
+      if (token == null) {
+        lastBackupError = 'Google auth token missing. Disconnect & reconnect Google Account.';
+        return false;
+      }
       final sheetId = await findOrCreateLedger(token);
-      if (sheetId == null || sheetId.isEmpty) return false;
+      if (sheetId == null || sheetId.isEmpty) {
+        lastBackupError = 'Could not find or create Google Sheet.';
+        return false;
+      }
 
       await _ensureAllSheetsAndHeaders(token, sheetId);
 
@@ -3436,6 +3447,12 @@ class GoogleSheetsService {
       await VaultSecurityService.instance.ensureLoaded();
       final vaultSecConfig = VaultSecurityService.instance.config;
       final accountMappings = await storage.getAccountMappings();
+      final investments = await storage.getInvestments();
+      final sipSwpPlans = await storage.getSipSwpPlans();
+      final mfTransactions = await storage.getMfTransactions();
+      final portfolioHoldings = await storage.getPortfolioHoldings();
+      final portfolioTxns = await storage.getPortfolioTransactions();
+      final marketPrices = await storage.getMarketPrices();
 
       final nowStr = DateFormat('dd/MMM/yyyy HH:mm:ss').format(DateTime.now());
       final List<List<dynamic>> rows = [];
@@ -3547,6 +3564,72 @@ class GoogleSheetsService {
         ]);
       }
 
+      // 12. Investments
+      for (final inv in investments) {
+        rows.add([
+          'Investment',
+          inv.name,
+          '${inv.type.shortLabel} | Inv: ₹${inv.investedAmount} | Val: ₹${inv.effectiveCurrentValue()}',
+          jsonEncode(inv.toJson()),
+          nowStr,
+        ]);
+      }
+
+      // 13. SIP / SWP Plans
+      for (final plan in sipSwpPlans) {
+        rows.add([
+          'SIP/SWP Plan',
+          plan.schemeName,
+          '${plan.planType.label} | ₹${plan.amount} | ${plan.frequency.label} | ${plan.status.label}',
+          jsonEncode(plan.toJson()),
+          nowStr,
+        ]);
+      }
+
+      // 14. MF Transactions
+      for (final mftx in mfTransactions) {
+        rows.add([
+          'MF Transaction',
+          mftx.schemeCode,
+          '${mftx.transactionType.name} | ₹${mftx.grossAmount} | ${mftx.units.toStringAsFixed(3)} u',
+          jsonEncode(mftx.toJson()),
+          nowStr,
+        ]);
+      }
+
+      // 15. Portfolio Holdings
+      for (final ph in portfolioHoldings) {
+        rows.add([
+          'Portfolio Holding',
+          ph.assetName,
+          '${ph.assetClass.shortLabel} | ${ph.subType.label} | ${ph.status.label}',
+          jsonEncode(ph.toJson()),
+          nowStr,
+        ]);
+      }
+
+      // 16. Portfolio Transactions
+      for (final pt in portfolioTxns) {
+        rows.add([
+          'Portfolio Transaction',
+          pt.holdingId,
+          '${pt.txnType.label} | ₹${pt.grossAmount} | CF: ${pt.netCashFlow}',
+          jsonEncode(pt.toJson()),
+          nowStr,
+        ]);
+      }
+
+      // 17. Market Prices
+      for (final mp in marketPrices) {
+        rows.add([
+          'Market Price',
+          mp.assetIdentifier,
+          '₹${mp.closePrice}',
+          jsonEncode(mp.toJson()),
+          nowStr,
+        ]);
+      }
+
       // Clear previous rows starting from row 2
       final clearUrl = Uri.parse(
         'https://sheets.googleapis.com/v4/spreadsheets/$sheetId/values/\'$_configTitle\'!A2:E:clear',
@@ -3573,7 +3656,9 @@ class GoogleSheetsService {
           body: jsonEncode({'values': rows}),
         );
         if (res.statusCode != 200) {
+          lastBackupError = 'Sheets API HTTP ${res.statusCode}';
           debugPrint('Failed to backup config & masters: ${res.statusCode} ${res.body}');
+          return false;
         }
       }
 
@@ -3583,6 +3668,7 @@ class GoogleSheetsService {
 
       return true;
     } catch (e) {
+      lastBackupError = '$e';
       debugPrint('Error backing up config and masters: $e');
       return false;
     }
@@ -3790,6 +3876,12 @@ class GoogleSheetsService {
           final List<Map<String, dynamic>> vaultRecords = [];
           VaultSecurityConfig? restoredVaultSecurity;
           final List<AccountNumberMapping> accountMappings = [];
+          final List<InvestmentEntry> investments = [];
+          final List<SipSwpPlan> sipSwpPlans = [];
+          final List<MfTransaction> mfTransactions = [];
+          final List<PortfolioHolding> portfolioHoldings = [];
+          final List<PortfolioTransaction> portfolioTxns = [];
+          final List<MarketPriceEntry> marketPrices = [];
 
           for (final r in rows) {
             if (r is! List || r.isEmpty) continue;
@@ -3892,6 +3984,72 @@ class GoogleSheetsService {
                   }
                 } catch (_) {}
               }
+            } else if (type == 'Investment') {
+              if (jsonPayload.isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(jsonPayload);
+                  if (decoded is Map) {
+                    investments.add(
+                      InvestmentEntry.fromJson(Map<String, dynamic>.from(decoded)),
+                    );
+                  }
+                } catch (_) {}
+              }
+            } else if (type == 'SIP/SWP Plan') {
+              if (jsonPayload.isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(jsonPayload);
+                  if (decoded is Map) {
+                    sipSwpPlans.add(
+                      SipSwpPlan.fromJson(Map<String, dynamic>.from(decoded)),
+                    );
+                  }
+                } catch (_) {}
+              }
+            } else if (type == 'MF Transaction') {
+              if (jsonPayload.isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(jsonPayload);
+                  if (decoded is Map) {
+                    mfTransactions.add(
+                      MfTransaction.fromJson(Map<String, dynamic>.from(decoded)),
+                    );
+                  }
+                } catch (_) {}
+              }
+            } else if (type == 'Portfolio Holding') {
+              if (jsonPayload.isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(jsonPayload);
+                  if (decoded is Map) {
+                    portfolioHoldings.add(
+                      PortfolioHolding.fromJson(Map<String, dynamic>.from(decoded)),
+                    );
+                  }
+                } catch (_) {}
+              }
+            } else if (type == 'Portfolio Transaction') {
+              if (jsonPayload.isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(jsonPayload);
+                  if (decoded is Map) {
+                    portfolioTxns.add(
+                      PortfolioTransaction.fromJson(Map<String, dynamic>.from(decoded)),
+                    );
+                  }
+                } catch (_) {}
+              }
+            } else if (type == 'Market Price') {
+              if (jsonPayload.isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(jsonPayload);
+                  if (decoded is Map) {
+                    marketPrices.add(
+                      MarketPriceEntry.fromJson(Map<String, dynamic>.from(decoded)),
+                    );
+                  }
+                } catch (_) {}
+              }
             }
           }
 
@@ -3924,6 +4082,24 @@ class GoogleSheetsService {
           }
           if (accountMappings.isNotEmpty) {
             await storage.saveAllAccountMappings(accountMappings, triggerBackup: false);
+          }
+          if (investments.isNotEmpty) {
+            await storage.saveInvestments(investments, triggerBackup: false);
+          }
+          if (sipSwpPlans.isNotEmpty) {
+            await storage.saveSipSwpPlans(sipSwpPlans, triggerBackup: false);
+          }
+          if (mfTransactions.isNotEmpty) {
+            await storage.saveMfTransactions(mfTransactions, triggerBackup: false);
+          }
+          if (portfolioHoldings.isNotEmpty) {
+            await storage.savePortfolioHoldings(portfolioHoldings, triggerBackup: false);
+          }
+          if (portfolioTxns.isNotEmpty) {
+            await storage.savePortfolioTransactions(portfolioTxns, triggerBackup: false);
+          }
+          if (marketPrices.isNotEmpty) {
+            await storage.saveMarketPrices(marketPrices, triggerBackup: false);
           }
           restoredConfigSheet = true;
         }

@@ -2467,10 +2467,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       _referenceId = FinanceTransaction.generateReferenceId(_selectedDate);
       _referenceIdController.text = _referenceId;
       final installmentTag = (!isEdit && r.totalOccurrences != null && r.totalOccurrences! > 0)
-          ? ' (${r.completedOccurrences + 1}/${r.totalOccurrences})'
+          ? 'EMI #${r.completedOccurrences + 1}/${r.totalOccurrences}: '
           : '';
-      _narrationController.text = (installmentTag.isNotEmpty && !r.narration.contains(installmentTag.trim()))
-          ? '${r.narration}$installmentTag'
+      _narrationController.text = (installmentTag.isNotEmpty && !r.narration.startsWith('EMI #'))
+          ? '$installmentTag${r.narration}'
           : r.narration;
       _invoiceController.text = r.invoice;
       _flow = r.flow;
@@ -2771,11 +2771,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                       const SizedBox(height: 6),
                       Builder(
                         builder: (_) {
+                          final computedStatuses = SmsListenerService.computeLoggedStatuses(
+                            smsList: recentSms,
+                            transactions: historyTxs,
+                            manualOverrides: manualOverrides,
+                          );
                           final filteredSms = recentSms.where((m) {
                             if (smsFilter == 'All') return true;
-                            final st = manualOverrides.containsKey(m.uniqueKey)
-                                ? manualOverrides[m.uniqueKey]!
-                                : SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
+                            final st = computedStatuses[m.uniqueKey];
                             return smsFilter == 'Logged' ? st == true : st == false;
                           }).toList();
                           if (filteredSms.isEmpty) {
@@ -2797,9 +2800,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                               separatorBuilder: (_, _) => const SizedBox(height: 6),
                               itemBuilder: (_, idx) {
                                 final m = filteredSms[idx];
-                            final loggedStatus = manualOverrides.containsKey(m.uniqueKey)
-                                ? manualOverrides[m.uniqueKey]!
-                                : SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
+                            final loggedStatus = computedStatuses[m.uniqueKey];
                             return InkWell(
                               borderRadius: BorderRadius.circular(10),
                               onTap: () => Navigator.of(ctx).pop(m.body),
@@ -2810,7 +2811,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
                                     builder: (dCtx, setDlg) {
                                       final currentStatus = manualOverrides.containsKey(m.uniqueKey)
                                           ? manualOverrides[m.uniqueKey]!
-                                          : SmsListenerService.isSmsLoggedInHistory(m, historyTxs);
+                                          : computedStatuses[m.uniqueKey];
                                       final isLoggedNow = currentStatus == true;
                                       final isDarkDlg = Theme.of(dCtx).brightness == Brightness.dark;
                                       return Dialog(

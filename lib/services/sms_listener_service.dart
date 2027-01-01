@@ -173,20 +173,109 @@ class SmsListenerService {
     });
   }
 
+  static bool _txMatchesAmountAndDate(
+    ({double amount, DateTime date, String flow}) parsed,
+    FinanceTransaction tx,
+  ) {
+    final sameDate = tx.date.year == parsed.date.year &&
+        tx.date.month == parsed.date.month &&
+        tx.date.day == parsed.date.day;
+    if (!sameDate) return false;
+    if ((tx.totalAmount.abs() - parsed.amount).abs() < 0.01) return true;
+    return tx.breakdowns.any((b) => (b.amount.abs() - parsed.amount).abs() < 0.01);
+  }
+
+  static bool _sharesCounterparty(BankSmsMessage sms, FinanceTransaction tx) {
+    const generic = {
+      'paid', 'received', 'refund', 'sent', 'from', 'your', 'bank', 'card',
+      'account', 'debited', 'credited', 'with', 'transfer', 'payment',
+    };
+    final bodyLower = sms.body.toLowerCase();
+    final tokens = tx.narration
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.length >= 4 && !generic.contains(w));
+    return tokens.any((t) => bodyLower.contains(t));
+  }
+
+  static Map<String, bool> computeLoggedStatuses({
+    required List<BankSmsMessage> smsList,
+    required List<FinanceTransaction> transactions,
+    Map<String, bool> manualOverrides = const {},
+  }) {
+    final Map<String, bool> result = {};
+    final Set<int> consumedTxIndices = {};
+    final List<({BankSmsMessage sms, ({double amount, DateTime date, String flow}) parsed})> pending = [];
+
+    for (final sms in smsList) {
+      final parsed = parseTransactionFromSms(sms);
+      if (parsed == null) continue;
+      if (manualOverrides.containsKey(sms.uniqueKey)) {
+        result[sms.uniqueKey] = manualOverrides[sms.uniqueKey]!;
+        continue;
+      }
+      pending.add((sms: sms, parsed: parsed));
+    }
+
+    // Pass 1: 1-to-1 match preferring counterparty/narration match
+    final List<({BankSmsMessage sms, ({double amount, DateTime date, String flow}) parsed})> remaining = [];
+    for (final item in pending) {
+      int matchedIdx = -1;
+      for (int i = 0; i < transactions.length; i++) {
+        if (consumedTxIndices.contains(i)) continue;
+        final tx = transactions[i];
+        if (_txMatchesAmountAndDate(item.parsed, tx) && _sharesCounterparty(item.sms, tx)) {
+          matchedIdx = i;
+          break;
+        }
+      }
+      if (matchedIdx != -1) {
+        consumedTxIndices.add(matchedIdx);
+        result[item.sms.uniqueKey] = true;
+      } else {
+        remaining.add(item);
+      }
+    }
+
+    // Pass 2: 1-to-1 match any remaining unconsumed same-amount, same-date transaction
+    for (final item in remaining) {
+      int matchedIdx = -1;
+      for (int i = 0; i < transactions.length; i++) {
+        if (consumedTxIndices.contains(i)) continue;
+        if (_txMatchesAmountAndDate(item.parsed, transactions[i])) {
+          matchedIdx = i;
+          break;
+        }
+      }
+      if (matchedIdx != -1) {
+        consumedTxIndices.add(matchedIdx);
+        result[item.sms.uniqueKey] = true;
+      } else {
+        result[item.sms.uniqueKey] = false;
+      }
+    }
+
+    return result;
+  }
+
   static List<UnloggedSmsTransaction> findUnloggedSms({
     required List<BankSmsMessage> smsList,
     required List<FinanceTransaction> transactions,
     Set<String> dismissedKeys = const {},
     Map<String, bool> manualOverrides = const {},
   }) {
+    final statuses = computeLoggedStatuses(
+      smsList: smsList,
+      transactions: transactions,
+      manualOverrides: manualOverrides,
+    );
     final List<UnloggedSmsTransaction> unlogged = [];
     for (final sms in smsList) {
       if (dismissedKeys.contains(sms.uniqueKey)) continue;
       final parsed = parseTransactionFromSms(sms);
       if (parsed == null) continue;
-      final logged = manualOverrides.containsKey(sms.uniqueKey)
-          ? manualOverrides[sms.uniqueKey]!
-          : (isSmsLoggedInHistory(sms, transactions) ?? false);
+      final logged = statuses[sms.uniqueKey] ?? false;
       if (!logged) {
         unlogged.add(
           UnloggedSmsTransaction(

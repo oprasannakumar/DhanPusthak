@@ -237,7 +237,11 @@ class LiveJarSummary {
     for (final tx in sorted) {
       if (tx.jarAllocations.isEmpty) continue;
       if (tx.isSelfTransfer || tx.flow == 'Transfer') continue;
-      final isDeposit = tx.flow.trim().toLowerCase() == 'deposit';
+      final isAutoShare = tx.purpose == 'Jar Auto-Share' ||
+          tx.referenceId.startsWith('JAR-AUTO-') ||
+          tx.purpose == 'Jar Contribution' ||
+          tx.referenceId.startsWith('JAR-MAN-');
+      final isDeposit = isAutoShare || tx.flow.trim().toLowerCase() == 'deposit';
       for (final alloc in tx.jarAllocations) {
         if (alloc.amount <= 0) continue;
         final key = alloc.jarId.isNotEmpty ? alloc.jarId : alloc.jarName.trim().toLowerCase();
@@ -267,9 +271,51 @@ class LiveJarSummary {
         ...(entriesMap[keyById] ?? const []),
         if (keyById != keyByName) ...(entriesMap[keyByName] ?? const []),
       ];
-      final autoMonths = jar.autoContributionDates().length;
+      final existingAutoKeys = <String>{
+        for (final e in entries) e.transaction.id,
+        for (final e in entries) e.transaction.referenceId,
+      };
+      final autoDates = jar.autoContributionDates().where((d) {
+        final autoId = 'jar_auto_${jar.id}_${d.year}_${d.month}_${d.day}';
+        final autoRef = 'JAR-AUTO-${jar.id}-${d.year}${d.month.toString().padLeft(2, '0')}';
+        return !existingAutoKeys.contains(autoId) && !existingAutoKeys.contains(autoRef);
+      }).toList();
+      final autoMonths = autoDates.length;
       final autoTotal = autoMonths * jar.monthlyContribution;
-      final manualTotal = jar.contributions.fold<double>(0.0, (sum, c) => sum + c.amount);
+      final manualTotal = jar.contributions.where((c) {
+        final manId = 'jar_manual_${jar.id}_${c.id}';
+        final manRef = 'JAR-MAN-${c.id}';
+        return !existingAutoKeys.contains(manId) && !existingAutoKeys.contains(manRef);
+      }).fold<double>(0.0, (sum, c) => sum + c.amount);
+      if (jar.monthlyContribution > 0) {
+        for (final d in autoDates) {
+          entries.add(
+            JarTransactionEntry(
+              transaction: FinanceTransaction(
+                id: 'jar_auto_${jar.id}_${d.year}_${d.month}_${d.day}',
+                date: d,
+                referenceId: 'JAR-AUTO-${d.year}${d.month.toString().padLeft(2, '0')}',
+                narration: 'Auto Monthly Share (${jar.name})',
+                flow: 'Deposit',
+                purpose: 'Jar Auto-Share',
+                spentFor: 'Self',
+                invoice: '',
+                breakdowns: [
+                  PaymentBreakdown(
+                    paymentType: 'Jar',
+                    account: jar.name,
+                    amount: jar.monthlyContribution,
+                  ),
+                ],
+                totalAmount: jar.monthlyContribution,
+              ),
+              amount: jar.monthlyContribution,
+              isDeposit: true,
+            ),
+          );
+        }
+        entries.sort((a, b) => b.transaction.date.compareTo(a.transaction.date));
+      }
       return LiveJarSummary(
         jar: jar,
         totalIn: totalIn,

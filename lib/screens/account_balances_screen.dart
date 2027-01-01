@@ -45,6 +45,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
   Map<String, List<String>> _categories = {};
 
   final Map<String, TextEditingController> _bankControllers = {};
+  final Map<String, TextEditingController> _bankMabControllers = {};
   final Map<String, TextEditingController> _ccTotalControllers = {};
   final Map<String, TextEditingController> _ccUsedControllers = {};
   final Map<String, TextEditingController> _ccGroupControllers = {};
@@ -126,6 +127,9 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
     _storage.emiPlansNotifier.removeListener(_onEmiPlansChanged);
     _tabController.dispose();
     for (final c in _bankControllers.values) {
+      c.dispose();
+    }
+    for (final c in _bankMabControllers.values) {
       c.dispose();
     }
     for (final c in _ccTotalControllers.values) {
@@ -230,10 +234,14 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
       if (!bankList.contains(k)) bankList.add(k);
     }
     _pruneControllers(_bankControllers, bankList);
+    _pruneControllers(_bankMabControllers, bankList);
     for (final acc in bankList) {
       final val = _config.bankOpeningBalances[acc];
       final text = val != null && val > 0 ? val.toStringAsFixed(2) : '';
       _syncController(_bankControllers, acc, text, preserveExisting);
+      final mabVal = _config.bankMabTargets[acc];
+      final mabText = mabVal != null && mabVal > 0 ? mabVal.toStringAsFixed(2) : '';
+      _syncController(_bankMabControllers, acc, mabText, preserveExisting);
     }
 
     // Initialize Credit Card Controllers
@@ -353,6 +361,14 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
       bankOpening[entry.key] = amt;
     }
 
+    final Map<String, double> bankMabTargets = {};
+    for (final entry in _bankMabControllers.entries) {
+      final amt = double.tryParse(entry.value.text.trim()) ?? 0.0;
+      if (amt > 0) {
+        bankMabTargets[entry.key] = amt;
+      }
+    }
+
     final Map<String, CreditCardLimit> ccLimits = {};
     for (final card in _ccTotalControllers.keys) {
       final total = double.tryParse(_ccTotalControllers[card]?.text.trim() ?? '') ?? 0.0;
@@ -443,6 +459,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
 
     final updatedConfig = _config.copyWith(
       bankOpeningBalances: bankOpening,
+      bankMabTargets: bankMabTargets,
       creditCardLimits: ccLimits,
       cashOpeningDenominations: cashOpening,
       walletOpeningBalances: walletOpening,
@@ -790,7 +807,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                   ),
                 if (_activeTabIndex != 2)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
                     child: TextField(
                       controller: _searchController,
                       onChanged: (val) => setState(() => _searchQuery = val),
@@ -854,7 +871,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                     ],
                   ),
                 ),
-                if (MediaQuery.of(context).viewInsets.bottom <= 80)
+                if (_isEditing && MediaQuery.of(context).viewInsets.bottom <= 80)
                   _buildBottomBar(primaryColor, isDark),
               ],
             ),
@@ -917,7 +934,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: glassTileDecoration(
@@ -1053,13 +1070,27 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
             ..._filterAccounts(bankList).map((acc) {
               final liveBal = _liveSummary?.bankBalances[acc] ?? (_config.bankOpeningBalances[acc] ?? 0.0);
               final openingBal = _config.bankOpeningBalances[acc] ?? 0.0;
+              final mab = _liveSummary?.bankMonthlyAverageBalances[acc] ?? liveBal;
+              final mabTarget = _config.bankMabTargets[acc] ?? 0.0;
               final diff = liveBal - openingBal;
+              final mabShortfall = mabTarget > 0 ? (mabTarget - mab) : 0.0;
+              final mabMet = mabTarget > 0 && mab >= mabTarget;
+              final now = DateTime.now();
+              final remainingDaysInMonth = DateTime(now.year, now.month + 1, 0).day - now.day;
+              final reqDailyForMab = (!mabMet && mabTarget > 0)
+                  ? LiveAccountBalanceSummary.requiredRemainingDailyBalanceForMab(
+                      currentMab: mab,
+                      targetMab: mabTarget,
+                      referenceDate: now,
+                      setupDate: _config.setupDate,
+                    )
+                  : null;
 
               return GestureDetector(
                 onTap: () => _openAccountHistory(acc),
                 child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                 decoration: BoxDecoration(
                   color: cardBg,
                   borderRadius: BorderRadius.circular(14),
@@ -1078,58 +1109,95 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                       name: acc,
                       fallbackIcon: Icons.account_balance_rounded,
                       fallbackColor: const Color(0xFF059669),
-                      size: 40,
-                      borderRadius: 20,
-                      iconSize: 20,
+                      size: 36,
+                      borderRadius: 18,
+                      iconSize: 18,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            acc,
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5, color: textPrimary),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  acc,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textPrimary),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '₹${IndianCurrency.format(liveBal)}',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: liveBal >= 0
+                                      ? (isDark ? const Color(0xFF34D399) : const Color(0xFF047857))
+                                      : const Color(0xFFEF4444),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 3),
-                          Text(
-                            'Opening: ₹${IndianCurrency.format(openingBal)}',
-                            style: TextStyle(fontSize: 12, color: textSecondary),
+                          Text.rich(
+                            TextSpan(
+                              text: 'Opening: ₹${IndianCurrency.format(openingBal)}',
+                              style: TextStyle(fontSize: 11.5, color: textSecondary),
+                              children: [
+                                if (diff != 0)
+                                  TextSpan(
+                                    text: ' (${diff > 0 ? "+" : "-"}₹${IndianCurrency.format(diff.abs())})',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: diff > 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          if (diff != 0) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              '(${diff > 0 ? "+" : "-"}₹${IndianCurrency.format(diff.abs())})',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: diff > 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                          const SizedBox(height: 2),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                mabTarget > 0
+                                    ? (mabMet
+                                        ? 'MAB: ₹${IndianCurrency.format(mab)} / ₹${IndianCurrency.format(mabTarget)}'
+                                        : (reqDailyForMab != null && reqDailyForMab > 0 && remainingDaysInMonth > 0
+                                            ? 'MAB: ₹${IndianCurrency.format(mab)} / ₹${IndianCurrency.format(mabTarget)} · Short ₹${IndianCurrency.format(mabShortfall)} · Need ₹${IndianCurrency.format(reqDailyForMab)}/d'
+                                            : 'MAB: ₹${IndianCurrency.format(mab)} / ₹${IndianCurrency.format(mabTarget)} · Short ₹${IndianCurrency.format(mabShortfall)}'))
+                                    : 'MAB: ₹${IndianCurrency.format(mab)}',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: mabTarget > 0
+                                      ? (mabMet
+                                          ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                                          : const Color(0xFFEF4444))
+                                      : textSecondary,
+                                ),
                               ),
                             ),
-                          ],
+                          ),
                         ],
                       ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '₹${IndianCurrency.format(liveBal)}',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: liveBal >= 0
-                                ? (isDark ? const Color(0xFF34D399) : const Color(0xFF047857))
-                                : const Color(0xFFEF4444),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Color(0xFFEF4444)),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFEF4444)),
                       tooltip: 'Remove $acc',
                       visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                       onPressed: () => _removeAccountDialog('Bank Accounts', acc),
                     ),
                   ],
@@ -1259,6 +1327,30 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                             labelText: 'Opening Balance (₹)',
                             hintText: '0.00',
                             prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 18),
+                            suffixIcon: const Icon(Icons.calculate_outlined, size: 18),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SizedBox(
+                        height: 46,
+                        child: TextField(
+                          controller: _bankMabControllers[acc],
+                          readOnly: true,
+                          onTap: () => CalculatorKeyboardSheet.openForController(
+                            context,
+                            _bankMabControllers[acc]!,
+                            onApplied: () => setState(() {}),
+                          ),
+                          decoration: InputDecoration(
+                            labelText: 'MAB Target (₹)',
+                            hintText: '0.00',
+                            prefixIcon: const Icon(Icons.analytics_outlined, size: 18),
                             suffixIcon: const Icon(Icons.calculate_outlined, size: 18),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1635,6 +1727,35 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: textPrimary),
                           ),
                         ),
+                        if (utilization >= 0.30) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: (utilization >= 0.70
+                                      ? const Color(0xFFEF4444)
+                                      : const Color(0xFFF59E0B))
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(
+                                color: (utilization >= 0.70
+                                        ? const Color(0xFFEF4444)
+                                        : const Color(0xFFF59E0B))
+                                    .withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Text(
+                              '${(utilization * 100).round()}% Used',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: utilization >= 0.70
+                                    ? const Color(0xFFDC2626)
+                                    : const Color(0xFFD97706),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                        ],
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
@@ -3190,7 +3311,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -3568,7 +3689,7 @@ class _AccountBalancesScreenState extends State<AccountBalancesScreen> with Sing
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(

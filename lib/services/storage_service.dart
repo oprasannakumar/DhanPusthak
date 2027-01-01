@@ -13,7 +13,10 @@ import '../models/account_balance_model.dart';
 import '../models/account_mapping_model.dart';
 import '../models/purpose_mapping_model.dart';
 import '../models/emi_plan_model.dart';
+import '../models/investment_model.dart';
 import '../models/invoice_model.dart';
+import '../models/portfolio_model.dart';
+import '../models/sip_swp_model.dart';
 import '../models/jar_model.dart';
 import '../models/transaction_draft_model.dart';
 import '../models/transaction_model.dart';
@@ -58,6 +61,18 @@ class StorageService {
   final ValueNotifier<int> transactionsNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> loansNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> emiPlansNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> investmentsNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> sipSwpPlansNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> mfTransactionsNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> portfolioHoldingsNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> portfolioTransactionsNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> marketPricesNotifier = ValueNotifier<int>(0);
+  static const String _investmentsPrefKey = 'investments_entries_v1';
+  static const String _sipSwpPlansPrefKey = 'sip_swp_plans_v1';
+  static const String _mfTransactionsPrefKey = 'mf_transactions_v1';
+  static const String _portfolioHoldingsPrefKey = 'portfolio_holdings_v1';
+  static const String _portfolioTransactionsPrefKey = 'portfolio_transactions_v1';
+  static const String _marketPricesPrefKey = 'market_prices_v1';
   final ValueNotifier<int> jarsNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> vaultNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> accountMappingsNotifier = ValueNotifier<int>(0);
@@ -886,6 +901,7 @@ class StorageService {
         final prefs = await SharedPreferences.getInstance();
         final merged = await _mergeWithPendingLocal(prefs, remoteMonthly);
         return merged.where((tx) {
+          if (tx.excludeFromMonthly) return false;
           final isTransfer = tx.isSelfTransfer || tx.flow.toLowerCase().contains('transfer');
           if (isTransfer) return false;
           if (tx.splitRecipients != null && tx.splitRecipients!.isNotEmpty) {
@@ -899,6 +915,7 @@ class StorageService {
     }
     final all = await getTransactions(forceRefresh: false);
     return all.where((tx) {
+      if (tx.excludeFromMonthly) return false;
       final isTransfer = tx.isSelfTransfer || tx.flow.toLowerCase().contains('transfer');
       if (isTransfer) return false;
       if (tx.splitRecipients != null && tx.splitRecipients!.isNotEmpty) {
@@ -2320,6 +2337,8 @@ class StorageService {
     await saveAllPurposeMappings(list);
   }
 
+  bool _jarsSyncedOnce = false;
+
   Future<List<JarDefinition>> getJars({bool includeArchived = false}) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_keyJars);
@@ -2329,6 +2348,14 @@ class StorageService {
       final list = decoded
           .map((e) => JarDefinition.fromJson(e as Map<String, dynamic>))
           .toList();
+      if (!_jarsSyncedOnce) {
+        _jarsSyncedOnce = true;
+        for (final j in list) {
+          if (!j.isArchived && (j.monthlyContribution > 0 || j.contributions.isNotEmpty)) {
+            await _syncJarContributionTransactions(j);
+          }
+        }
+      }
       if (includeArchived) return list;
       return list.where((j) => !j.isArchived).toList();
     } catch (_) {
@@ -2352,6 +2379,86 @@ class StorageService {
       list.insert(0, jar);
     }
     await saveAllJars(list);
+    if (!jar.isArchived && (jar.monthlyContribution > 0 || jar.contributions.isNotEmpty)) {
+      await _syncJarContributionTransactions(jar);
+    }
+  }
+
+  Future<void> _syncJarContributionTransactions(JarDefinition jar) async {
+    final existing = await getTransactions(forceRefresh: false);
+    final existingKeys = <String>{
+      for (final t in existing) t.id,
+      for (final t in existing) t.referenceId,
+    };
+    if (jar.monthlyContribution > 0) {
+      for (final d in jar.autoContributionDates()) {
+        final autoId = 'jar_auto_${jar.id}_${d.year}_${d.month}_${d.day}';
+        final autoRef = 'JAR-AUTO-${jar.id}-${d.year}${d.month.toString().padLeft(2, '0')}';
+        if (existingKeys.contains(autoId) || existingKeys.contains(autoRef)) continue;
+        final tx = FinanceTransaction(
+          id: autoId,
+          date: d,
+          referenceId: autoRef,
+          narration: 'Auto Monthly Share (${jar.name})',
+          flow: 'Withdraw',
+          purpose: 'Jar Auto-Share',
+          spentFor: 'Self',
+          invoice: '',
+          breakdowns: [
+            PaymentBreakdown(
+              paymentType: 'Jar',
+              account: jar.name,
+              amount: jar.monthlyContribution,
+            ),
+          ],
+          totalAmount: jar.monthlyContribution,
+          jarAllocations: [
+            JarAllocation(
+              jarId: jar.id,
+              jarName: jar.name,
+              amount: jar.monthlyContribution,
+            ),
+          ],
+        );
+        await saveTransaction(tx);
+        existingKeys.add(autoId);
+        existingKeys.add(autoRef);
+      }
+    }
+    for (final c in jar.contributions) {
+      if (c.amount <= 0) continue;
+      final manId = 'jar_manual_${jar.id}_${c.id}';
+      final manRef = 'JAR-MAN-${c.id}';
+      if (existingKeys.contains(manId) || existingKeys.contains(manRef)) continue;
+      final tx = FinanceTransaction(
+        id: manId,
+        date: c.date,
+        referenceId: manRef,
+        narration: c.note.trim().isNotEmpty ? '${jar.name}: ${c.note.trim()}' : 'Manual Contribution (${jar.name})',
+        flow: 'Withdraw',
+        purpose: 'Jar Contribution',
+        spentFor: 'Self',
+        invoice: '',
+        breakdowns: [
+          PaymentBreakdown(
+            paymentType: 'Jar',
+            account: jar.name,
+            amount: c.amount,
+          ),
+        ],
+        totalAmount: c.amount,
+        jarAllocations: [
+          JarAllocation(
+            jarId: jar.id,
+            jarName: jar.name,
+            amount: c.amount,
+          ),
+        ],
+      );
+      await saveTransaction(tx);
+      existingKeys.add(manId);
+      existingKeys.add(manRef);
+    }
   }
 
   Future<void> deleteJar(String id) async {
@@ -2470,6 +2577,557 @@ class StorageService {
     } else {
       await prefs.setString(_keyActiveFormDraftId, id);
     }
+  }
+
+  Future<List<InvestmentEntry>> getInvestments() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_investmentsPrefKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(InvestmentEntry.fromJson)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveInvestments(
+    List<InvestmentEntry> items, {
+    bool triggerBackup = true,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _investmentsPrefKey,
+      jsonEncode(items.map((e) => e.toJson()).toList()),
+    );
+    investmentsNotifier.value++;
+    if (triggerBackup) triggerConfigBackup();
+  }
+
+  // ==================== SIP / SWP PLANS & MF LEDGER ====================
+
+  Future<List<SipSwpPlan>> getSipSwpPlans() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_sipSwpPlansPrefKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .map((e) => SipSwpPlan.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveSipSwpPlans(
+    List<SipSwpPlan> plans, {
+    bool triggerBackup = true,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _sipSwpPlansPrefKey,
+      jsonEncode(plans.map((e) => e.toJson()).toList()),
+    );
+    sipSwpPlansNotifier.value++;
+    if (triggerBackup) triggerConfigBackup();
+  }
+
+  Future<void> upsertSipSwpPlan(SipSwpPlan plan) async {
+    final list = await getSipSwpPlans();
+    final idx = list.indexWhere((e) => e.planId == plan.planId);
+    if (idx >= 0) {
+      list[idx] = plan;
+    } else {
+      list.add(plan);
+    }
+    await saveSipSwpPlans(list);
+  }
+
+  Future<void> deleteSipSwpPlan(String planId) async {
+    final list = await getSipSwpPlans();
+    list.removeWhere((e) => e.planId == planId);
+    await saveSipSwpPlans(list);
+  }
+
+  Future<List<MfTransaction>> getMfTransactions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_mfTransactionsPrefKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .map((e) => MfTransaction.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveMfTransactions(
+    List<MfTransaction> txs, {
+    bool triggerBackup = true,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _mfTransactionsPrefKey,
+      jsonEncode(txs.map((e) => e.toJson()).toList()),
+    );
+    mfTransactionsNotifier.value++;
+    if (triggerBackup) triggerConfigBackup();
+  }
+
+  Future<void> upsertMfTransaction(MfTransaction tx) async {
+    final list = await getMfTransactions();
+    final idx = list.indexWhere((e) => e.transactionId == tx.transactionId);
+    if (idx >= 0) {
+      list[idx] = tx;
+    } else {
+      list.add(tx);
+    }
+    await saveMfTransactions(list);
+  }
+
+  Future<void> deleteMfTransaction(String transactionId) async {
+    final list = await getMfTransactions();
+    list.removeWhere((e) => e.transactionId == transactionId);
+    await saveMfTransactions(list);
+  }
+
+  /// Executes (or skips/marks failed) an installment for [plan], logs an [MfTransaction],
+  /// advances [plan.nextExecutionDate], and syncs matching [InvestmentEntry] units if present.
+  Future<MfTransaction> executeSipSwpInstallment({
+    required SipSwpPlan plan,
+    required DateTime executionDate,
+    required double navPrice,
+    double? grossAmountOverride,
+    double sttOrExitLoad = 0,
+    MfTransactionStatus status = MfTransactionStatus.success,
+    String? orderReferenceNo,
+  }) async {
+    final isSip = plan.planType == SipSwpPlanType.sip;
+    final grossAmount =
+        grossAmountOverride ?? plan.effectiveAmountOn(executionDate);
+    final stampDuty = (isSip && status == MfTransactionStatus.success)
+        ? MfTransaction.computeStampDuty(grossAmount)
+        : 0.0;
+    final netAmount = isSip
+        ? (grossAmount - stampDuty).clamp(0.0, double.infinity)
+        : (grossAmount - sttOrExitLoad).clamp(0.0, double.infinity);
+
+    double units = 0.0;
+    if (status == MfTransactionStatus.success && navPrice > 0) {
+      units = isSip ? (netAmount / navPrice) : -(grossAmount / navPrice);
+    }
+
+    final tx = MfTransaction(
+      transactionId:
+          'mftx_${DateTime.now().microsecondsSinceEpoch}_${plan.planId}',
+      planId: plan.planId,
+      folioNumber: plan.folioNumber,
+      schemeCode: plan.schemeCode,
+      transactionType: isSip
+          ? MfTransactionType.sipPurchase
+          : MfTransactionType.swpRedemption,
+      executionDate: executionDate,
+      navDate: executionDate,
+      navPrice: navPrice,
+      grossAmount: grossAmount,
+      stampDuty: stampDuty,
+      sttOrExitLoad: isSip ? 0.0 : sttOrExitLoad,
+      netAmount: netAmount,
+      units: units,
+      transactionStatus: status,
+      orderReferenceNo: orderReferenceNo,
+    );
+
+    await upsertMfTransaction(tx);
+
+    // Advance plan schedule and check completion
+    final allTxs = await getMfTransactions();
+    final executedCount = allTxs
+        .where(
+          (t) =>
+              t.planId == plan.planId &&
+              t.transactionStatus == MfTransactionStatus.success,
+        )
+        .length;
+
+    final nextDate = SipSwpPlan.computeNextDate(
+      fromDate: plan.nextExecutionDate,
+      frequency: plan.frequency,
+      executionDay: plan.executionDay,
+    );
+    var nextStatus = plan.status;
+    if (plan.totalInstallments != null &&
+        executedCount >= plan.totalInstallments!) {
+      nextStatus = SipSwpStatus.completed;
+    } else if (plan.endDate != null && nextDate.isAfter(plan.endDate!)) {
+      nextStatus = SipSwpStatus.completed;
+    }
+
+    await upsertSipSwpPlan(
+      plan.copyWith(
+        nextExecutionDate: nextDate,
+        status: nextStatus,
+        updatedAt: DateTime.now(),
+      ),
+    );
+
+    // Sync matching Mutual Fund InvestmentEntry if one exists for this schemeCode
+    if (status == MfTransactionStatus.success && navPrice > 0) {
+      final investments = await getInvestments();
+      final idx = investments.indexWhere(
+        (inv) =>
+            inv.type == InvestmentType.mutualFund &&
+            (inv.marketSymbol ?? '').trim().toLowerCase() ==
+                plan.schemeCode.trim().toLowerCase(),
+      );
+      if (idx >= 0) {
+        final existing = investments[idx];
+        final schemeTxs = allTxs
+            .where(
+              (t) =>
+                  t.schemeCode.trim().toLowerCase() ==
+                      plan.schemeCode.trim().toLowerCase() &&
+                  t.transactionStatus == MfTransactionStatus.success,
+            )
+            .toList();
+        final totalUnits = MfPortfolioEngine.totalUnits(schemeTxs);
+        final updatedInvested = isSip
+            ? (existing.investedAmount + grossAmount)
+            : (existing.investedAmount - grossAmount).clamp(0.0, double.infinity);
+        investments[idx] = existing.copyWith(
+          units: totalUnits,
+          investedAmount: updatedInvested,
+          currentValue: totalUnits * navPrice,
+          liveUnitPrice: navPrice,
+          lastPriceUpdatedAt: DateTime.now(),
+        );
+        await saveInvestments(investments);
+      }
+    }
+
+    return tx;
+  }
+
+  // ==================== UNIFIED PORTFOLIO (HOLDINGS, LEDGER, MARKET PRICES) ====================
+
+  Future<List<PortfolioHolding>> getPortfolioHoldings({bool autoMigrate = true}) async {
+    if (autoMigrate) {
+      await ensurePortfolioMigratedFromLegacy();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_portfolioHoldingsPrefKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .map((e) => PortfolioHolding.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> savePortfolioHoldings(
+    List<PortfolioHolding> items, {
+    bool triggerBackup = true,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _portfolioHoldingsPrefKey,
+      jsonEncode(items.map((e) => e.toJson()).toList()),
+    );
+    portfolioHoldingsNotifier.value++;
+    if (triggerBackup) triggerConfigBackup();
+  }
+
+  Future<void> upsertPortfolioHolding(PortfolioHolding holding) async {
+    final list = await getPortfolioHoldings(autoMigrate: false);
+    final idx = list.indexWhere((e) => e.holdingId == holding.holdingId);
+    if (idx >= 0) {
+      list[idx] = holding;
+    } else {
+      list.add(holding);
+    }
+    await savePortfolioHoldings(list);
+  }
+
+  Future<void> deletePortfolioHolding(String holdingId) async {
+    final list = await getPortfolioHoldings(autoMigrate: false);
+    list.removeWhere((e) => e.holdingId == holdingId);
+    await savePortfolioHoldings(list);
+  }
+
+  Future<List<PortfolioTransaction>> getPortfolioTransactions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_portfolioTransactionsPrefKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .map((e) => PortfolioTransaction.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> savePortfolioTransactions(
+    List<PortfolioTransaction> txns, {
+    bool triggerBackup = true,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _portfolioTransactionsPrefKey,
+      jsonEncode(txns.map((e) => e.toJson()).toList()),
+    );
+    portfolioTransactionsNotifier.value++;
+    if (triggerBackup) triggerConfigBackup();
+  }
+
+  Future<void> upsertPortfolioTransaction(PortfolioTransaction txn) async {
+    final list = await getPortfolioTransactions();
+    final idx = list.indexWhere((e) => e.txnId == txn.txnId);
+    if (idx >= 0) {
+      list[idx] = txn;
+    } else {
+      list.add(txn);
+    }
+    await savePortfolioTransactions(list);
+  }
+
+  Future<void> deletePortfolioTransaction(String txnId) async {
+    final list = await getPortfolioTransactions();
+    list.removeWhere((e) => e.txnId == txnId);
+    await savePortfolioTransactions(list);
+  }
+
+  Future<List<MarketPriceEntry>> getMarketPrices() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_marketPricesPrefKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .map((e) => MarketPriceEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveMarketPrices(
+    List<MarketPriceEntry> prices, {
+    bool triggerBackup = true,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _marketPricesPrefKey,
+      jsonEncode(prices.map((e) => e.toJson()).toList()),
+    );
+    marketPricesNotifier.value++;
+    if (triggerBackup) triggerConfigBackup();
+  }
+
+  Future<void> upsertMarketPrice(MarketPriceEntry entry) async {
+    final list = await getMarketPrices();
+    final idx = list.indexWhere(
+      (e) =>
+          e.assetIdentifier.trim().toLowerCase() ==
+          entry.assetIdentifier.trim().toLowerCase(),
+    );
+    if (idx >= 0) {
+      list[idx] = entry;
+    } else {
+      list.add(entry);
+    }
+    await saveMarketPrices(list, triggerBackup: false);
+  }
+
+  /// Non-destructively migrates existing [InvestmentEntry] and [MfTransaction] records
+  /// into `portfolio_holdings_v1` and `portfolio_transactions_v1` without modifying legacy keys.
+  Future<void> ensurePortfolioMigratedFromLegacy() async {
+    final legacyInvestments = await getInvestments();
+    final legacyMfTxns = await getMfTransactions();
+    if (legacyInvestments.isEmpty && legacyMfTxns.isEmpty) return;
+
+    final holdings = await getPortfolioHoldings(autoMigrate: false);
+    final txns = await getPortfolioTransactions();
+    final existingLegacyIds = holdings
+        .map((h) => h.legacyInvestmentId)
+        .whereType<String>()
+        .toSet();
+    final existingTxnIds = txns.map((t) => t.txnId).toSet();
+
+    bool holdingsChanged = false;
+    bool txnsChanged = false;
+    final now = DateTime.now();
+
+    for (final inv in legacyInvestments) {
+      if (existingLegacyIds.contains(inv.id)) continue;
+      final ac = PortfolioAssetClass.fromInvestmentType(inv.type);
+      final st = PortfolioSubType.forAssetClass(ac).first;
+      final meta = <String, dynamic>{};
+      if (inv.type == InvestmentType.fd) {
+        meta['principal_amount'] = inv.investedAmount;
+        meta['interest_rate'] = inv.interestRate;
+        meta['payout_type'] =
+            inv.interestPayoutFrequency == InterestPayoutFrequency.reinvested
+                ? 'CUMULATIVE'
+                : 'NON_CUMULATIVE';
+        meta['compounding_frequency'] = 'QUARTERLY';
+        if (inv.startDate != null) meta['start_date'] = inv.startDate!.toIso8601String();
+        if (inv.maturityDate != null) meta['maturity_date'] = inv.maturityDate!.toIso8601String();
+      } else if (inv.type == InvestmentType.rd) {
+        meta['installment_amount'] = inv.investedAmount;
+        meta['interest_rate'] = inv.interestRate;
+        meta['compounding_frequency'] = 'QUARTERLY';
+        if (inv.startDate != null) meta['start_date'] = inv.startDate!.toIso8601String();
+        if (inv.maturityDate != null) meta['maturity_date'] = inv.maturityDate!.toIso8601String();
+      } else if (inv.type == InvestmentType.mutualFund) {
+        if (inv.marketSymbol != null) meta['amfi_scheme_code'] = inv.marketSymbol;
+      } else if (inv.type == InvestmentType.stocks) {
+        if (inv.marketSymbol != null) meta['ticker_symbol'] = inv.marketSymbol;
+        meta['exchange'] = (inv.marketSymbol ?? '').endsWith('.BO') ? 'BSE' : 'NSE';
+      } else if (inv.type == InvestmentType.ppfNps) {
+        if (inv.startDate != null) meta['opening_date'] = inv.startDate!.toIso8601String();
+        if (inv.maturityDate != null) meta['maturity_date'] = inv.maturityDate!.toIso8601String();
+        meta['current_interest_rate'] = inv.interestRate ?? 7.1;
+      }
+
+      final holdingId = 'hold_${inv.id}';
+      holdings.add(
+        PortfolioHolding(
+          holdingId: holdingId,
+          assetClass: ac,
+          subType: st,
+          institutionName: inv.platformOrBank ?? '',
+          accountOrFolioNo: inv.accountNumber ?? '',
+          assetName: inv.name,
+          metadata: meta,
+          legacyInvestmentId: inv.id,
+          createdAt: inv.startDate ?? now,
+          updatedAt: now,
+        ),
+      );
+      holdingsChanged = true;
+
+      final initTxnId = 'legacy_init_${inv.id}';
+      if (!existingTxnIds.contains(initTxnId) && inv.investedAmount > 0) {
+        txns.add(
+          PortfolioTransaction(
+            txnId: initTxnId,
+            holdingId: holdingId,
+            txnType: PortfolioTxnType.buyDepositSipContribution,
+            txnDate: inv.startDate ?? now,
+            quantityOrUnits: inv.units,
+            pricePerUnit: inv.liveUnitPrice,
+            grossAmount: inv.investedAmount,
+            netCashFlow: -inv.investedAmount,
+            notesOrRefId: 'Migrated initial holding',
+          ),
+        );
+        existingTxnIds.add(initTxnId);
+        txnsChanged = true;
+      }
+    }
+
+    for (final mftx in legacyMfTxns) {
+      if (mftx.transactionStatus != MfTransactionStatus.success) continue;
+      if (existingTxnIds.contains(mftx.transactionId)) continue;
+      final matchHolding = holdings.where((h) {
+        final code = h.metadata['amfi_scheme_code']?.toString().trim().toLowerCase();
+        return code != null && code == mftx.schemeCode.trim().toLowerCase();
+      }).firstOrNull;
+      if (matchHolding == null) continue;
+      final isSip = mftx.transactionType == MfTransactionType.sipPurchase;
+      txns.add(
+        PortfolioTransaction(
+          txnId: mftx.transactionId,
+          holdingId: matchHolding.holdingId,
+          txnType: isSip
+              ? PortfolioTxnType.buyDepositSipContribution
+              : PortfolioTxnType.sellRedeemSwpMaturity,
+          txnDate: mftx.executionDate,
+          quantityOrUnits: mftx.units,
+          pricePerUnit: mftx.navPrice,
+          grossAmount: mftx.grossAmount,
+          taxesAndCharges: isSip ? mftx.stampDuty : mftx.sttOrExitLoad,
+          netCashFlow: isSip ? -mftx.grossAmount : mftx.netAmount,
+          notesOrRefId: mftx.orderReferenceNo,
+        ),
+      );
+      existingTxnIds.add(mftx.transactionId);
+      txnsChanged = true;
+    }
+
+    if (holdingsChanged) {
+      await savePortfolioHoldings(holdings, triggerBackup: false);
+    }
+    if (txnsChanged) {
+      await savePortfolioTransactions(txns, triggerBackup: false);
+    }
+  }
+
+  /// Records a transaction in the unified `portfolio_transactions` ledger.
+  Future<PortfolioTransaction> recordPortfolioTransaction({
+    required PortfolioHolding holding,
+    required PortfolioTxnType txnType,
+    required DateTime txnDate,
+    double? quantityOrUnits,
+    double? pricePerUnit,
+    required double grossAmount,
+    double taxesAndCharges = 0.0,
+    bool isReinvestedInterest = false,
+    String? notesOrRefId,
+  }) async {
+    final signedQty = (txnType == PortfolioTxnType.sellRedeemSwpMaturity &&
+            quantityOrUnits != null &&
+            quantityOrUnits > 0)
+        ? -quantityOrUnits
+        : quantityOrUnits;
+    final netCashFlow = PortfolioTransaction.computeSignedCashFlow(
+      txnType: txnType,
+      grossAmount: grossAmount,
+      taxesAndCharges: taxesAndCharges,
+      isReinvestedInterest: isReinvestedInterest,
+    );
+    final txn = PortfolioTransaction(
+      txnId: 'ptxn_${DateTime.now().microsecondsSinceEpoch}',
+      holdingId: holding.holdingId,
+      txnType: txnType,
+      txnDate: txnDate,
+      quantityOrUnits: signedQty,
+      pricePerUnit: pricePerUnit,
+      grossAmount: grossAmount,
+      taxesAndCharges: taxesAndCharges,
+      netCashFlow: netCashFlow,
+      notesOrRefId: notesOrRefId,
+    );
+    await upsertPortfolioTransaction(txn);
+    return txn;
+  }
+
+  Future<void> upsertInvestment(InvestmentEntry entry) async {
+    final list = await getInvestments();
+    final idx = list.indexWhere((e) => e.id == entry.id);
+    if (idx >= 0) {
+      list[idx] = entry;
+    } else {
+      list.add(entry);
+    }
+    await saveInvestments(list);
+  }
+
+  Future<void> deleteInvestment(String id) async {
+    final list = await getInvestments();
+    list.removeWhere((e) => e.id == id);
+    await saveInvestments(list);
   }
 }
 

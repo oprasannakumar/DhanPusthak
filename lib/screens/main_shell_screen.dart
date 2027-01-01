@@ -7,6 +7,8 @@ import 'account_balances_screen.dart';
 import 'borrowers_ledger_screen.dart';
 import 'emi_manager_screen.dart';
 import 'financial_health_dashboard_screen.dart';
+import 'investment_form_screen.dart';
+import 'investments_screen.dart';
 import 'invoice_manager_screen.dart';
 import 'jars_screen.dart';
 import 'manage_details_screen.dart';
@@ -131,6 +133,22 @@ class _MainShellScreenState extends State<MainShellScreen> {
           MaterialPageRoute(
             settings: const RouteSettings(name: 'Balances'),
             builder: (_) => const AccountBalancesScreen(),
+          ),
+        );
+        break;
+      case 'Investments':
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'Investments'),
+            builder: (_) => const InvestmentsScreen(),
+          ),
+        );
+        break;
+      case 'AddInvestment':
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'AddInvestment'),
+            builder: (_) => const InvestmentFormScreen(),
           ),
         );
         break;

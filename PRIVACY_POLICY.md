@@ -1,6 +1,6 @@
 # Privacy Policy for DhanPusthak
 
-**Effective Date:** December 20, 2026
+**Effective Date:** January 2, 2027
 
 DhanPusthak is an offline-first personal finance application. Your financial data belongs to you and is stored locally on your device by default.
 
@@ -8,8 +8,9 @@ DhanPusthak is an offline-first personal finance application. Your financial dat
 - **SMS Messages (`READ_SMS`, `RECEIVE_SMS`)**: Used solely to detect incoming bank/UPI transaction alerts and pre-fill transaction entries. SMS content is processed locally on your device.
 - **Camera & Photos**: Used when you scan receipts or share payment screenshots for transaction extraction.
 - **Contacts**: Used only when you explicitly pick a contact for split-expense or borrower tracking.
-- **Google Account, Sheets & Drive**: Optional. If you connect a Google account, DhanPusthak uses `spreadsheets` and `drive.file` scopes to sync your transactions and balances to your own Google Sheet.
-- **Gemini / Groq AI Parsing**: Optional. If you supply your own API key and trigger AI parsing, the selected receipt image or SMS text is sent directly to Google Gemini or Groq for extraction.
+- **Google Account, Sheets & Drive**: Optional. If you connect a Google account, DhanPusthak uses `spreadsheets` and `drive.file` scopes to sync your transactions, balances, investments, SIP/SWP plans, and portfolio ledger to your own Google Sheet.
+- **Live Market Data (Yahoo Finance & AMFI MFAPI)**: Optional. When you search for stocks/mutual funds or refresh live portfolio prices, only the public ticker symbol or AMFI scheme code is queried; no personal financial amounts, holdings, or identity data are transmitted.
+- **Gemini / Groq AI Parsing**: Optional. If you supply your own API key and trigger AI parsing, the selected receipt image, SMS text, or financial query is sent directly to Google Gemini or Groq for extraction/response.
 - **Encrypted Vault**: Optional passphrase-protected AES-256-CTR + HMAC-SHA256 storage for sensitive records.
 
 ## 2. Security

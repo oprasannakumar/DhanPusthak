@@ -58,9 +58,9 @@ void main() {
     expect(find.text('HDFC Bank'), findsOneWidget);
     expect(find.text('SBI Bank'), findsOneWidget);
 
-    // Edit button should be visible in AppBar and bottom bar
+    // Edit button should be visible in AppBar (bottom Edit button removed in View Mode)
     expect(find.text('Edit'), findsOneWidget);
-    expect(find.text('Edit Balances & Limits'), findsOneWidget);
+    expect(find.text('Edit Balances & Limits'), findsNothing);
 
     // Only the search TextField should be visible in View Mode (no opening balance TextFields)
     expect(find.byType(TextField), findsOneWidget);

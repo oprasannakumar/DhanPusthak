@@ -13,6 +13,24 @@ An intelligent, offline-first personal finance tracker, debt ledger, encrypted v
 
 ## 🆕 Latest Updates
 
+### Version 3.0.0
+
+- **Unified Portfolio & Investments Studio (`Investments & Portfolio`)**:
+  - Dedicated standalone **Investments & Portfolio** screen accessible from the **Command Hub**, **Side Pill**, and **Investment** sub-FAB, with **Net Worth** integration across the Dashboard.
+  - **4-Table Unified Portfolio Architecture** (`portfolio_holdings`, `portfolio_transactions`, `market_prices`, plus non-destructive migration of existing investments):
+    - **Asset Classes & Sub-Types**: Supports **FD** (`Regular FD`, `Tax-Saver FD (5Y)`), **RD**, **Mutual Funds**, **Stocks / Equity**, **Gold** (`Physical Gold`, `Sovereign Gold Bond (SGB)`, `Digital Gold`, `Gold ETF`), **PPF**, **NPS** (`Tier 1`, `Tier 2`), and **Other** — with nominee, status (`Active`, `Matured`, `Closed`, `Locked`), ISIN/PRAN/RTA/Sector/Purity/Weight/Auto-Renew metadata.
+    - **Unified Ledger & Portfolio XIRR**: Record Buy/Deposit/SIP, Sell/Redeem/SWP, Interest Credit, Dividend, Split/Bonus, and TDS transactions; computes overall **Portfolio XIRR (%)** and per-holding XIRR.
+  - **Live Market Quotes & Auto-Refresh**: Live NSE/BSE stock quotes (Yahoo Finance) and AMFI Mutual Fund NAVs (MFAPI) with Day P&L, 15-second auto-refresh during Indian market hours, and alphabetical grouped holdings with per-lot breakdown.
+  - **SIP & SWP Mandates with Step-Up, FIFO & XIRR**:
+    - Unified swipeable **Holding | SIP | SWP** form (`TabBar` + `TabBarView`) with pill-chip selectors for Frequency, Step-Up Type (`%` / `₹`), Step-Up Frequency (`Half-Yearly` / `Yearly`), and Status.
+    - Swipeable **Holdings | SIP & SWP** view with 1-tap **Execute** (auto-fetches live NAV), **Skip**, **Pause/Resume**, **0.005% Stamp Duty**, **FIFO STCG / LTCG** tax breakdown, and due-date alerts in **Alerts & Reminders**.
+- **Monthly Average Balance (MAB) & Bank Account Cards**:
+  - Real-time **MAB** calculation across the current month, required daily balance hints to meet targets, and AI support for MAB queries.
+- **Google Sheets & Local Backup Upgrades**:
+  - Full backup and restore for **Investments**, **SIP/SWP Plans**, **MF Transactions**, **Portfolio Holdings**, **Portfolio Transactions**, and **Market Prices**.
+- **Side Pill Drag-to-Reorder**:
+  - Re-enabled smooth drag-handle reordering in the **Reorder Side Pill Menu** sheet.
+
 ### Version 2.3.0
 
 - **DhanPusthak AI Assistant (Hybrid Local + Gemini + Grok)**:

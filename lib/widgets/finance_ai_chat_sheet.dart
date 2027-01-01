@@ -3,6 +3,8 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../services/finance_ai_service.dart';
 import '../services/quick_actions_service.dart';
+import '../services/quick_nav_controller.dart';
+import 'global_speed_dial_fab.dart';
 
 class AiAssistantFloatingButton extends StatefulWidget {
   const AiAssistantFloatingButton({super.key});
@@ -12,45 +14,69 @@ class AiAssistantFloatingButton extends StatefulWidget {
 }
 
 class _AiAssistantFloatingButtonState extends State<AiAssistantFloatingButton> {
-  double? _right;
-  double? _bottom;
+  final ValueNotifier<Offset?> _pos = ValueNotifier<Offset?>(null);
+
+  @override
+  void dispose() {
+    _pos.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final maxW = mq.size.width;
     final maxH = mq.size.height;
-    final right = (_right ?? 16.0).clamp(12.0, (maxW - 64.0).clamp(12.0, maxW));
-    final bottom = (_bottom ?? (mq.padding.bottom + 84.0)).clamp(16.0, (maxH - 120.0).clamp(16.0, maxH));
+    final defaultOffset = Offset((maxW - 58.0).clamp(12.0, maxW), (maxH - mq.padding.bottom - 134.0).clamp(60.0, maxH));
 
-    return Positioned(
-      right: right,
-      bottom: bottom,
-      child: GestureDetector(
-        onPanUpdate: (details) {
-          setState(() {
-            _right = (right - details.delta.dx).clamp(12.0, maxW - 64.0);
-            _bottom = (bottom - details.delta.dy).clamp(16.0, maxH - 120.0);
-          });
-        },
-        child: Material(
-          color: const Color(0xFF4F46E5),
-          elevation: 6,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              final navCtx = QuickActionsService.instance.navigatorKey.currentContext ?? context;
-              FinanceAiChatSheet.show(navCtx);
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        QuickNavController.instance,
+        GlobalSpeedDialFab.isExpandedNotifier,
+      ]),
+      builder: (context, _) {
+        if (QuickNavController.instance.hasOpenPopup ||
+            GlobalSpeedDialFab.isExpandedNotifier.value) {
+          return const SizedBox.shrink();
+        }
+        return ValueListenableBuilder<Offset?>(
+          valueListenable: _pos,
+          builder: (context, pos, child) {
+            final current = pos ?? defaultOffset;
+            return Positioned(
+              left: current.dx.clamp(12.0, (maxW - 54.0).clamp(12.0, maxW)),
+              top: current.dy.clamp(mq.padding.top + 12.0, (maxH - mq.padding.bottom - 60.0).clamp(60.0, maxH)),
+              child: child!,
+            );
+          },
+          child: GestureDetector(
+            onPanUpdate: (details) {
+              final cur = _pos.value ?? defaultOffset;
+              _pos.value = Offset(
+                (cur.dx + details.delta.dx).clamp(12.0, (maxW - 54.0).clamp(12.0, maxW)),
+                (cur.dy + details.delta.dy).clamp(mq.padding.top + 12.0, (maxH - mq.padding.bottom - 60.0).clamp(60.0, maxH)),
+              );
             },
-            child: const SizedBox(
-              width: 42,
-              height: 42,
-              child: Icon(Icons.auto_awesome_rounded, size: 20, color: Colors.white),
+            child: Material(
+              color: const Color(0xFF4F46E5),
+              elevation: 6,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  final navCtx = QuickActionsService.instance.navigatorKey.currentContext ?? context;
+                  FinanceAiChatSheet.show(navCtx);
+                },
+                child: const SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: Icon(Icons.auto_awesome_rounded, size: 20, color: Colors.white),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

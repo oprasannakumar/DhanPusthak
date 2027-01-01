@@ -40,6 +40,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
   List<EmiPlan> _emiPlans = [];
   List<RecurringTransaction> _recurrings = [];
   List<JarDefinition> _jars = [];
+  double _totalInvestments = 0.0;
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
   bool _isYearlyTrend = false;
   int _trendPageOffset = 0;
@@ -54,6 +55,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     StorageService.instance.balanceConfigNotifier.addListener(_onExternalDataChanged);
     StorageService.instance.emiPlansNotifier.addListener(_onExternalDataChanged);
     StorageService.instance.recurringNotifier.addListener(_onExternalDataChanged);
+    StorageService.instance.investmentsNotifier.addListener(_onExternalDataChanged);
     GoogleAuthService.instance.currentUserNotifier.addListener(_onExternalDataChanged);
     _loadHealthData();
   }
@@ -64,6 +66,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     StorageService.instance.balanceConfigNotifier.removeListener(_onExternalDataChanged);
     StorageService.instance.emiPlansNotifier.removeListener(_onExternalDataChanged);
     StorageService.instance.recurringNotifier.removeListener(_onExternalDataChanged);
+    StorageService.instance.investmentsNotifier.removeListener(_onExternalDataChanged);
     GoogleAuthService.instance.currentUserNotifier.removeListener(_onExternalDataChanged);
     super.dispose();
   }
@@ -83,6 +86,8 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
     final emiPlans = await storage.getCachedEmiPlans();
     final recurrings = await storage.getRecurringTransactions();
     final jars = await storage.getJars(includeArchived: true);
+    final investments = await storage.getInvestments();
+    final totalInvestments = investments.fold<double>(0.0, (s, e) => s + e.effectiveCurrentValue());
 
     final fullHealth = FinancialHealthSummary.calculate(
       balanceSummary: balanceSummary,
@@ -111,6 +116,7 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
         _emiPlans = emiPlans;
         _recurrings = recurrings;
         _jars = jars;
+        _totalInvestments = totalInvestments;
         _isLoading = false;
       });
     }
@@ -591,6 +597,20 @@ class _FinancialHealthDashboardScreenState extends State<FinancialHealthDashboar
             'Assets: ₹${IndianCurrency.format(h.totalLiquidAssets)}  ·  Liabilities: ₹${IndianCurrency.format(h.totalCreditCardLiabilities)}',
             style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11),
           ),
+          if (_totalInvestments > 0) ...[
+            const SizedBox(height: 3),
+            GestureDetector(
+              onTap: () => QuickNavController.instance.navigateTo('Investments'),
+              child: Text(
+                'Investments: ₹${IndianCurrency.format(_totalInvestments)}  ·  Net Worth: ₹${IndianCurrency.format(h.netLiquidity + _totalInvestments)}',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           // Liquid Asset Allocation Segmented Bar
           ClipRRect(

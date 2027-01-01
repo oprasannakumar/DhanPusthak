@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account_balance_model.dart';
 import '../models/emi_plan_model.dart';
+import '../models/investment_model.dart';
 import '../models/jar_model.dart';
 import '../models/transaction_model.dart';
 import '../utils/currency_formatter.dart';
@@ -60,6 +62,8 @@ class FinanceAiService {
       storage.getRecurringTransactions(),
       storage.getJars(),
       storage.getLoanEntries(),
+      storage.getAccountBalanceConfig(),
+      storage.getInvestments(),
     ]);
 
     final summary = results[0] as LiveAccountBalanceSummary;
@@ -69,6 +73,8 @@ class FinanceAiService {
     final recurrings = results[4] as List<RecurringTransaction>;
     final jars = results[5] as List<dynamic>;
     final loanEntries = results[6] as List<dynamic>;
+    final balanceConfig = results[7] as AccountBalanceConfig;
+    final investments = results[8] as List<InvestmentEntry>;
 
     final mode = await getEngineMode();
     final grokKey = (await storage.getGrokApiKey())?.trim();
@@ -83,6 +89,8 @@ class FinanceAiService {
           monthlyTxs: monthlyTxs,
           emiPlans: emiPlans,
           recurrings: recurrings,
+          bankMabTargets: balanceConfig.bankMabTargets,
+          investments: investments,
         );
         if (ans != null && ans.isNotEmpty) {
           return FinanceAiResponse(answer: ans, usedGemini: true);
@@ -99,6 +107,8 @@ class FinanceAiService {
           monthlyTxs: monthlyTxs,
           emiPlans: emiPlans,
           recurrings: recurrings,
+          bankMabTargets: balanceConfig.bankMabTargets,
+          investments: investments,
         );
         if (ans != null && ans.isNotEmpty) {
           return FinanceAiResponse(answer: ans, usedGemini: true);
@@ -116,6 +126,8 @@ class FinanceAiService {
       recurrings: recurrings,
       jars: jars,
       loanEntries: loanEntries,
+      bankMabTargets: balanceConfig.bankMabTargets,
+      investments: investments,
     );
     if (local != null) {
       final isTelugu = RegExp(r'[\u0C00-\u0C7F]').hasMatch(query);
@@ -186,6 +198,32 @@ class FinanceAiService {
     );
   }
 
+  @visibleForTesting
+  FinanceAiResponse? tryLocalAnswerForTest({
+    required String query,
+    required LiveAccountBalanceSummary summary,
+    List<FinanceTransaction> monthlyTxs = const [],
+    List<FinanceTransaction> allTxs = const [],
+    List<EmiPlan> emiPlans = const [],
+    List<RecurringTransaction> recurrings = const [],
+    List<dynamic> jars = const [],
+    List<dynamic> loanEntries = const [],
+    Map<String, double> bankMabTargets = const {},
+    List<InvestmentEntry> investments = const [],
+  }) =>
+      _tryLocalAnswer(
+        query: query,
+        summary: summary,
+        monthlyTxs: monthlyTxs,
+        allTxs: allTxs,
+        emiPlans: emiPlans,
+        recurrings: recurrings,
+        jars: jars,
+        loanEntries: loanEntries,
+        bankMabTargets: bankMabTargets,
+        investments: investments,
+      );
+
   FinanceAiResponse? _tryLocalAnswer({
     required String query,
     required LiveAccountBalanceSummary summary,
@@ -195,6 +233,8 @@ class FinanceAiService {
     required List<RecurringTransaction> recurrings,
     required List<dynamic> jars,
     required List<dynamic> loanEntries,
+    Map<String, double> bankMabTargets = const {},
+    List<InvestmentEntry> investments = const [],
   }) {
     final q = _normalizeTeluguQuery(query.toLowerCase());
     final now = DateTime.now();
@@ -224,10 +264,29 @@ class FinanceAiService {
           .where((e) => e.value >= targetAmt)
           .toList()
         ..sort((a, b) => b.value.compareTo(a.value));
+      final todayDate = DateTime(now.year, now.month, now.day);
       final eligibleCards = summary.creditCardSummaries.values
           .where((c) => c.availableLimit >= targetAmt)
           .toList()
-        ..sort((a, b) => b.availableLimit.compareTo(a.availableLimit));
+        ..sort((a, b) {
+          int score(LiveCreditCardSummary c) {
+            int s = 0;
+            final freeDays = c.nextDueDate != null ? c.nextDueDate!.difference(todayDate).inDays : 0;
+            s += freeDays.clamp(0, 60) * 2;
+            if (c.milestoneTargetAmount != null &&
+                c.milestoneTargetAmount! > 0 &&
+                c.milestoneCurrentSpend < c.milestoneTargetAmount!) {
+              s += 40;
+            }
+            if (c.totalLimit > 0 && (c.usedLimit / c.totalLimit) < 0.30) {
+              s += 20;
+            }
+            return s;
+          }
+          final cmp = score(b).compareTo(score(a));
+          if (cmp != 0) return cmp;
+          return b.availableLimit.compareTo(a.availableLimit);
+        });
 
       final buf = StringBuffer('💡 **Recommended for ${targetAmt > 0 ? IndianCurrency.format(targetAmt) : 'your spend'}**\n');
       if (!q.contains('credit card') && eligibleBanks.isNotEmpty) {
@@ -236,7 +295,18 @@ class FinanceAiService {
       }
       if (eligibleCards.isNotEmpty) {
         final topCard = eligibleCards.first;
-        buf.writeln('• 💳 **${topCard.cardName}** (Available Limit: ${IndianCurrency.format(topCard.availableLimit)})');
+        final extras = <String>['Available Limit: ${IndianCurrency.format(topCard.availableLimit)}'];
+        if (topCard.nextDueDate != null) {
+          final freeDays = topCard.nextDueDate!.difference(todayDate).inDays;
+          if (freeDays > 0) extras.add('~${freeDays}d interest-free');
+        }
+        if (topCard.milestoneTargetAmount != null &&
+            topCard.milestoneTargetAmount! > 0 &&
+            topCard.milestoneCurrentSpend < topCard.milestoneTargetAmount!) {
+          final rem = topCard.milestoneTargetAmount! - topCard.milestoneCurrentSpend;
+          extras.add('${IndianCurrency.format(rem)} away from milestone');
+        }
+        buf.writeln('• 💳 **${topCard.cardName}** (${extras.join(', ')})');
       }
       if (eligibleBanks.isEmpty && eligibleCards.isEmpty) {
         buf.writeln('No single bank account or credit card has ${IndianCurrency.format(targetAmt)} available.');
@@ -370,6 +440,102 @@ class FinanceAiService {
       return FinanceAiResponse(answer: buf.toString().trim());
     }
 
+    // Check Investments & Net Worth queries
+    if (q.contains('investment') ||
+        q.contains('net worth') ||
+        q.contains('networth') ||
+        q.contains('mutual fund') ||
+        q.contains('fixed deposit') ||
+        q.contains('interest payout') ||
+        q.contains('maturity') ||
+        RegExp(r'\b(fd|rd|ppf|nps|sip|stocks)\b').hasMatch(q)) {
+      final invTotal = investments.fold<double>(0.0, (s, e) => s + e.effectiveCurrentValue());
+      final invInvested = investments.fold<double>(0.0, (s, e) => s + e.totalInvestedAmount());
+      final liquidAssets = summary.totalBankBalance + summary.totalCashInHand + summary.totalWalletBalance;
+      final netWorth = liquidAssets + invTotal - summary.totalCreditCardUsed;
+
+      if (q.contains('net worth') || q.contains('networth')) {
+        return FinanceAiResponse(
+          answer: '💎 **Net Worth**: **${IndianCurrency.format(netWorth)}**\n'
+              '• Liquid Assets (Banks + Cash + Wallets): ${IndianCurrency.format(liquidAssets)}\n'
+              '• Investments: ${IndianCurrency.format(invTotal)}\n'
+              '• Credit Card Liabilities: -${IndianCurrency.format(summary.totalCreditCardUsed)}',
+        );
+      }
+
+      if (investments.isEmpty) {
+        return const FinanceAiResponse(
+          answer: 'No investments are added yet. Open Account Balances -> Investments tab to track FDs, RDs, Mutual Funds, Stocks, or Gold.',
+        );
+      }
+
+      final buf = StringBuffer('📈 **Investments (${investments.length})**\n');
+      for (final inv in investments) {
+        final val = inv.effectiveCurrentValue();
+        final gain = val - inv.totalInvestedAmount();
+        final payout = inv.payoutAmountPerCycle;
+        final nextPayout = inv.nextPayoutDate();
+        final payoutNote = (payout != null && nextPayout != null)
+            ? ' · Payout ${IndianCurrency.format(payout)} on ${DateFormat('dd MMM').format(nextPayout)}'
+            : '';
+        buf.writeln('• **${inv.name}** (${inv.type.shortLabel}): **${IndianCurrency.format(val)}** (${gain >= 0 ? "+" : "-"}${IndianCurrency.format(gain.abs())})$payoutNote');
+      }
+      buf.writeln('\n**Total Value**: **${IndianCurrency.format(invTotal)}** (Invested: ${IndianCurrency.format(invInvested)})');
+      buf.writeln('**Overall Net Worth**: **${IndianCurrency.format(netWorth)}**');
+      return FinanceAiResponse(answer: buf.toString().trim());
+    }
+
+    // Check Monthly Average Balance (MAB) queries
+    if (RegExp(r'\bmab\b').hasMatch(q) ||
+        q.contains('average balance') ||
+        q.contains('minimum balance') ||
+        q.contains('min balance') ||
+        q.contains('avg balance') ||
+        q.contains('minimum avg')) {
+      final matchedBanks = _matchAccounts(
+        q,
+        summary.bankBalances.keys.toList(),
+      );
+      final targetBanks = matchedBanks.isNotEmpty
+          ? matchedBanks
+          : summary.bankBalances.keys.toList();
+
+      if (targetBanks.isEmpty) {
+        return const FinanceAiResponse(
+          answer: 'No bank accounts are configured yet to calculate Monthly Average Balance (MAB).',
+        );
+      }
+
+      final buf = StringBuffer('📊 **Monthly Average Balance (MAB)**\n');
+      final remainingDays = DateTime(now.year, now.month + 1, 0).day - now.day;
+      for (final name in targetBanks) {
+        final mab = summary.bankMonthlyAverageBalances[name] ?? (summary.bankBalances[name] ?? 0.0);
+        final target = bankMabTargets[name] ?? 0.0;
+        if (target > 0) {
+          final diff = target - mab;
+          if (diff <= 0) {
+            buf.writeln('• 🏦 **$name**: **${IndianCurrency.format(mab)}** (Target: ${IndianCurrency.format(target)} · MAB Met)');
+          } else {
+            final reqDaily = LiveAccountBalanceSummary.requiredRemainingDailyBalanceForMab(
+              currentMab: mab,
+              targetMab: target,
+              referenceDate: now,
+            );
+            final dailyHint = (reqDaily != null && reqDaily > 0 && remainingDays > 0)
+                ? ' · Keep ${IndianCurrency.format(reqDaily)}/day (${remainingDays}d left)'
+                : '';
+            buf.writeln('• 🏦 **$name**: **${IndianCurrency.format(mab)}** (Target: ${IndianCurrency.format(target)} · Short by ${IndianCurrency.format(diff)}$dailyHint)');
+          }
+        } else {
+          buf.writeln('• 🏦 **$name**: **${IndianCurrency.format(mab)}**');
+        }
+      }
+      return FinanceAiResponse(
+        answer: buf.toString().trim(),
+        followUps: ['All bank balances', 'Total expenses this month'],
+      );
+    }
+
     // Check Bank Account / Balance / Available queries
     if (q.contains('available') ||
         q.contains('balance') ||
@@ -386,7 +552,9 @@ class FinanceAiService {
         final buf = StringBuffer();
         for (final name in matchedBanks) {
           final bal = summary.bankBalances[name] ?? 0.0;
-          buf.writeln('🏦 **$name**: **${IndianCurrency.format(bal)}** available');
+          final mab = summary.bankMonthlyAverageBalances[name];
+          final mabSuffix = mab != null ? ' (MAB: ${IndianCurrency.format(mab)})' : '';
+          buf.writeln('🏦 **$name**: **${IndianCurrency.format(bal)}** available$mabSuffix');
         }
         return FinanceAiResponse(
           answer: buf.toString().trim(),
@@ -765,6 +933,10 @@ class FinanceAiService {
       'are settled': 'సెటిల్ అయింది',
       'Upcoming 30 Days Obligations': 'రాబోయే 30 రోజుల ఖర్చులు',
       'Total Upcoming (30d)': 'మొత్తం రాబోయే ఖర్చు (30 రోజులు)',
+      'Monthly Average Balance (MAB)': 'నెలవారీ సగటు బ్యాలెన్స్ (MAB)',
+      'Target:': 'లక్ష్యం:',
+      'Short by': 'తక్కువ:',
+      'MAB Met': 'MAB పూర్తయింది',
     };
     map.forEach((en, te) {
       out = out.replaceAll(en, te);
@@ -802,6 +974,9 @@ class FinanceAiService {
       'లిమిట్': 'limit',
       'బిల్లు': 'bill',
       'బ్యాలెన్స్': 'balance',
+      'సగటు': 'average',
+      'కనీస': 'minimum',
+      'ఎంఏబి': 'mab',
       'డబ్బులు': 'amount',
       'డబ్బు': 'amount',
       'నగదు': 'cash',
@@ -974,14 +1149,29 @@ class FinanceAiService {
     required List<FinanceTransaction> monthlyTxs,
     required List<EmiPlan> emiPlans,
     required List<RecurringTransaction> recurrings,
+    Map<String, double> bankMabTargets = const {},
+    List<InvestmentEntry> investments = const [],
   }) async {
     final now = DateTime.now();
     final monthStart = DateTime(now.year, now.month, 1);
     final thisMonthTxs = monthlyTxs.where((t) => !t.date.isBefore(monthStart)).toList();
 
+    final invTotal = investments.fold<double>(0.0, (s, e) => s + e.effectiveCurrentValue());
+    final netWorth = summary.totalBankBalance + summary.totalCashInHand + summary.totalWalletBalance + invTotal - summary.totalCreditCardUsed;
+
     final contextData = {
       'date': DateFormat('yyyy-MM-dd').format(now),
       'banks': summary.bankBalances,
+      'bankMab': summary.bankBalances.keys.fold<Map<String, dynamic>>({}, (m, acc) {
+        m[acc] = {
+          'currentMab': summary.bankMonthlyAverageBalances[acc] ?? summary.bankBalances[acc],
+          if ((bankMabTargets[acc] ?? 0) > 0) 'targetMab': bankMabTargets[acc],
+        };
+        return m;
+      }),
+      'investments': investments.map((e) => e.toJson()).toList(),
+      'totalInvestments': invTotal,
+      'netWorth': netWorth,
       'cash': summary.totalCashInHand,
       'creditCards': summary.creditCardSummaries.values.map((c) => {
         'name': c.cardName,
@@ -1040,14 +1230,29 @@ class FinanceAiService {
     required List<FinanceTransaction> monthlyTxs,
     required List<EmiPlan> emiPlans,
     required List<RecurringTransaction> recurrings,
+    Map<String, double> bankMabTargets = const {},
+    List<InvestmentEntry> investments = const [],
   }) async {
     final now = DateTime.now();
     final monthStart = DateTime(now.year, now.month, 1);
     final thisMonthTxs = monthlyTxs.where((t) => !t.date.isBefore(monthStart)).toList();
 
+    final invTotal = investments.fold<double>(0.0, (s, e) => s + e.effectiveCurrentValue());
+    final netWorth = summary.totalBankBalance + summary.totalCashInHand + summary.totalWalletBalance + invTotal - summary.totalCreditCardUsed;
+
     final contextData = {
       'date': DateFormat('yyyy-MM-dd').format(now),
       'banks': summary.bankBalances,
+      'bankMab': summary.bankBalances.keys.fold<Map<String, dynamic>>({}, (m, acc) {
+        m[acc] = {
+          'currentMab': summary.bankMonthlyAverageBalances[acc] ?? summary.bankBalances[acc],
+          if ((bankMabTargets[acc] ?? 0) > 0) 'targetMab': bankMabTargets[acc],
+        };
+        return m;
+      }),
+      'investments': investments.map((e) => e.toJson()).toList(),
+      'totalInvestments': invTotal,
+      'netWorth': netWorth,
       'cash': summary.totalCashInHand,
       'creditCards': summary.creditCardSummaries.values.map((c) => {
         'name': c.cardName,
