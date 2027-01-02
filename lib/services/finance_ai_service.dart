@@ -382,6 +382,78 @@ class FinanceAiService {
       }
     }
 
+    // Check Cash Change / Collect Calculation (e.g. "pay 3025, given 8*500 / 8 500 / eight 500 notes, how much to collect")
+    if (q.contains('collect') || q.contains('get back') || q.contains('return') || q.contains('change')) {
+      String normQ = q;
+      const wordNums = <String, String>{
+        'one': '1',
+        'two': '2',
+        'three': '3',
+        'four': '4',
+        'five': '5',
+        'six': '6',
+        'seven': '7',
+        'eight': '8',
+        'nine': '9',
+        'ten': '10',
+        'eleven': '11',
+        'twelve': '12',
+        'thirteen': '13',
+        'fourteen': '14',
+        'fifteen': '15',
+        'sixteen': '16',
+        'seventeen': '17',
+        'eighteen': '18',
+        'nineteen': '19',
+        'twenty': '20',
+      };
+      wordNums.forEach((word, digit) {
+        normQ = normQ.replaceAll(RegExp('\\b$word\\b'), digit);
+      });
+
+      final pairRegex = RegExp(
+        r'(\d+)\s*(?:\*|x|×|of|into|times)\s*(\d+)'
+        r'|(\d+)\s+(2000|500|200|100|50|20|10|5|2|1)\s*(?:rupee|rupees|rs\.?|₹)?\s*notes?\b'
+        r'|(\d+)\s+notes?\s+of\s*(?:₹|rs\.?)?\s*(2000|500|200|100|50|20|10|5|2|1)\b',
+      );
+      final pairMatches = pairRegex.allMatches(normQ).toList();
+      if (pairMatches.isNotEmpty) {
+        double givenTotal = 0.0;
+        final parts = <String>[];
+        for (final m in pairMatches) {
+          final cStr = m.group(1) ?? m.group(3) ?? m.group(5);
+          final dStr = m.group(2) ?? m.group(4) ?? m.group(6);
+          final count = int.tryParse(cStr ?? '') ?? 0;
+          final denom = double.tryParse(dStr ?? '') ?? 0.0;
+          if (count > 0 && denom > 0) {
+            givenTotal += count * denom;
+            parts.add('$count × ₹${denom % 1 == 0 ? denom.toInt() : denom}');
+          }
+        }
+        final stripped = normQ.replaceAll(pairRegex, ' ');
+        final billMatch = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(stripped);
+        if (billMatch != null && givenTotal > 0) {
+          final billAmount = double.tryParse(billMatch.group(1)!) ?? 0.0;
+          if (billAmount > 0) {
+            final diff = givenTotal - billAmount;
+            if (diff >= 0) {
+              return FinanceAiResponse(
+                answer: '💵 **Change to Collect: ₹${IndianCurrency.format(diff)}**\n'
+                    '• Bill Amount: ₹${IndianCurrency.format(billAmount)}\n'
+                    '• Given: ${parts.join(' + ')} = ₹${IndianCurrency.format(givenTotal)}',
+              );
+            } else {
+              return FinanceAiResponse(
+                answer: '⚠️ **Short by ₹${IndianCurrency.format(diff.abs())}**\n'
+                    '• Bill Amount: ₹${IndianCurrency.format(billAmount)}\n'
+                    '• Given: ${parts.join(' + ')} = ₹${IndianCurrency.format(givenTotal)}',
+              );
+            }
+          }
+        }
+      }
+    }
+
     // Check Cash Denomination Breakdown for a target amount (e.g. "spend 850 using only cash")
     if ((q.contains('cash') || q.contains('denomination') || q.contains('change')) &&
         (q.contains('only cash') || q.contains('in cash') || q.contains('using cash') || q.contains('spend') || q.contains('pay') || q.contains('give'))) {

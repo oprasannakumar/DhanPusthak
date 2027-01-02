@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../services/quick_nav_controller.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
+import '../widgets/app_feature_tour_sheet.dart';
 import '../widgets/app_top_bar_controls.dart';
 import '../widgets/borrower_export_dialog.dart';
 import '../widgets/glass_surface.dart';
@@ -110,8 +111,13 @@ class _WorkspaceHubScreenState extends State<WorkspaceHubScreen> {
               color: Colors.white,
             ),
           ),
-          actions: const [
-            AppNavActions(showFormButton: false, showHubButton: false),
+          actions: [
+            IconButton(
+              tooltip: 'Interactive App Tour',
+              icon: const Icon(Icons.explore_outlined),
+              onPressed: () => showAppFeatureTour(context),
+            ),
+            const AppNavActions(showFormButton: false, showHubButton: false),
           ],
         ),
         body: RefreshIndicator(

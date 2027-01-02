@@ -28,6 +28,9 @@ class GoogleAuthService {
   factory GoogleAuthService() => instance;
   GoogleAuthService._internal();
 
+  static const String gmailReadOnlyScope =
+      'https://www.googleapis.com/auth/gmail.readonly';
+
   static const List<String> requiredScopes = [
     'email',
     'https://www.googleapis.com/auth/spreadsheets',
@@ -174,6 +177,7 @@ class GoogleAuthService {
     await StorageService.instance.remove('google_user_photo');
     await StorageService.instance.remove('google_user_photo_b64');
     await StorageService.instance.remove('google_user_id');
+    await StorageService.instance.remove('gmail_alerts_connected_v1');
     await GoogleSheetsService.instance.clearActiveSpreadsheetInfo();
   }
 
@@ -218,6 +222,54 @@ class GoogleAuthService {
     } catch (e) {
       if (kDebugMode) print('getAccessToken error: $e');
       return null;
+    }
+  }
+
+  static const String _gmailConnectedPrefKey = 'gmail_alerts_connected_v1';
+
+  Future<bool> hasGmailPermission() async {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      return false;
+    }
+    try {
+      final cached = await StorageService.instance.getString(_gmailConnectedPrefKey);
+      if (cached == 'true' && isSignedIn) {
+        return true;
+      }
+      final canAccess = await _googleSignIn.canAccessScopes([gmailReadOnlyScope]);
+      if (canAccess) {
+        await StorageService.instance.setString(_gmailConnectedPrefKey, 'true');
+      }
+      return canAccess;
+    } catch (_) {
+      final cached = await StorageService.instance.getString(_gmailConnectedPrefKey);
+      return cached == 'true' && isSignedIn;
+    }
+  }
+
+  Future<void> clearGmailConnectedFlag() async {
+    await StorageService.instance.remove(_gmailConnectedPrefKey);
+  }
+
+  Future<bool> requestGmailPermission() async {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      return false;
+    }
+    try {
+      var account = _currentAccount ?? _googleSignIn.currentUser;
+      account ??= await _googleSignIn.signInSilently();
+      if (account == null) {
+        final profile = await signIn();
+        if (profile == null) return false;
+      }
+      final granted = await _googleSignIn.requestScopes([gmailReadOnlyScope]);
+      if (granted) {
+        await StorageService.instance.setString(_gmailConnectedPrefKey, 'true');
+      }
+      return granted;
+    } catch (e) {
+      if (kDebugMode) print('requestGmailPermission error: $e');
+      return false;
     }
   }
 

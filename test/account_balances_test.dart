@@ -4,6 +4,7 @@ import 'package:daily_finance_app/models/investment_model.dart';
 import 'package:daily_finance_app/models/portfolio_model.dart';
 import 'package:daily_finance_app/models/sip_swp_model.dart';
 import 'package:daily_finance_app/models/transaction_model.dart';
+import 'package:daily_finance_app/services/email_alert_service.dart';
 import 'package:daily_finance_app/services/finance_ai_service.dart';
 import 'package:daily_finance_app/services/market_price_service.dart';
 import 'package:daily_finance_app/utils/currency_formatter.dart';
@@ -993,6 +994,98 @@ void main() {
       );
       expect(unifiedXirr, isNotNull);
       expect(unifiedXirr!, closeTo(15.38, 0.25));
+    });
+
+    test('FinanceAiService computes change to collect from count*denom cash payment queries', () {
+      final summary = LiveAccountBalanceSummary(
+        bankBalances: {},
+        creditCardSummaries: {},
+        cashDenominations: {500: 15},
+        totalCashInHand: 7500.0,
+        txRunningBalances: {},
+      );
+      final resp = FinanceAiService.instance.tryLocalAnswerForTest(
+        query: 'I am at D-Mart I have to pay an amount of 3025 but I have given them 8*500 notes how much should I have to collect',
+        summary: summary,
+      );
+      expect(resp, isNotNull);
+      expect(resp!.answer, contains('975.00'));
+      expect(resp.answer, contains('4,000.00'));
+      expect(resp.answer, contains('3,025.00'));
+
+      final voiceSpaced = FinanceAiService.instance.tryLocalAnswerForTest(
+        query: 'I am at d Mart I have to pay an amount of 3025 but I have given them eight 500 notes how much should I have to collect',
+        summary: summary,
+      );
+      expect(voiceSpaced, isNotNull);
+      expect(voiceSpaced!.answer, contains('975.00'));
+
+      final digitSpaced = FinanceAiService.instance.tryLocalAnswerForTest(
+        query: 'I am at d Mart I have to pay an amount of 3025 but I have given then 8 500 notes how much should I have to collect',
+        summary: summary,
+      );
+      expect(digitSpaced, isNotNull);
+      expect(digitSpaced!.answer, contains('975.00'));
+    });
+
+    test('EmailAlertService parses sub-500 bank alert emails and deduplicates 1-to-1', () {
+      final today = DateTime(2027, 1, 2, 10, 30);
+      final hdfcDebit = BankEmailMessage(
+        id: 'msg_1',
+        sender: 'HDFC Bank InstaAlerts',
+        subject: 'UPI txn of Rs. 120.00 debited',
+        body: 'Dear Customer, Rs.120.00 has been debited from account **1234 to VPA tea@okaxis on 02-01-27. UPI Ref No 700211223344.',
+        timestamp: today,
+      );
+      final sbiCredit = BankEmailMessage(
+        id: 'msg_2',
+        sender: 'SBI Alerts',
+        subject: 'Credit Alert: INR 45.00',
+        body: 'Your A/c X5678 is credited with INR 45.00 on 02-01-27 via UPI Ref 700299887766.',
+        timestamp: today,
+      );
+      final otpEmail = BankEmailMessage(
+        id: 'msg_3',
+        sender: 'HDFC Bank',
+        subject: 'Your OTP is 458912',
+        body: '458912 is your One Time Password for login. Do not share OTP.',
+        timestamp: today,
+      );
+
+      final parsedDebit = EmailAlertService.parseTransactionFromEmail(hdfcDebit);
+      expect(parsedDebit, isNotNull);
+      expect(parsedDebit!.amount, 120.0);
+      expect(parsedDebit.flow, 'Withdraw');
+
+      final parsedCredit = EmailAlertService.parseTransactionFromEmail(sbiCredit);
+      expect(parsedCredit, isNotNull);
+      expect(parsedCredit!.amount, 45.0);
+      expect(parsedCredit.flow, 'Deposit');
+
+      expect(EmailAlertService.parseTransactionFromEmail(otpEmail), isNull);
+
+      // Deduplicate: 1 logged Rs 120 tx leaves only the Rs 45 email unlogged
+      final loggedTx = FinanceTransaction(
+        id: 'tx_1',
+        date: today,
+        referenceId: '700211223344',
+        narration: 'Tea',
+        flow: 'Withdraw',
+        invoice: '',
+        purpose: 'Food',
+        spentFor: 'Self',
+        breakdowns: [PaymentBreakdown(paymentType: 'UPI', account: 'HDFC', amount: 120.0)],
+        totalAmount: 120.0,
+      );
+
+      final unlogged = EmailAlertService.findUnloggedEmails(
+        emails: [hdfcDebit, sbiCredit, otpEmail],
+        transactions: [loggedTx],
+      );
+      expect(unlogged.length, 1);
+      expect(unlogged.first.email.id, 'msg_2');
+      expect(unlogged.first.amount, 45.0);
+      expect(unlogged.first.flow, 'Deposit');
     });
   });
 }

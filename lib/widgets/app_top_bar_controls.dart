@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
+import '../services/email_alert_service.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_sheets_service.dart';
 import '../services/local_backup_service.dart';
@@ -9,6 +10,7 @@ import '../services/quick_nav_controller.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme_colors.dart';
 import '../utils/currency_formatter.dart';
+import 'app_feature_tour_sheet.dart';
 import 'due_notifications_sheet.dart';
 import 'theme_toggle_button.dart';
 import 'top_island_toast.dart';
@@ -351,6 +353,62 @@ void showProfileAccountSheet(
                           ),
                         ),
                         const SizedBox(height: 16),
+                        ValueListenableBuilder<int>(
+                          valueListenable: EmailAlertService.instance.emailAlertsNotifier,
+                          builder: (_, _, _) {
+                            return FutureBuilder<bool>(
+                              future: GoogleAuthService.instance.hasGmailPermission(),
+                              builder: (_, snap) {
+                                final connected = snap.data ?? false;
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: (connected ? const Color(0xFF10B981) : const Color(0xFF0EA5E9))
+                                        .withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: (connected ? const Color(0xFF10B981) : const Color(0xFF0EA5E9))
+                                          .withValues(alpha: 0.28),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        connected ? Icons.mark_email_read_rounded : Icons.mail_outline_rounded,
+                                        size: 18,
+                                        color: connected ? const Color(0xFF10B981) : const Color(0xFF0EA5E9),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          connected
+                                              ? 'Bank Email Alerts Connected (Gmail Read-Only)'
+                                              : 'Connect Gmail to detect sub-₹500 bank alert emails',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                      ),
+                                      if (!connected)
+                                        TextButton(
+                                          onPressed: () async {
+                                            final ok = await GoogleAuthService.instance.requestGmailPermission();
+                                            if (ok) {
+                                              EmailAlertService.instance.emailAlertsNotifier.value++;
+                                            }
+                                          },
+                                          child: const Text('Connect', style: TextStyle(fontWeight: FontWeight.bold)),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
                         ValueListenableBuilder<bool>(
                           valueListenable: GoogleSheetsService.instance.isSyncingNotifier,
                           builder: (_, isSyncing, _) {
@@ -924,6 +982,16 @@ void showProfileAccountSheet(
                       const SizedBox(height: 8),
                       Center(
                         child: TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetCtx).pop();
+                            showAppFeatureTour(context);
+                          },
+                          icon: const Icon(Icons.explore_outlined, size: 16),
+                          label: const Text('Interactive App Tour', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                      Center(
+                        child: TextButton.icon(
                           onPressed: () async {
                             final uri = Uri.parse('https://github.com/oprasannakumar/daily_finance_app/blob/main/PRIVACY_POLICY.md');
                             await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -934,7 +1002,7 @@ void showProfileAccountSheet(
                       ),
                       Center(
                         child: Text(
-                          'DhanPusthak v2.3.0',
+                          'DhanPusthak v3.1.0',
                           style: TextStyle(
                             fontSize: 11,
                             color: Colors.grey.shade500,

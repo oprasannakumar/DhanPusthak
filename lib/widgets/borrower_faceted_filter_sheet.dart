@@ -877,6 +877,54 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
     );
   }
 
+  Widget _buildPaneActionButtons<T>({
+    required List<T> visibleItems,
+    required Set<T> selectedSet,
+    required Color primaryColor,
+  }) {
+    final allSelected =
+        visibleItems.isNotEmpty && visibleItems.every(selectedSet.contains);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (visibleItems.isNotEmpty)
+          InkWell(
+            onTap: () {
+              setState(() {
+                if (allSelected) {
+                  selectedSet.removeAll(visibleItems);
+                } else {
+                  selectedSet.addAll(visibleItems);
+                }
+              });
+            },
+            child: Text(
+              allSelected ? 'Clear All' : 'Select All',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+              ),
+            ),
+          ),
+        if (selectedSet.isNotEmpty && !allSelected) ...[
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: () => setState(() => selectedSet.clear()),
+            child: Text(
+              'Reset',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   // 2. BORROWER PANE
   Widget _buildBorrowerPane(
     BuildContext context,
@@ -945,14 +993,11 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
               'Borrowers (${sortedBorrowers.length})',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
             ),
-            if (_criteria.selectedBorrowers.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedBorrowers.clear()),
-                child: Text(
-                  'Reset',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                ),
-              ),
+            _buildPaneActionButtons<String>(
+              visibleItems: sortedBorrowers.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedBorrowers,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -1086,14 +1131,11 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
               'Narrations (${sortedNarrations.length})',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
             ),
-            if (_criteria.selectedNarrations.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedNarrations.clear()),
-                child: Text(
-                  'Reset',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                ),
-              ),
+            _buildPaneActionButtons<String>(
+              visibleItems: sortedNarrations.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedNarrations,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -1227,14 +1269,11 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
               'Invoices (${sortedInvoices.length})',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
             ),
-            if (_criteria.selectedInvoices.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedInvoices.clear()),
-                child: Text(
-                  'Reset',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                ),
-              ),
+            _buildPaneActionButtons<String>(
+              visibleItems: sortedInvoices.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedInvoices,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -1336,14 +1375,11 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
               'Payment Types (${sortedPTs.length})',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
             ),
-            if (_criteria.selectedPaymentTypes.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedPaymentTypes.clear()),
-                child: Text(
-                  'Reset',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                ),
-              ),
+            _buildPaneActionButtons<String>(
+              visibleItems: sortedPTs.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedPaymentTypes,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -1475,14 +1511,11 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
               'Accounts (${sortedAccounts.length})',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
             ),
-            if (_criteria.selectedAccounts.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedAccounts.clear()),
-                child: Text(
-                  'Reset',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                ),
-              ),
+            _buildPaneActionButtons<String>(
+              visibleItems: sortedAccounts.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedAccounts,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -1584,14 +1617,11 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
               'Given Amounts (${sortedAmounts.length})',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
             ),
-            if (_criteria.selectedGivenAmounts.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedGivenAmounts.clear()),
-                child: Text(
-                  'Reset',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                ),
-              ),
+            _buildPaneActionButtons<double>(
+              visibleItems: sortedAmounts.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedGivenAmounts,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -1691,14 +1721,11 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
               'Recieved Amounts (${sortedAmounts.length})',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
             ),
-            if (_criteria.selectedReceivedAmounts.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedReceivedAmounts.clear()),
-                child: Text(
-                  'Reset',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                ),
-              ),
+            _buildPaneActionButtons<double>(
+              visibleItems: sortedAmounts.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedReceivedAmounts,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -1830,14 +1857,11 @@ class _BorrowerFacetedFilterSheetState extends State<BorrowerFacetedFilterSheet>
               'Reference IDs (${sortedRefs.length})',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
             ),
-            if (_criteria.selectedReferenceIds.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedReferenceIds.clear()),
-                child: Text(
-                  'Reset',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                ),
-              ),
+            _buildPaneActionButtons<String>(
+              visibleItems: sortedRefs.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedReferenceIds,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 6),

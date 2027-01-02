@@ -96,6 +96,19 @@ class SmsListenerService {
     }
   }
 
+  static const String _startupPermissionsPromptedKey =
+      'startup_permissions_prompted_v1';
+
+  Future<void> requestStartupPermissionsIfNeeded() async {
+    if (!isSupportedPlatform) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_startupPermissionsPromptedKey) == true) return;
+      await prefs.setBool(_startupPermissionsPromptedKey, true);
+      await _channel.invokeMethod<bool>('requestStartupPermissions');
+    } catch (_) {}
+  }
+
   static final RegExp _amountRegex = RegExp(
     r'(?:rs\.?|inr|₹)\s*([0-9,]+(?:\.[0-9]{1,2})?)',
     caseSensitive: false,

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/quick_nav_controller.dart';
+import '../services/storage_service.dart';
 import '../widgets/ai_settings_dialog.dart';
+import '../widgets/app_lock_gate.dart';
 import '../widgets/app_top_bar_controls.dart';
 import 'account_balances_screen.dart';
 import 'borrowers_ledger_screen.dart';
 import 'emi_manager_screen.dart';
 import 'financial_health_dashboard_screen.dart';
+import 'first_time_setup_screen.dart';
 import 'investment_form_screen.dart';
 import 'investments_screen.dart';
 import 'invoice_manager_screen.dart';
@@ -40,6 +44,45 @@ class _MainShellScreenState extends State<MainShellScreen> {
     QuickNavController.instance.pendingSharedUpiImages.addListener(_onPendingSharedImages);
     QuickNavController.instance.pendingSharedText.addListener(_onPendingSharedText);
     QuickNavController.instance.syncShellScreen('Dashboard');
+    _scheduleFirstTimeSetupIfNeeded();
+  }
+
+  Future<void> _scheduleFirstTimeSetupIfNeeded() async {
+    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) return;
+    Future<void> runCheck() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.getBool(FirstTimeSetupScreen.prefKeyCompleted) == true) return;
+        final config = await StorageService.instance
+            .getAccountBalanceConfig()
+            .timeout(const Duration(seconds: 3));
+        final txs = await StorageService.instance
+            .getTransactions()
+            .timeout(const Duration(seconds: 3));
+        if (!mounted) return;
+        if (config.isConfigured || txs.isNotEmpty) {
+          await FirstTimeSetupScreen.markCompleted();
+          return;
+        }
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'FirstTimeSetup'),
+            builder: (_) => const FirstTimeSetupScreen(),
+          ),
+        );
+      } catch (_) {}
+    }
+
+    if (AppLockGate.launchOverlayComplete.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => runCheck());
+    } else {
+      void listener() {
+        if (!AppLockGate.launchOverlayComplete.value) return;
+        AppLockGate.launchOverlayComplete.removeListener(listener);
+        WidgetsBinding.instance.addPostFrameCallback((_) => runCheck());
+      }
+      AppLockGate.launchOverlayComplete.addListener(listener);
+    }
   }
 
   @override

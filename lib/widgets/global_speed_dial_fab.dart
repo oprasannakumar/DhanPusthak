@@ -34,6 +34,7 @@ class _GlobalSpeedDialFabState extends State<GlobalSpeedDialFab> {
             screen == 'Vault' ||
             screen == 'Jars' ||
             screen == 'Balances' ||
+            screen == 'Parameters' ||
             screen == 'AddInvestment') {
           return const SizedBox.shrink();
         }

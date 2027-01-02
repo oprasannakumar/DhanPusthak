@@ -24,6 +24,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val SHARE_CHANNEL = "com.example.finance.daily_finance_app/share"
         private const val SHARE_EVENTS = "com.example.finance.daily_finance_app/share_events"
         private const val REQ_SMS_PERMISSION = 4109
+        private const val REQ_STARTUP_PERMISSIONS = 4110
     }
 
     private var pendingPermissionResult: MethodChannel.Result? = null
@@ -153,6 +154,27 @@ class MainActivity : FlutterFragmentActivity() {
                             )
                         }
                     }
+                    "requestStartupPermissions" -> {
+                        val needed = arrayOf(
+                            Manifest.permission.READ_SMS,
+                            Manifest.permission.RECEIVE_SMS,
+                            Manifest.permission.CAMERA,
+                            Manifest.permission.RECORD_AUDIO,
+                            Manifest.permission.READ_CONTACTS
+                        ).filter {
+                            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+                        }
+                        if (needed.isEmpty()) {
+                            result.success(true)
+                        } else {
+                            pendingPermissionResult = result
+                            ActivityCompat.requestPermissions(
+                                this,
+                                needed.toTypedArray(),
+                                REQ_STARTUP_PERMISSIONS
+                            )
+                        }
+                    }
                     "getRecentBankSms" -> {
                         result.success(fetchRecentBankSms())
                     }
@@ -179,7 +201,7 @@ class MainActivity : FlutterFragmentActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_SMS_PERMISSION) {
+        if (requestCode == REQ_SMS_PERMISSION || requestCode == REQ_STARTUP_PERMISSIONS) {
             val granted = grantResults.isNotEmpty() &&
                 grantResults.all { it == PackageManager.PERMISSION_GRANTED }
             pendingPermissionResult?.success(granted)

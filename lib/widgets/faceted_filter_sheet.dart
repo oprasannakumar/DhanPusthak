@@ -847,6 +847,54 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
     );
   }
 
+  Widget _buildPaneActionButtons<T>({
+    required List<T> visibleItems,
+    required Set<T> selectedSet,
+    required Color primaryColor,
+  }) {
+    final allSelected =
+        visibleItems.isNotEmpty && visibleItems.every(selectedSet.contains);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (visibleItems.isNotEmpty)
+          InkWell(
+            onTap: () {
+              setState(() {
+                if (allSelected) {
+                  selectedSet.removeAll(visibleItems);
+                } else {
+                  selectedSet.addAll(visibleItems);
+                }
+              });
+            },
+            child: Text(
+              allSelected ? 'Clear All' : 'Select All',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+              ),
+            ),
+          ),
+        if (selectedSet.isNotEmpty && !allSelected) ...[
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: () => setState(() => selectedSet.clear()),
+            child: Text(
+              'Reset',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   // 2. NARRATION PANE
   Widget _buildNarrationPane(
     BuildContext context,
@@ -913,18 +961,19 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Frequent Narrations (${sortedNarrations.length})',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
-              ),
-              if (_criteria.selectedNarrations.isNotEmpty)
-                InkWell(
-                  onTap: () => setState(() => _criteria.selectedNarrations.clear()),
-                  child: Text(
-                    'Reset',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryColor),
-                  ),
+              Expanded(
+                child: Text(
+                  'Frequent Narrations (${sortedNarrations.length})',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textSecondary),
+                  overflow: TextOverflow.ellipsis,
                 ),
+              ),
+              const SizedBox(width: 6),
+              _buildPaneActionButtons<String>(
+                visibleItems: sortedNarrations.map((e) => e.key).toList(),
+                selectedSet: _criteria.selectedNarrations,
+                primaryColor: primaryColor,
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -1008,11 +1057,11 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
               'Select Flow',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
             ),
-            if (_criteria.selectedFlows.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedFlows.clear()),
-                child: Text('Reset', style: TextStyle(fontSize: 11.5, color: primaryColor, fontWeight: FontWeight.bold)),
-              ),
+            _buildPaneActionButtons<String>(
+              visibleItems: flows,
+              selectedSet: _criteria.selectedFlows,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 10),
@@ -1140,11 +1189,11 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Spent For', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary)),
-                  if (_criteria.selectedSpentFors.isNotEmpty)
-                    InkWell(
-                      onTap: () => setState(() => _criteria.selectedSpentFors.clear()),
-                      child: Text('Reset', style: TextStyle(fontSize: 11.5, color: primaryColor, fontWeight: FontWeight.bold)),
-                    ),
+                  _buildPaneActionButtons<String>(
+                    visibleItems: list,
+                    selectedSet: _criteria.selectedSpentFors,
+                    primaryColor: primaryColor,
+                  ),
                 ],
               ),
               if (allSpentFors.length > 5) ...[
@@ -1276,11 +1325,11 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Purpose', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary)),
-                  if (_criteria.selectedPurposes.isNotEmpty)
-                    InkWell(
-                      onTap: () => setState(() => _criteria.selectedPurposes.clear()),
-                      child: Text('Reset', style: TextStyle(fontSize: 11.5, color: primaryColor, fontWeight: FontWeight.bold)),
-                    ),
+                  _buildPaneActionButtons<String>(
+                    visibleItems: list,
+                    selectedSet: _criteria.selectedPurposes,
+                    primaryColor: primaryColor,
+                  ),
                 ],
               ),
               if (allPurposes.length > 5) ...[
@@ -1425,11 +1474,11 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('Payment Type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary)),
-            if (_criteria.selectedPaymentTypes.isNotEmpty)
-              InkWell(
-                onTap: () => setState(() => _criteria.selectedPaymentTypes.clear()),
-                child: Text('Reset', style: TextStyle(fontSize: 11.5, color: primaryColor, fontWeight: FontWeight.bold)),
-              ),
+            _buildPaneActionButtons<String>(
+              visibleItems: list,
+              selectedSet: _criteria.selectedPaymentTypes,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 10),
@@ -1555,11 +1604,11 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Card / Account', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary)),
-                  if (_criteria.selectedAccounts.isNotEmpty)
-                    InkWell(
-                      onTap: () => setState(() => _criteria.selectedAccounts.clear()),
-                      child: Text('Reset', style: TextStyle(fontSize: 11.5, color: primaryColor, fontWeight: FontWeight.bold)),
-                    ),
+                  _buildPaneActionButtons<String>(
+                    visibleItems: list,
+                    selectedSet: _criteria.selectedAccounts,
+                    primaryColor: primaryColor,
+                  ),
                 ],
               ),
               if (allAccounts.length > 5) ...[
@@ -1716,13 +1765,11 @@ class _FacetedFilterSheetState extends State<FacetedFilterSheet> {
               'Available Amounts (${filteredAmounts.length})',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
             ),
-            if (_criteria.selectedAmounts.isNotEmpty)
-              InkWell(
-                onTap: () {
-                  setState(() => _criteria.selectedAmounts.clear());
-                },
-                child: Text('Reset', style: TextStyle(fontSize: 11.5, color: primaryColor, fontWeight: FontWeight.bold)),
-              ),
+            _buildPaneActionButtons<double>(
+              visibleItems: filteredAmounts.map((e) => e.key).toList(),
+              selectedSet: _criteria.selectedAmounts,
+              primaryColor: primaryColor,
+            ),
           ],
         ),
         const SizedBox(height: 10),

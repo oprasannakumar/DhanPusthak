@@ -9,6 +9,8 @@ import '../models/sip_swp_model.dart';
 import '../models/transaction_model.dart';
 import '../models/vault_rule_model.dart';
 import '../screens/vault_screen.dart';
+import '../services/email_alert_service.dart';
+import '../services/google_auth_service.dart';
 import '../services/market_price_service.dart';
 import '../services/quick_nav_controller.dart';
 import '../services/sms_listener_service.dart';
@@ -42,6 +44,8 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
   List<({String purpose, double spent, double budget, double ratio})> _budgetAlerts = [];
   List<({String formTitle, String entryTitle, ({bool isOverdue, int daysLeft, String label}) alert})> _vaultAlerts = [];
   List<UnloggedSmsTransaction> _unloggedSms = [];
+  List<UnloggedEmailTransaction> _unloggedEmails = [];
+  bool _hasGmailAccess = true;
   List<({String bank, double mab, double target, double? requiredDaily})> _mabAlerts = [];
   List<({String card, double used, double limit, double pct})> _ccUtilizationAlerts = [];
   List<({InvestmentEntry entry, int daysLeft})> _investmentMaturityAlerts = [];
@@ -61,6 +65,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
     _storage.recurringNotifier.addListener(_loadData);
     _storage.investmentsNotifier.addListener(_loadData);
     _storage.sipSwpPlansNotifier.addListener(_loadData);
+    EmailAlertService.instance.emailAlertsNotifier.addListener(_loadData);
     SmsListenerService.instance.latestIncomingSms.addListener(_loadData);
   }
 
@@ -80,6 +85,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
     _storage.recurringNotifier.removeListener(_loadData);
     _storage.investmentsNotifier.removeListener(_loadData);
     _storage.sipSwpPlansNotifier.removeListener(_loadData);
+    EmailAlertService.instance.emailAlertsNotifier.removeListener(_loadData);
     SmsListenerService.instance.latestIncomingSms.removeListener(_loadData);
     super.dispose();
   }
@@ -269,6 +275,24 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
           }
         }
       } catch (_) {}
+      try {
+        final hasGmail = await GoogleAuthService.instance.hasGmailPermission();
+        if (mounted) setState(() => _hasGmailAccess = hasGmail);
+        if (hasGmail) {
+          final emails = await EmailAlertService.instance.fetchRecentBankEmails();
+          final dismissedEmails = await EmailAlertService.instance.getDismissedKeys();
+          final emailOverrides = await EmailAlertService.instance.getManualStatusOverrides();
+          final unloggedEmails = EmailAlertService.findUnloggedEmails(
+            emails: emails,
+            transactions: txs,
+            dismissedKeys: dismissedEmails,
+            manualOverrides: emailOverrides,
+          );
+          if (mounted) {
+            setState(() => _unloggedEmails = unloggedEmails);
+          }
+        }
+      } catch (_) {}
     } catch (_) {}
   }
 
@@ -305,6 +329,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                 _budgetAlerts.length +
                 _vaultAlerts.length +
                 _unloggedSms.length +
+                _unloggedEmails.length +
                 _mabAlerts.length +
                 _ccUtilizationAlerts.length +
                 _investmentMaturityAlerts.length +
@@ -1496,6 +1521,160 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
                                 );
                                 }),
                               ],
+                              if (_unloggedEmails.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    const Text('📧', style: TextStyle(fontSize: 16)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Unlogged Bank Emails (${_unloggedEmails.length})',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDarkInner ? const Color(0xFF93C5FD) : const Color(0xFF2563EB),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._unloggedEmails.map((item) {
+                                  final isDeposit = item.flow == 'Deposit';
+                                  final amtColor = isDeposit
+                                      ? const Color(0xFF10B981)
+                                      : const Color(0xFFEF4444);
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: isDarkInner ? const Color(0xFF1E2342) : Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: const Color(0xFF0EA5E9).withValues(alpha: 0.4),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '${item.email.sender} • ${DateFormat('dd MMM, hh:mm a').format(item.date)}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isDarkInner ? Colors.white : const Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              '${isDeposit ? '+' : '-'}₹${IndianCurrency.formatSmart(item.amount)}',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w800,
+                                                color: amtColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (item.email.subject.isNotEmpty) ...[
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            item.email.subject,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: isDarkInner ? Colors.white70 : const Color(0xFF334155),
+                                            ),
+                                          ),
+                                        ],
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          item.email.body,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: isDarkInner ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.end,
+                                          children: [
+                                            TextButton(
+                                              onPressed: () async {
+                                                await EmailAlertService.instance.dismissEmailKey(item.key);
+                                                if (mounted) {
+                                                  setState(() {
+                                                    _unloggedEmails = _unloggedEmails
+                                                        .where((e) => e.key != item.key)
+                                                        .toList();
+                                                  });
+                                                  setSheetState(() {});
+                                                }
+                                              },
+                                              child: const Text('Dismiss'),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            FilledButton.icon(
+                                              style: FilledButton.styleFrom(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                                visualDensity: VisualDensity.compact,
+                                              ),
+                                              icon: const Icon(Icons.add_rounded, size: 16),
+                                              label: const Text('Log Now', style: TextStyle(fontSize: 12)),
+                                              onPressed: () {
+                                                Navigator.of(ctx).pop();
+                                                QuickNavController.instance.openEntryWithDraft(
+                                                  EntryDraft(autoFillSms: item.email.combinedText),
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ] else if (!_hasGmailAccess && GoogleAuthService.instance.isSignedIn) ...[
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0EA5E9).withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFF0EA5E9).withValues(alpha: 0.25)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Text('📧', style: TextStyle(fontSize: 16)),
+                                      const SizedBox(width: 8),
+                                      const Expanded(
+                                        child: Text(
+                                          'Connect Gmail (Read-Only) to detect sub-₹500 bank alert emails.',
+                                          style: TextStyle(fontSize: 11.5),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () async {
+                                          final granted = await GoogleAuthService.instance.requestGmailPermission();
+                                          if (granted) {
+                                            await _loadData();
+                                            if (ctx.mounted) setSheetState(() {});
+                                          }
+                                        },
+                                        child: const Text('Connect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -1518,6 +1697,7 @@ class _DueNotificationsBellButtonState extends State<DueNotificationsBellButton>
         _budgetAlerts.length +
         _vaultAlerts.length +
         _unloggedSms.length +
+        _unloggedEmails.length +
         _mabAlerts.length +
         _ccUtilizationAlerts.length +
         _investmentMaturityAlerts.length +
